@@ -1,6 +1,6 @@
 # ADR 0003: hospedagem perto de R$ 0
 
-- Status: proposta
+- Status: aceita
 - Data: 2026-12-26
 
 ## Contexto

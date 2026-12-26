@@ -1,0 +1,17 @@
+# API no plano grátis do Render. A publicação troca a tag da imagem pelo commit (deploy.yml).
+services:
+  - type: web
+    name: volumetra-api
+    runtime: image
+    image:
+      url: ghcr.io/romanostd/volumetra-api:latest
+    plan: free
+    region: virginia
+    healthCheckPath: /health/live
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: Cors__AllowedOrigins__0
+        value: https://romanostd.github.io
+      - key: ConnectionStrings__Database
+        sync: false # digitada no painel do Render

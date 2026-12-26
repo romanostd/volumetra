@@ -34,15 +34,47 @@ jobs:
           password: ${{ github.token }}
       - id: push
         run: |
-          name="ghcr.io/${GITHUB_REPOSITORY,,}-api:$GITHUB_SHA"
-          docker build -f api/Dockerfile -t "$name" \
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}-api"
+          name="$repository:$GITHUB_SHA"
+          docker build -f api/Dockerfile -t "$name" -t "$repository:latest" \
+            --build-arg "REVISION=$GITHUB_SHA" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
           api/smoke-test.sh "$name"
           docker push "$name"
+          docker push "$repository:latest"
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
-  # Ligado pela variável de repositório API_HOST, porque o Azure depende de uma assinatura.
-  api:
+  # A variável de repositório API_HOST escolhe a hospedagem da API; sem ela, só o site é publicado.
+  api-render:
+    if: vars.API_HOST == 'render'
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.API_URL }}
+    permissions: {}
+    env:
+      API_URL: ${{ vars.API_URL }}
+    steps:
+      - name: Deploy this image
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          IMAGE: ${{ needs.image.outputs.name }}
+        run: curl -sSf -o /dev/null "$HOOK&imgURL=$(jq -rn '$ENV.IMAGE | @uri')"
+      # A versão antiga responde até a nova assumir, por isso não basta a API estar no ar.
+      - name: Wait for this version
+        run: |
+          for _ in {1..60}; do
+            if [ "$(curl -s -m 60 "$API_URL/version")" = "$GITHUB_SHA" ]; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::A versão nova não entrou no ar em 10 minutos."
+          exit 1
+      - name: Check that the API and the database answer
+        run: curl -sSf --retry 10 --retry-delay 3 --retry-all-errors "$API_URL/health/ready"
+
+  api-azure:
     if: vars.API_HOST == 'azure'
     needs: image
     runs-on: ubuntu-latest

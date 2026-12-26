@@ -8,6 +8,7 @@ internal static class IfcElementReader
 {
     public static IReadOnlyList<BuildingElement> Read(string path)
     {
+        RequireCultureData();
         using var model = MemoryModel.OpenRead(path);
         // Sem o cache, cada element.IsDefinedBy percorre todas as relações do arquivo.
         using var inverses = model.BeginInverseCaching();
@@ -22,6 +23,22 @@ internal static class IfcElementReader
             .Where(element => element is not IIfcFeatureElement)
             .Select(element => ToBuildingElement(element, projectUnits))
             .ToList();
+    }
+
+    // Sem dados de cultura (modo invariante, padrão nas imagens mínimas do .NET), o xBIM lê todo
+    // número do IFC como 0 e não avisa. Quantidade errada em silêncio é pior do que não subir.
+    private static void RequireCultureData()
+    {
+        try
+        {
+            CultureInfo.GetCultureInfo("en-US");
+        }
+        catch (CultureNotFoundException exception)
+        {
+            throw new InvalidOperationException(
+                "A leitura do IFC exige ICU. Use uma imagem com ICU e desligue DOTNET_SYSTEM_GLOBALIZATION_INVARIANT.",
+                exception);
+        }
     }
 
     private static BuildingElement ToBuildingElement(

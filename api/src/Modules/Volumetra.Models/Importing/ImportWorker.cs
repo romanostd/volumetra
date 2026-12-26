@@ -200,10 +200,7 @@ internal sealed partial class ImportWorker(
 
         if (content is not null)
         {
-            import.Complete(
-                content.Elements.Count,
-                content.Elements.Count(element => element.Quantities.Count > 0),
-                content.Problems);
+            import.Complete(content.Elements.Count, content.Problems);
             context.Add(new ImportResult(job.Id, JsonSerializer.Serialize(content.Elements, JsonSerializerOptions.Web)));
         }
         else

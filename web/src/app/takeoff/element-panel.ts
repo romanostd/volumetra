@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { BuildingElement } from '../examples/building-element';
 import { I18n } from '../i18n/i18n';
+import { CheckedQuantity, TakeoffElement } from './takeoff';
 
 @Component({
   selector: 'app-element-panel',
@@ -20,9 +20,28 @@ import { I18n } from '../i18n/i18n';
           </dd>
           <dt>{{ text.name }}</dt>
           <dd data-testid="name">{{ found.name ?? text.noName }}</dd>
+          @if (found.typeName) {
+            <dt>{{ text.typeName }}</dt>
+            <dd>{{ found.typeName }}</dd>
+          }
+          <dt>{{ text.material }}</dt>
+          <dd data-testid="materials">
+            @for (material of found.materials; track $index) {
+              <span class="block">{{ i18n.material(material) }}</span>
+            } @empty {
+              {{ text.noMaterial }}
+            }
+          </dd>
           <dt>GlobalId</dt>
           <dd data-testid="global-id">{{ found.globalId }}</dd>
         </dl>
+        @if (found.measuredInParts) {
+          <p class="notice">{{ text.inParts }}</p>
+        } @else if (!found.quantities.length) {
+          <p class="notice missing" data-testid="no-quantity">{{ text.noQuantity }}</p>
+        } @else if (!hasUsed()) {
+          <p class="notice missing" data-testid="no-reliable-quantity">{{ text.noReliable }}</p>
+        }
         @if (rows().length) {
           <table data-testid="quantities">
             <caption>
@@ -38,16 +57,16 @@ import { I18n } from '../i18n/i18n';
             </thead>
             <tbody>
               @for (row of rows(); track $index) {
-                <tr>
+                <tr [class.used]="row.used">
                   <th scope="row">
                     {{ i18n.quantityName(row.name) }} <small>{{ row.name }}</small>
                   </th>
                   <td>
-                    @for (value of row.values; track $index) {
-                      <span class="value">{{ value }}</span>
-                    }
-                    @if (row.values.length > 1) {
-                      <small class="conflict">{{ text.conflicting }}</small>
+                    {{ i18n.number(row.value) }} {{ row.unit ?? text.noUnit }}
+                    @if (row.used) {
+                      <small class="mark">{{ text.used }}</small>
+                    } @else if (row.issue) {
+                      <small class="refused">{{ text.issues[row.issue] }}</small>
                     }
                   </td>
                 </tr>
@@ -55,8 +74,6 @@ import { I18n } from '../i18n/i18n';
             </tbody>
           </table>
           <p class="note">{{ text.asRecorded }}</p>
-        } @else {
-          <p class="missing" data-testid="no-quantity">{{ text.noQuantity }}</p>
         }
       } @else {
         <p>{{ text.notFound }}</p>
@@ -66,19 +83,14 @@ import { I18n } from '../i18n/i18n';
 })
 export class ElementPanel {
   readonly globalId = input.required<string | null>();
-  readonly element = input.required<BuildingElement | undefined>();
+  readonly element = input.required<TakeoffElement | undefined>();
 
   protected readonly i18n = inject(I18n);
 
-  /** Valores em conflito dividem a mesma linha, para nenhum parecer o certo. */
+  /** Primeiro o que entra nos totais, depois o que foi recusado e por fim o que só é mostrado. */
   protected readonly rows = computed(() => {
-    const rows: { set: string; name: string; values: string[] }[] = [];
-    for (const { set, name, value, unit, conflicting } of this.element()?.quantities ?? []) {
-      const text = `${this.i18n.number(value)} ${unit ?? this.i18n.messages().element.noUnit}`;
-      const same = conflicting && rows.find((row) => row.set === set && row.name === name);
-      if (same) same.values.push(text);
-      else rows.push({ set, name, values: [text] });
-    }
-    return rows;
+    const order = ({ used, issue }: CheckedQuantity) => (used ? 0 : issue ? 1 : 2);
+    return [...(this.element()?.quantities ?? [])].sort((a, b) => order(a) - order(b));
   });
+  protected readonly hasUsed = computed(() => this.rows().some((row) => row.used));
 }

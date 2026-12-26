@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
@@ -8,10 +9,11 @@ using Volumetra.Models;
 using Volumetra.Takeoff;
 
 // Usado para gerar os exemplos do site e para conferir a imagem, sem servidor nem banco.
-if (args is ["read-elements", var ifcPath])
+if (args is ["takeoff", var ifcPath])
 {
     await using var output = Console.OpenStandardOutput();
-    await ModelsModule.WriteElementsAsync(ifcPath, output);
+    var takeoff = TakeoffCalculator.Calculate(await ModelsModule.ReadFileAsync(ifcPath));
+    await JsonSerializer.SerializeAsync(output, takeoff, JsonSerializerOptions.Web);
     return;
 }
 
@@ -54,5 +56,6 @@ app.MapHealthChecks("/health/ready");
 app.MapGet("/version", (IConfiguration configuration) => configuration["Revision"] ?? "local").ExcludeFromDescription();
 app.MapOpenApi();
 app.MapModelsModule();
+app.MapTakeoffModule();
 
 app.Run();

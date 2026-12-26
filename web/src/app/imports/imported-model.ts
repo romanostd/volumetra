@@ -10,9 +10,9 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { BuildingElement } from '../examples/building-element';
 import { ModelWorkspace } from '../explore/model-workspace';
 import { I18n } from '../i18n/i18n';
+import { ModelTakeoff } from '../takeoff/takeoff';
 import { ImportsApi } from './imports-api';
 import { LocalModels } from './local-models';
 
@@ -33,9 +33,8 @@ import { LocalModels } from './local-models';
       <main>
         <app-model-workspace
           [heading]="view()?.fileName ?? text.imported.opening"
-          [coverage]="coverage()"
           [modelUrl]="modelUrl()"
-          [elements]="elements.hasValue() ? elements.value() : undefined"
+          [takeoff]="takeoff.hasValue() ? takeoff.value() : undefined"
         >
           <div instead-of-model class="instead">
             @if (model.error()) {
@@ -69,16 +68,16 @@ import { LocalModels } from './local-models';
                     {{ text.imported.problems(i18n.number(current.problems)) }}
                   </p>
                 }
-                @if (elements.error()) {
+                @if (takeoff.error()) {
                   <div class="state">
-                    <p role="alert">{{ text.list.error }}</p>
-                    <button type="button" (click)="elements.reload()">
+                    <p role="alert">{{ text.takeoff.error }}</p>
+                    <button type="button" (click)="takeoff.reload()">
                       {{ text.viewer.retry }}
                     </button>
                   </div>
-                } @else if (!elements.hasValue()) {
-                  <p class="state" role="status">{{ text.list.loading }}</p>
-                } @else if (!elements.value().length) {
+                } @else if (!takeoff.hasValue()) {
+                  <p class="state" role="status">{{ text.takeoff.loading }}</p>
+                } @else if (!takeoff.value().elements.length) {
                   <p class="state">{{ text.imported.noElements }}</p>
                 }
               }
@@ -120,16 +119,9 @@ export class ImportedModel {
     return model && URL.createObjectURL(model);
   });
 
-  protected readonly elements = httpResource<BuildingElement[]>(() =>
-    this.view()?.status === 'Completed' ? this.api.elements(this.id()) : undefined,
+  protected readonly takeoff = httpResource<ModelTakeoff>(() =>
+    this.view()?.status === 'Completed' ? this.api.takeoff(this.id()) : undefined,
   );
-  protected readonly coverage = computed(() => {
-    const view = this.view();
-    return view?.elements
-      ? { withQuantity: view.withQuantity ?? 0, total: view.elements }
-      : undefined;
-  });
-
   constructor() {
     effect((onCleanup) => {
       const url = this.modelUrl();

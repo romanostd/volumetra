@@ -16,11 +16,12 @@ test('an uploaded file opens in 3D with the quantities the API read', async ({ p
   await page.getByLabel('Escolher um arquivo IFC').setInputFiles(sample);
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('sample.ifc');
-  await expect(page.getByText('de 13 elementos com quantidade')).toBeVisible();
+  await expect(page.getByText('8 de 13 elementos com quantidade confiável')).toBeVisible();
   await modelReady(page);
 
   await page.locator('summary', { hasText: 'Parede' }).click();
-  await page.locator('app-element-list li button').first().click();
+  await page.locator('.line').first().click();
+  await page.locator('.element').first().click();
   await expect(page.getByTestId('quantities')).toContainText('mm');
   expect(await clickableGlobalIds(page)).toContain(
     await page.getByTestId('global-id').textContent(),
@@ -37,7 +38,7 @@ test('reloading keeps the upload, and sending it again does not use another one'
 
   await page.reload();
   await modelReady(page);
-  await expect(page.getByText('de 13 elementos com quantidade')).toBeVisible();
+  await expect(page.getByText('8 de 13 elementos com quantidade confiável')).toBeVisible();
 
   await page.goto('/upload');
   await expect(page.getByText('Restam 2 envios.')).toBeVisible();

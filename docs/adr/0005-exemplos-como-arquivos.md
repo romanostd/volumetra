@@ -12,8 +12,8 @@ ser a que o .NET lê, não uma segunda leitura feita em JavaScript.
 ## Decisão
 
 1. Cada exemplo é uma pasta estática com o 3D já convertido (`model.frag`) e as quantidades
-   (`elements.json`), gerados por `samples/build-examples.sh` e guardados no Git.
-2. O `elements.json` é a resposta da própria API. O CI gera de novo e falha se diferir.
+   (`takeoff.json`), gerados por `samples/build-examples.sh` e guardados no Git.
+2. O `takeoff.json` é a resposta da própria API. O CI gera de novo e falha se diferir.
 3. O navegador baixa a lista inteira uma vez. Clicar não faz requisição.
 4. Os testes no navegador conferem que todo elemento do JSON com geometria existe no 3D. É o
    que garante que os dois arquivos vieram do mesmo IFC.

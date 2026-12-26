@@ -10,6 +10,56 @@
     }
   ],
   "paths": {
+    "/api/imports/{id}/takeoff": {
+      "get": {
+        "tags": [
+          "Takeoff"
+        ],
+        "operationId": "GetTakeoff",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Visitor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelTakeoff"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/imports": {
       "post": {
         "tags": [
@@ -251,90 +301,50 @@
           }
         }
       }
-    },
-    "/api/imports/{id}/elements": {
-      "get": {
-        "tags": [
-          "Imports"
-        ],
-        "operationId": "GetImportElements",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Visitor",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/BuildingElement"
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
     "schemas": {
-      "BuildingElement": {
+      "CheckedQuantity": {
         "required": [
-          "globalId",
-          "type",
+          "set",
           "name",
-          "quantities"
+          "value",
+          "unit",
+          "used",
+          "issue"
         ],
         "type": "object",
         "properties": {
-          "globalId": {
-            "type": "string"
-          },
-          "type": {
+          "set": {
             "type": "string"
           },
           "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "unit": {
             "type": [
               "null",
               "string"
             ]
           },
-          "quantities": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Quantity"
-            },
-            "description": "Vazio quando o IFC não traz quantidade gravada para o elemento."
+          "used": {
+            "type": "boolean",
+            "description": "Entra nos totais. Sem isto e sem Issue, o valor só é mostrado, sem conferência."
+          },
+          "issue": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QuantityIssue"
+              }
+            ]
           }
         }
       },
@@ -418,7 +428,6 @@
           "progress",
           "failure",
           "elements",
-          "withQuantity",
           "problems",
           "expiresAt"
         ],
@@ -460,13 +469,6 @@
             ],
             "format": "int32"
           },
-          "withQuantity": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
           "problems": {
             "type": "integer",
             "description": "Trechos do arquivo que não puderam ser lidos.",
@@ -475,6 +477,47 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "Material": {
+        "required": [
+          "name",
+          "thickness"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "thickness": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Espessura da camada, em metros. Null quando o material não é uma camada.",
+            "format": "double"
+          }
+        }
+      },
+      "ModelTakeoff": {
+        "required": [
+          "elements",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "elements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TakeoffElement"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TakeoffLine"
+            }
           }
         }
       },
@@ -514,36 +557,131 @@
           }
         }
       },
-      "Quantity": {
+      "QuantityIssue": {
+        "enum": [
+          "NoUnit",
+          "NotPositive",
+          "ContradictsDimensions",
+          "ContradictsVolume",
+          "Ambiguous",
+          "RepeatedInParts",
+          "CountedInParts",
+          null
+        ]
+      },
+      "TakeoffElement": {
         "required": [
-          "set",
+          "globalId",
+          "type",
           "name",
-          "value",
-          "unit"
+          "typeName",
+          "materials",
+          "quantities",
+          "measuredInParts"
         ],
         "type": "object",
         "properties": {
-          "set": {
+          "globalId": {
+            "type": "string"
+          },
+          "type": {
             "type": "string"
           },
           "name": {
-            "type": "string"
-          },
-          "value": {
-            "type": "number",
-            "format": "double"
-          },
-          "unit": {
             "type": [
               "null",
               "string"
-            ],
-            "description": "Null quando o arquivo não declara a unidade."
+            ]
           },
-          "conflicting": {
+          "typeName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Material"
+            }
+          },
+          "quantities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckedQuantity"
+            }
+          },
+          "measuredInParts": {
             "type": "boolean",
-            "description": "O arquivo grava a mesma quantidade mais de uma vez, com valores diferentes.",
-            "default": false
+            "description": "É um conjunto, e as medidas estão nas partes dele."
+          }
+        }
+      },
+      "TakeoffLine": {
+        "required": [
+          "type",
+          "typeName",
+          "materials",
+          "elementIds",
+          "totals"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "typeName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Material"
+            }
+          },
+          "elementIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Total"
+            }
+          }
+        },
+        "description": "Elementos de mesma classe, tipo e material: o que se orça junto."
+      },
+      "Total": {
+        "required": [
+          "name",
+          "value",
+          "unit",
+          "elements"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nome da medida no IFC. Medidas de nomes diferentes nunca são somadas."
+          },
+          "value": {
+            "type": "number",
+            "description": "Em m, m², m³ ou kg.",
+            "format": "double"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "elements": {
+            "type": "integer",
+            "description": "Quantos elementos da linha trazem esta medida.",
+            "format": "int32"
           }
         }
       }
@@ -552,6 +690,9 @@
   "tags": [
     {
       "name": "Imports"
+    },
+    {
+      "name": "Takeoff"
     }
   ]
 }

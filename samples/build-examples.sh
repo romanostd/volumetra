@@ -35,15 +35,15 @@ while read -r example; do
   fi
 
   mkdir -p "$output/$id"
-  dotnet "$work/api/Volumetra.Api.dll" read-elements "$ifc" 2>"$work/api.log" | jq -c '.' >"$output/$id/elements.json" ||
+  dotnet "$work/api/Volumetra.Api.dll" takeoff "$ifc" 2>"$work/api.log" | jq -c '.' >"$output/$id/takeoff.json" ||
     { cat "$work/api.log" >&2; exit 1; }
-  jq --arg id "$id" --slurpfile elements "$output/$id/elements.json" \
-    '.[$id] = ($elements[0] | {elements: length, withQuantity: map(select(.quantities != [])) | length})' \
+  jq --arg id "$id" --slurpfile takeoff "$output/$id/takeoff.json" \
+    '.[$id] = ($takeoff[0].elements | {elements: length, withQuantity: map(select(.measuredInParts or any(.quantities[]; .used))) | length})' \
     "$work/summary.json" >"$work/next.json"
   mv "$work/next.json" "$work/summary.json"
 
   if [ "$mode" = --check ]; then
-    cmp "$output/$id/elements.json" "web/public/examples/$id/elements.json"
+    cmp "$output/$id/takeoff.json" "web/public/examples/$id/takeoff.json"
   elif [ ! -f "$output/$id/model.frag" ]; then
     # O conversor grava um id novo a cada vez; refazer sem necessidade só engordaria o Git.
     node web/scripts/convert-ifc.mjs "$ifc" "$output/$id/model.frag"

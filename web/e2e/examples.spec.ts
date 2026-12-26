@@ -56,10 +56,27 @@ test('clicking shows the data, and an element without quantity says so', async (
   await expect(page.getByTestId('type')).toHaveText('IfcWall');
   await expect(page.getByTestId('name')).toHaveText(wall.name!);
   await expect(page.getByTestId('quantities')).toContainText(/NetSideArea\s*[\d.,]+ m²/);
+  await expect(page.getByTestId('materials')).toHaveText('stone_sand-lime');
 
   await page.mouse.click(...points[bare.globalId]);
   await expect(page.getByTestId('global-id')).toHaveText(bare.globalId);
   await expect(page.getByTestId('no-quantity')).toHaveText('sem quantidade');
+});
+
+test('a wall that Revit measured twice shows which volume counts and why', async ({ page }) => {
+  await openExample(page, 'house');
+  await page.locator('summary', { hasText: 'Parede' }).click();
+  const line = page.getByRole('row', { name: 'Yttervägg Paroc' });
+  await expect(line).toContainText('Betong, 540 mm');
+  await expect(line).toContainText('4 un');
+  await expect(line).toContainText('65,148 m³');
+
+  await line.getByRole('button').click();
+  await page.locator('.element').first().click();
+
+  const volumes = page.getByTestId('quantities').getByRole('row', { name: 'NetVolume' });
+  await expect(volumes.nth(0)).toContainText(/25,11 m³\s*entra no total/);
+  await expect(volumes.nth(1)).toContainText(/30\.932\.711\.431,217 m³\s*recusado/);
 });
 
 test('clicking the terrain does not select the building standing on it', async ({ page }) => {
@@ -79,7 +96,8 @@ test('choosing a roof made of parts highlights the parts', async ({ page }) => {
   await openExample(page, 'missing-data');
 
   await page.locator('summary', { hasText: 'Telhado' }).click();
-  await page.getByRole('button', { name: 'house - roof' }).click();
+  await page.getByRole('button', { name: 'house - roof', expanded: false }).click();
+  await page.locator('.element', { hasText: 'house - roof' }).click();
 
   await expect.poll(() => highlightedCount(page)).toBeGreaterThan(1);
 });
@@ -89,7 +107,10 @@ test('an element can be chosen with the keyboard alone', async ({ page }) => {
 
   await page.locator('summary', { hasText: 'Parede' }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('app-element-list li').first()).toBeVisible();
+  await expect(page.locator('.line').first()).toBeVisible();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.element').first()).toBeVisible();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
 
@@ -112,5 +133,5 @@ test('a missing file shows an error instead of an endless wait', async ({ page }
   await page.goto('/explore/house');
 
   await expect(page.getByText('Não foi possível abrir o modelo.')).toBeVisible();
-  await expect(page.getByText('Não foi possível carregar os elementos.')).toBeVisible();
+  await expect(page.getByText('Não foi possível carregar os quantitativos.')).toBeVisible();
 });

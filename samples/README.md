@@ -11,7 +11,7 @@ no repositório: `examples.json` guarda o endereço, preso a um commit, e o SHA-
 
 `build-examples.sh` transforma cada IFC em `web/public/examples/<id>`:
 
-- `elements.json`: elementos e quantidades lidos pelo .NET, no mesmo formato da API;
+- `takeoff.json`: elementos, quantidades e totais calculados pelo .NET, no mesmo formato da API;
 - `model.frag`: o 3D convertido. Para converter de novo, apague o arquivo antes.
 
 Ele também copia `building-architecture.ifc` para `web/public/sample.ifc`, o arquivo que a página de
@@ -21,8 +21,13 @@ As imagens `preview.webp` são capturas do próprio visualizador.
 
 ## O que os arquivos trazem de estranho
 
-Nos dois modelos do Revit 2021, toda parede tem `NetVolume` e `NetSideArea` gravados duas
-vezes, com valores diferentes. Uma das vezes está em mm³ ou mm², mas declarada como m³ ou
-m². A API marca o conflito e o site mostra os dois valores. Lajes e montantes também têm
-quantidades brutas fora de escala, sem repetição que as denuncie; hoje o site as mostra como
-estão no arquivo.
+Nos dois modelos do Revit 2021:
+
+- toda parede tem `NetVolume` e `NetSideArea` gravados duas vezes. Uma das vezes é o valor bruto, em
+  mm³ ou mm², mas declarado como m³ ou m²;
+- lajes têm `NetArea` perto do dobro da área e `GrossVolume` mil vezes maior; montantes também têm o
+  `GrossVolume` mil vezes maior;
+- a área de portas e janelas não é altura × largura;
+- na escada que se repete nos andares, cada peça traz o volume da escada inteira.
+
+O [ADR 0009](../docs/adr/0009-quantidades-do-ifc.md) diz como cada caso é tratado.

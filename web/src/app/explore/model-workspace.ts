@@ -7,17 +7,17 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { BuildingElement } from '../examples/building-element';
 import { I18n } from '../i18n/i18n';
 import { Appearance, ViewDirection } from '../model-viewer/ifc-viewer';
 import { ModelViewer } from '../model-viewer/model-viewer';
-import { ElementList } from './element-list';
-import { ElementPanel } from './element-panel';
+import { ElementPanel } from '../takeoff/element-panel';
+import { ModelTakeoff, isMeasured } from '../takeoff/takeoff';
+import { TakeoffTable } from '../takeoff/takeoff-table';
 
 /** O 3D de um lado e os dados do outro, com a mesma seleção. Serve aos exemplos e aos envios. */
 @Component({
   selector: 'app-model-workspace',
-  imports: [ElementList, ElementPanel, ModelViewer],
+  imports: [ElementPanel, ModelViewer, TakeoffTable],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './model-workspace.css',
   template: `
@@ -40,7 +40,7 @@ import { ElementPanel } from './element-panel';
         @if (coverage(); as count) {
           <p>{{ text.coverage(i18n.number(count.withQuantity), i18n.number(count.total)) }}</p>
         }
-        @if (elements()?.length) {
+        @if (takeoff()?.elements?.length) {
           <label>
             <input
               type="checkbox"
@@ -58,10 +58,10 @@ import { ElementPanel } from './element-panel';
         }
       </div>
       <ng-content />
-      @if (elements(); as loaded) {
+      @if (takeoff(); as loaded) {
         <app-element-panel [globalId]="selectedId()" [element]="selected()" />
-        <app-element-list
-          [elements]="loaded"
+        <app-takeoff-table
+          [takeoff]="loaded"
           [selectedId]="selectedId()"
           (selected)="pickInList($event)"
         />
@@ -73,8 +73,7 @@ import { ElementPanel } from './element-panel';
 export class ModelWorkspace {
   readonly heading = input.required<string>();
   readonly modelUrl = input.required<string | null>();
-  readonly elements = input.required<readonly BuildingElement[] | undefined>();
-  readonly coverage = input<{ withQuantity: number; total: number }>();
+  readonly takeoff = input.required<ModelTakeoff | undefined>();
   readonly from = input<ViewDirection>([0.7, 0.45, 0.85]);
   /** GlobalIds das águas do telhado, que podem sair da frente. */
   readonly roof = input<readonly string[]>([]);
@@ -89,14 +88,18 @@ export class ModelWorkspace {
   private readonly isolate = signal(false);
 
   private readonly byId = computed(
-    () => new Map((this.elements() ?? []).map((element) => [element.globalId, element])),
+    () => new Map((this.takeoff()?.elements ?? []).map((element) => [element.globalId, element])),
   );
   protected readonly selected = computed(() => this.byId().get(this.selectedId() ?? ''));
   private readonly missingIds = computed(() =>
     [...this.byId().values()]
-      .filter((element) => !element.quantities.length)
+      .filter((element) => !isMeasured(element))
       .map((element) => element.globalId),
   );
+  protected readonly coverage = computed(() => {
+    const total = this.byId().size;
+    return total ? { withQuantity: total - this.missingIds().length, total } : undefined;
+  });
   /** O que a pessoa escolheu aparece, mesmo que seja o telhado. */
   private readonly hiddenIds = computed(() =>
     [...this.outOfTheWay(), ...(this.hideRoof() ? this.roof() : [])].filter(

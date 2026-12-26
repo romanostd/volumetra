@@ -1,15 +1,15 @@
 import { expect, Page } from '@playwright/test';
 import type { ExampleId } from '../src/app/examples/examples';
-import type { BuildingElement } from '../src/app/examples/building-element';
 import type { IfcViewer } from '../src/app/model-viewer/ifc-viewer';
+import type { ModelTakeoff, TakeoffElement } from '../src/app/takeoff/takeoff';
 
 type AngularDebug = { getComponent(element: Element): { viewer: IfcViewer } };
 
-export async function openExample(page: Page, id: ExampleId): Promise<BuildingElement[]> {
-  const elements = page.waitForResponse(`**/examples/${id}/elements.json`);
+export async function openExample(page: Page, id: ExampleId): Promise<TakeoffElement[]> {
+  const takeoff = page.waitForResponse(`**/examples/${id}/takeoff.json`);
   await page.goto(`/explore/${id}`);
   await modelReady(page);
-  return (await elements).json();
+  return ((await (await takeoff).json()) as ModelTakeoff).elements;
 }
 
 export async function modelReady(page: Page): Promise<void> {

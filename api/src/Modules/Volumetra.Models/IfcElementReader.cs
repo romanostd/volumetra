@@ -1,10 +1,10 @@
-using Xbim.Common;
+using System.Globalization;
 using Xbim.Ifc4.Interfaces;
 using Xbim.IO.Memory;
 
-namespace Volumetra.Api;
+namespace Volumetra.Models;
 
-public static class IfcElementReader
+internal static class IfcElementReader
 {
     public static IReadOnlyList<BuildingElement> Read(string path)
     {
@@ -56,7 +56,7 @@ public static class IfcElementReader
             IIfcQuantityArea q => (q.AreaValue, IfcUnitEnum.AREAUNIT),
             IIfcQuantityVolume q => (q.VolumeValue, IfcUnitEnum.VOLUMEUNIT),
             IIfcQuantityWeight q => (q.WeightValue, IfcUnitEnum.MASSUNIT),
-            IIfcQuantityCount q => (Convert.ToDouble(q.CountValue.Value), null),
+            IIfcQuantityCount q => (Convert.ToDouble(q.CountValue.Value, CultureInfo.InvariantCulture), null),
             _ => null,
         };
         if (measure is not { } found)

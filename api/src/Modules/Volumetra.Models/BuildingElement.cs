@@ -1,4 +1,4 @@
-namespace Volumetra.Api;
+namespace Volumetra.Models;
 
 /// <param name="Unit">Null quando o arquivo não declara a unidade.</param>
 public sealed record Quantity(string Set, string Name, double Value, string? Unit);

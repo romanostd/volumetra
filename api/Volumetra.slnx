@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/Modules/">
+    <Project Path="src/Modules/Volumetra.Budgets/Volumetra.Budgets.csproj" />
+    <Project Path="src/Modules/Volumetra.Costs/Volumetra.Costs.csproj" />
+    <Project Path="src/Modules/Volumetra.Models/Volumetra.Models.csproj" />
+    <Project Path="src/Modules/Volumetra.Takeoff/Volumetra.Takeoff.csproj" />
+  </Folder>
+  <Project Path="src/Volumetra.Api/Volumetra.Api.csproj" />
+  <Project Path="tests/Volumetra.Api.Tests/Volumetra.Api.Tests.csproj" />
+</Solution>

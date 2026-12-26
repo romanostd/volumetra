@@ -1,0 +1,46 @@
+:host {
+  display: block;
+  overflow: auto;
+  padding: 1.25rem;
+  background: #fff;
+  border-left: 1px solid #cfd8da;
+}
+
+h2,
+h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+dl {
+  margin: 0 0 1.5rem;
+}
+
+dt {
+  font-size: 0.8125rem;
+  color: #51646b;
+}
+
+dd {
+  margin: 0 0 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #e2e8e9;
+  text-align: left;
+  font-weight: 400;
+}
+
+th:last-child,
+td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

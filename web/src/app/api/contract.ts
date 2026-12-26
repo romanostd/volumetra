@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+  '/api/imports/{id}/takeoff': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetTakeoff'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/imports': {
     parameters: {
       query?: never;
@@ -52,32 +68,19 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/imports/{id}/elements': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: operations['GetImportElements'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    BuildingElement: {
-      globalId: string;
-      type: string;
-      name: null | string;
-      /** @description Vazio quando o IFC não traz quantidade gravada para o elemento. */
-      quantities: components['schemas']['Quantity'][];
+    CheckedQuantity: {
+      set: string;
+      name: string;
+      /** Format: double */
+      value: number;
+      unit: null | string;
+      /** @description Entra nos totais. Sem isto e sem Issue, o valor só é mostrado, sem conferência. */
+      used: boolean;
+      issue: null | components['schemas']['QuantityIssue'];
     };
     /** Format: binary */
     IFormFile: string;
@@ -119,8 +122,6 @@ export interface components {
       failure: null | components['schemas']['ImportFailure'];
       /** Format: int32 */
       elements: null | number;
-      /** Format: int32 */
-      withQuantity: null | number;
       /**
        * Format: int32
        * @description Trechos do arquivo que não puderam ser lidos.
@@ -128,6 +129,18 @@ export interface components {
       problems: number;
       /** Format: date-time */
       expiresAt: string;
+    };
+    Material: {
+      name: string;
+      /**
+       * Format: double
+       * @description Espessura da camada, em metros. Null quando o material não é uma camada.
+       */
+      thickness: null | number;
+    };
+    ModelTakeoff: {
+      elements: components['schemas']['TakeoffElement'][];
+      lines: components['schemas']['TakeoffLine'][];
     };
     ProblemDetails: {
       type?: null | string;
@@ -137,18 +150,48 @@ export interface components {
       detail?: null | string;
       instance?: null | string;
     };
-    Quantity: {
-      set: string;
+    /** @enum {unknown} */
+    QuantityIssue:
+      | 'NoUnit'
+      | 'NotPositive'
+      | 'ContradictsDimensions'
+      | 'ContradictsVolume'
+      | 'Ambiguous'
+      | 'RepeatedInParts'
+      | 'CountedInParts'
+      | null;
+    TakeoffElement: {
+      globalId: string;
+      type: string;
+      name: null | string;
+      typeName: null | string;
+      materials: components['schemas']['Material'][];
+      quantities: components['schemas']['CheckedQuantity'][];
+      /** @description É um conjunto, e as medidas estão nas partes dele. */
+      measuredInParts: boolean;
+    };
+    /** @description Elementos de mesma classe, tipo e material: o que se orça junto. */
+    TakeoffLine: {
+      type: string;
+      typeName: null | string;
+      materials: components['schemas']['Material'][];
+      elementIds: string[];
+      totals: components['schemas']['Total'][];
+    };
+    Total: {
+      /** @description Nome da medida no IFC. Medidas de nomes diferentes nunca são somadas. */
       name: string;
-      /** Format: double */
-      value: number;
-      /** @description Null quando o arquivo não declara a unidade. */
-      unit: null | string;
       /**
-       * @description O arquivo grava a mesma quantidade mais de uma vez, com valores diferentes.
-       * @default false
+       * Format: double
+       * @description Em m, m², m³ ou kg.
        */
-      conflicting: boolean;
+      value: number;
+      unit: string;
+      /**
+       * Format: int32
+       * @description Quantos elementos da linha trazem esta medida.
+       */
+      elements: number;
     };
   };
   responses: never;
@@ -159,6 +202,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  GetTakeoff: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ModelTakeoff'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ListImports: {
     parameters: {
       query?: never;
@@ -307,39 +383,6 @@ export interface operations {
         };
         content: {
           'text/event-stream': unknown;
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  GetImportElements: {
-    parameters: {
-      query?: never;
-      header: {
-        'X-Visitor': string;
-      };
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['BuildingElement'][];
         };
       };
       /** @description Not Found */

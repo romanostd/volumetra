@@ -1,4 +1,5 @@
 import { DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular/core';
+import type { Material } from '../takeoff/takeoff';
 import { Language, MESSAGES } from './messages';
 
 const STORAGE_KEY = 'volumetra.language';
@@ -40,6 +41,11 @@ export class I18n {
   /** Sem tradução, mostra o nome do próprio IFC. */
   typeName(type: string): string {
     return this.messages().types[type] ?? type;
+  }
+
+  /** Espessura em milímetros, como se lê num projeto. */
+  material({ name, thickness }: Material): string {
+    return thickness ? `${name}, ${this.number(thickness * 1000)} mm` : name;
   }
 
   quantityName(name: string): string {

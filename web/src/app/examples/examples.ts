@@ -64,7 +64,7 @@ export function findExample(id: string): Example | undefined {
 /** Caminho relativo ao `base href`: o site publicado não fica na raiz do domínio. */
 export function exampleFile(
   id: ExampleId,
-  file: 'model.frag' | 'elements.json' | 'preview.webp',
+  file: 'model.frag' | 'takeoff.json' | 'preview.webp',
 ): string {
   return `examples/${id}/${file}`;
 }

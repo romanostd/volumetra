@@ -56,8 +56,8 @@ td {
 }
 
 th small,
-.value,
-.conflict {
+td small,
+.block {
   display: block;
 }
 
@@ -72,12 +72,29 @@ td {
   font-variant-numeric: tabular-nums;
 }
 
-.conflict {
+.used th,
+.used td {
+  font-weight: 650;
+}
+
+small {
+  font-weight: 400;
+}
+
+td .mark {
+  color: var(--ink);
+}
+
+td .refused {
   color: var(--selected);
 }
 
 .note {
   margin-top: 0.5rem;
+}
+
+.notice {
+  margin-bottom: 0.75rem;
 }
 
 .missing {

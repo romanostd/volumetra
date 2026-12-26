@@ -11,8 +11,11 @@ no repositório: `examples.json` guarda o endereço, preso a um commit, e o SHA-
 
 `build-examples.sh` transforma cada IFC em `web/public/examples/<id>`:
 
-- `elements.json`: elementos e quantidades, na resposta da API em .NET;
+- `elements.json`: elementos e quantidades lidos pelo .NET, no mesmo formato da API;
 - `model.frag`: o 3D convertido. Para converter de novo, apague o arquivo antes.
+
+Ele também copia `building-architecture.ifc` para `web/public/sample.ifc`, o arquivo que a página de
+envio oferece.
 
 As imagens `preview.webp` são capturas do próprio visualizador.
 

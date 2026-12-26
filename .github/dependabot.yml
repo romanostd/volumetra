@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    target-branch: develop
+    schedule: { interval: monthly }
+    groups:
+      angular: { patterns: ["@angular/*", "angular-eslint"] }
+  - package-ecosystem: nuget
+    directory: /api
+    target-branch: develop
+    schedule: { interval: monthly }
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule: { interval: monthly }

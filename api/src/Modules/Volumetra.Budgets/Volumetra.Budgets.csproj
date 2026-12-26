@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Volumetra.Costs/Volumetra.Costs.csproj" />
+    <ProjectReference Include="../Volumetra.Takeoff/Volumetra.Takeoff.csproj" />
+  </ItemGroup>
+</Project>

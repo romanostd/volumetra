@@ -1,0 +1,109 @@
+name: Deploy
+
+# Cada publicação espera aprovação nos environments "production" e "github-pages".
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      name: ${{ steps.push.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: push
+        run: |
+          name="ghcr.io/${GITHUB_REPOSITORY,,}-api:$GITHUB_SHA"
+          docker build -f api/Dockerfile -t "$name" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          api/smoke-test.sh "$name"
+          docker push "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+  api:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+      # OIDC: o Azure confia neste repositório, e nenhuma senha da nuvem fica guardada aqui.
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - id: deploy
+        env:
+          IMAGE: ${{ needs.image.outputs.name }}
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          DATABASE: ${{ secrets.DATABASE_CONNECTION_STRING }}
+        run: |
+          url=$(az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --template-file infra/main.bicep \
+            --parameters image="$IMAGE" \
+              webOrigin="https://$GITHUB_REPOSITORY_OWNER.github.io" \
+              databaseConnectionString="$DATABASE" \
+            --query properties.outputs.apiUrl.value --output tsv)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Check that the API and the database answer
+        run: curl -sf --retry 20 --retry-delay 3 --retry-all-errors "${{ steps.deploy.outputs.url }}/health/ready"
+
+  web:
+    needs: api
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    permissions:
+      contents: read
+      id-token: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - working-directory: web
+        env:
+          API_URL: ${{ needs.api.outputs.url }}
+        run: npm run build -- --base-href "/${GITHUB_REPOSITORY#*/}/" --define "API_BASE_URL='$API_URL'"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist/volumetra-web/browser
+      - id: pages
+        uses: actions/deploy-pages@v5

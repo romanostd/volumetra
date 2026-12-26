@@ -1,17 +1,46 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using Npgsql;
 using Volumetra.Models.Ifc;
+using Volumetra.Models.Importing;
 
 namespace Volumetra.Models;
 
-/// <summary>Modelos: lê os elementos dos arquivos IFC.</summary>
+/// <summary>Modelos: recebe arquivos IFC e lê os elementos deles.</summary>
 public static class ModelsModule
 {
-    public static IServiceCollection AddModelsModule(this IServiceCollection services)
+    public static IServiceCollection AddModelsModule(this IServiceCollection services, IConfiguration configuration)
     {
-        // Falha na subida: descobrir isso no primeiro arquivo seria tarde.
+        // Falha na subida: descobrir isso no primeiro envio seria tarde.
         IfcElementReader.RequireCultureData();
-        return services;
+
+        services.Configure<ImportOptions>(configuration.GetSection("Imports"));
+        services.AddDbContextFactory<ModelsDbContext>((provider, options) => options.UseNpgsql(
+            provider.GetRequiredService<NpgsqlDataSource>(),
+            postgres => postgres.MigrationsHistoryTable("migrations", ModelsDbContext.Schema)));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<ModelsSchema>();
+        services.AddSingleton<ImportUpdates>();
+        services.AddHostedService<ImportWorker>();
+        // Conferir um envio ocupa memória e a única fração de CPU; os demais esperam a vez.
+        return services.AddRateLimiter(limiter => limiter.AddConcurrencyLimiter(ImportEndpoints.UploadPolicy, options =>
+        {
+            options.PermitLimit = 1;
+            options.QueueLimit = 10;
+        }));
+    }
+
+    public static IEndpointRouteBuilder MapModelsModule(this IEndpointRouteBuilder routes)
+    {
+        ImportEndpoints.Map(routes, routes.ServiceProvider.GetRequiredService<IOptions<ImportOptions>>().Value);
+        return routes;
     }
 
     /// <summary>Lê um IFC do disco e escreve os elementos em JSON, como a API os devolve.</summary>

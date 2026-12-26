@@ -85,6 +85,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: docker build -f api/Dockerfile -t volumetra-api .
       - run: api/smoke-test.sh volumetra-api
+      - run: api/snapshot.sh volumetra-api "$RUNNER_TEMP/site"
 
   infra:
     runs-on: ubuntu-latest

@@ -38,6 +38,7 @@ app.UseCors();
 // O live não toca no banco: é ele que a hospedagem chama sem parar, e o Neon precisa poder dormir.
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready");
+app.MapGet("/version", (IConfiguration configuration) => configuration["Revision"] ?? "local");
 app.MapModelsModule();
 
 app.Run();

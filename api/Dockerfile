@@ -10,6 +10,9 @@ WORKDIR /app
 COPY --from=build /app ./
 COPY samples/building-architecture.ifc samples/
 ENV Model__Path=samples/building-architecture.ifc
+# Commit da imagem: a publicação o consulta para saber quando a versão nova entrou no ar.
+ARG REVISION=local
+ENV Revision=$REVISION
 EXPOSE 8080
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Volumetra.Api.dll"]

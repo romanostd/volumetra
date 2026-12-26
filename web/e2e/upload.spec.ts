@@ -1,10 +1,13 @@
-import { expect, test } from '@playwright/test';
+import { expect as base, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { clickableGlobalIds, modelReady } from './viewer';
 
 test.use({ locale: 'pt-BR' });
 
 const sample = 'public/sample.ifc';
+
+// Cada passo depende da API recém-iniciada, e a máquina do CI ainda desenha o 3D por software.
+const expect = base.configure({ timeout: 20_000 });
 
 test('an uploaded file opens in 3D with the quantities the API read', async ({ page }) => {
   await page.goto('/');
@@ -81,5 +84,5 @@ test('while the API does not answer, the page says it is waking up and then reco
 
   asleep = false;
 
-  await expect(page.getByText('Restam 3 envios.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Restam 3 envios.')).toBeVisible();
 });

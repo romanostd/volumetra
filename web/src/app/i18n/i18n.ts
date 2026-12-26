@@ -14,6 +14,9 @@ export class I18n {
   private readonly numberFormat = computed(
     () => new Intl.NumberFormat(this.language(), { maximumFractionDigits: 3 }),
   );
+  private readonly dateFormat = computed(
+    () => new Intl.DateTimeFormat(this.language(), { dateStyle: 'short', timeStyle: 'short' }),
+  );
 
   constructor() {
     effect(() => {
@@ -24,6 +27,14 @@ export class I18n {
 
   number(value: number): string {
     return this.numberFormat().format(value);
+  }
+
+  megabytes(bytes: number): string {
+    return `${this.number(Math.round((bytes / 1024 / 1024) * 10) / 10)} MB`;
+  }
+
+  dateTime(iso: string): string {
+    return this.dateFormat().format(new Date(iso));
   }
 
   /** Sem tradução, mostra o nome do próprio IFC. */

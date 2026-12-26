@@ -15,6 +15,7 @@ import { I18n } from '../i18n/i18n';
         <h1>{{ text.home.title }}</h1>
         <p>{{ text.home.intro }}</p>
         <a class="action" [routerLink]="['/explore', examples[0].id]">{{ text.home.open }}</a>
+        <a class="secondary" routerLink="/upload">{{ text.home.upload }}</a>
       </section>
       <section class="examples" [attr.aria-label]="text.home.examples">
         @for (example of examples; track example.id) {

@@ -1,4 +1,4 @@
-# Contexto: raiz do repositório, porque a imagem leva o IFC de exemplo.
+# Contexto: raiz do repositório.
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src/api
 COPY api/ ./
@@ -8,8 +8,6 @@ RUN dotnet publish src/Volumetra.Api -c Release -o /app
 FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled-extra
 WORKDIR /app
 COPY --from=build /app ./
-COPY samples/building-architecture.ifc samples/
-ENV Model__Path=samples/building-architecture.ifc
 # Commit da imagem: a publicação o consulta para saber quando a versão nova entrou no ar.
 ARG REVISION=local
 ENV Revision=$REVISION

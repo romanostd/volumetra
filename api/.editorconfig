@@ -18,3 +18,9 @@ dotnet_diagnostic.IDE0005.severity = warning
 [tests/**.cs]
 # Nome de teste em frase, com sublinhados.
 dotnet_diagnostic.CA1707.severity = none
+
+[**/Migrations/*.cs]
+# Escritas pelo dotnet ef.
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none
+dotnet_diagnostic.IDE0005.severity = none

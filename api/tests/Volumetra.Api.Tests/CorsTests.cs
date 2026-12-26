@@ -16,7 +16,7 @@ public sealed class CorsTests(WebApplicationFactory<Program> factory)
         using var client = app.CreateClient();
         client.DefaultRequestHeaders.Add("Origin", origin);
 
-        using var response = await client.GetAsync("/api/elements", TestContext.Current.CancellationToken);
+        using var response = await client.GetAsync("/version", TestContext.Current.CancellationToken);
 
         Assert.Equal(allowed, response.Headers.Contains("Access-Control-Allow-Origin"));
     }

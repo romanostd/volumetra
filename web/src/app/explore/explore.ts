@@ -1,9 +1,9 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BuildingElement } from '../examples/building-element';
 import { exampleFile, findExample } from '../examples/examples';
 import { I18n } from '../i18n/i18n';
+import { ModelTakeoff } from '../takeoff/takeoff';
 import { ModelWorkspace } from './model-workspace';
 
 @Component({
@@ -17,21 +17,20 @@ import { ModelWorkspace } from './model-workspace';
       <main>
         <app-model-workspace
           [heading]="text.examples[current.id].name"
-          [coverage]="{ withQuantity: current.withQuantity, total: current.elements }"
           [modelUrl]="modelUrl()"
           [from]="current.viewFrom"
-          [elements]="elements.hasValue() ? elements.value() : undefined"
+          [takeoff]="takeoff.hasValue() ? takeoff.value() : undefined"
           [roof]="current.roof"
           [startsWithoutRoof]="current.startsWithoutRoof"
           [outOfTheWay]="current.outOfTheWay"
         >
-          @if (elements.error()) {
+          @if (takeoff.error()) {
             <div class="failure">
-              <p role="alert">{{ text.list.error }}</p>
-              <button type="button" (click)="elements.reload()">{{ text.viewer.retry }}</button>
+              <p role="alert">{{ text.takeoff.error }}</p>
+              <button type="button" (click)="takeoff.reload()">{{ text.viewer.retry }}</button>
             </div>
-          } @else if (!elements.hasValue()) {
-            <p class="failure" role="status">{{ text.list.loading }}</p>
+          } @else if (!takeoff.hasValue()) {
+            <p class="failure" role="status">{{ text.takeoff.loading }}</p>
           }
           <p credit>
             {{ text.explore.model }}: {{ current.credit }},
@@ -57,8 +56,8 @@ export class Explore {
     const example = this.example();
     return example ? exampleFile(example.id, 'model.frag') : null;
   });
-  protected readonly elements = httpResource<BuildingElement[]>(() => {
+  protected readonly takeoff = httpResource<ModelTakeoff>(() => {
     const example = this.example();
-    return example && exampleFile(example.id, 'elements.json');
+    return example && exampleFile(example.id, 'takeoff.json');
   });
 }

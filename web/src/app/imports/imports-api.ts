@@ -86,8 +86,8 @@ export class ImportsApi {
       );
   }
 
-  elements(id: string): HttpResourceRequest {
-    return { url: `${IMPORTS}/${id}/elements`, headers: this.headers };
+  takeoff(id: string): HttpResourceRequest {
+    return { url: `${IMPORTS}/${id}/takeoff`, headers: this.headers };
   }
 }
 

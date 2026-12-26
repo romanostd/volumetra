@@ -1,0 +1,158 @@
+:host {
+  display: block;
+  padding-top: 1rem;
+  border-top: 1.5px solid var(--ink);
+}
+
+h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.group {
+  border-bottom: 1px solid var(--line);
+}
+
+summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
+  cursor: pointer;
+}
+
+summary::before,
+.line::before {
+  content: '+';
+  flex: none;
+  width: 0.75rem;
+  font-weight: 650;
+}
+
+[open] > summary::before,
+.line[aria-expanded='true']::before {
+  content: '−';
+}
+
+.rules {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.rules ul {
+  margin: 0;
+  padding: 0 0 0.5rem 1.35rem;
+}
+
+.missing {
+  font-size: 0.8125rem;
+  color: var(--missing);
+}
+
+.count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+table {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+th,
+td {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+thead th {
+  border-top: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+th:first-child {
+  width: 54%;
+  padding-right: 0.75rem;
+}
+
+thead th:last-child,
+td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+small {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+th small {
+  display: block;
+  padding-left: 1.1rem;
+}
+
+.total,
+.total small,
+.total .missing {
+  display: block;
+}
+
+.total + .total {
+  margin-top: 0.25rem;
+}
+
+button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.line {
+  display: flex;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0;
+  font-weight: 650;
+}
+
+.elements {
+  padding: 0;
+  border-top: 0;
+}
+
+.elements ul {
+  max-height: 18rem;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.element {
+  width: 100%;
+  padding: 0.3rem 0.5rem 0.3rem 1.35rem;
+}
+
+button:hover {
+  background: var(--ground);
+}
+
+.element[aria-pressed='true'] {
+  background: var(--selected);
+  color: #fff;
+}
+
+button:focus-visible {
+  outline-offset: -3px;
+}

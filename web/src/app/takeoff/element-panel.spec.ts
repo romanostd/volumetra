@@ -1,22 +1,28 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { BuildingElement } from '../examples/building-element';
 import { I18n } from '../i18n/i18n';
 import { ElementPanel } from './element-panel';
+import { TakeoffElement } from './takeoff';
 
-const wall: BuildingElement = {
+const wall: TakeoffElement = {
   globalId: '1AQAupaRP1txwK1AGiN61V',
   type: 'IfcWall',
   name: 'Parede da frente',
+  typeName: 'Parede 20 cm',
+  materials: [
+    { name: 'Reboco', thickness: 0.02 },
+    { name: 'Tijolo', thickness: null },
+  ],
+  measuredInParts: false,
   quantities: [
-    { set: 'Base', name: 'NetSideArea', value: 6.346324, unit: 'm²', conflicting: false },
-    { set: 'Base', name: 'Length', value: 1800, unit: null, conflicting: false },
+    { set: 'Base', name: 'NetSideArea', value: 6.346324, unit: 'm²', used: true, issue: null },
+    { set: 'Base', name: 'Length', value: 1800, unit: null, used: false, issue: 'NoUnit' },
   ],
 };
 
 describe('ElementPanel', () => {
   let fixture: ComponentFixture<ElementPanel>;
 
-  async function show(globalId: string | null, element?: BuildingElement): Promise<string> {
+  async function show(globalId: string | null, element?: TakeoffElement): Promise<string> {
     fixture.componentRef.setInput('globalId', globalId);
     fixture.componentRef.setInput('element', element);
     await fixture.whenStable();
@@ -32,12 +38,14 @@ describe('ElementPanel', () => {
     expect(await show(null)).toContain('Clique num elemento');
   });
 
-  it('shows identity and quantities with their units', async () => {
+  it('shows identity, material and quantities with their units', async () => {
     const text = await show(wall.globalId, wall);
 
     expect(text).toContain('Parede IfcWall');
     expect(text).toContain('Parede da frente');
     expect(text).toContain(wall.globalId);
+    expect(text).toContain('Parede 20 cm');
+    expect(text).toMatch(/Reboco, 20 mm\s*Tijolo/);
     expect(text).toContain('Área líquida da face NetSideArea');
     expect(text).toContain('6,346 m²');
     expect(text).toContain('1.800 (sem unidade)');
@@ -56,21 +64,33 @@ describe('ElementPanel', () => {
     expect(await show(wall.globalId, { ...wall, quantities: [] })).toContain('sem quantidade');
   });
 
-  it('shows conflicting values together, without choosing one', async () => {
-    const volume = { set: 'Base', name: 'NetVolume', unit: 'm³', conflicting: true };
+  it('shows the refused value with the reason, after the one that counts', async () => {
+    const volume = { set: 'Base', name: 'NetVolume', unit: 'm³' };
 
     const text = await show(wall.globalId, {
       ...wall,
       quantities: [
-        { ...volume, value: 1269264935 },
-        { ...volume, value: 1.25 },
+        { ...volume, value: 1269264935, used: false, issue: 'ContradictsDimensions' },
+        { ...volume, value: 1.25, used: true, issue: null },
       ],
     });
 
-    expect(text).toContain('1.269.264.935 m³');
-    expect(text).toContain('1,25 m³');
-    expect(text).toContain('o arquivo traz valores diferentes');
-    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(text).toMatch(
+      /1,25 m³\s*entra no total.*1\.269\.264\.935 m³\s*recusado: não bate com as dimensões/,
+    );
+  });
+
+  it('says so when every value was refused', async () => {
+    expect(await show(wall.globalId, { ...wall, quantities: [wall.quantities[1]] })).toContain(
+      'nenhuma quantidade confiável',
+    );
+  });
+
+  it('points to the parts when the quantities are there', async () => {
+    const text = await show(wall.globalId, { ...wall, quantities: [], measuredInParts: true });
+
+    expect(text).toContain('estão nas partes');
+    expect(text).not.toContain('sem quantidade');
   });
 
   it('explains when the clicked item is not a building element, such as the site', async () => {

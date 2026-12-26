@@ -18,6 +18,12 @@ fi
 dotnet build api/src/Volumetra.Api -c Release --verbosity quiet --output "$work/api"
 
 echo '{}' >"$work/summary.json"
+# O mesmo IFC pequeno que a página de envio oferece.
+if [ "$mode" = --check ]; then
+  cmp samples/building-architecture.ifc web/public/sample.ifc
+else
+  cp samples/building-architecture.ifc web/public/sample.ifc
+fi
 while read -r example; do
   id=$(jq -r '.id' <<<"$example")
   if file=$(jq -er '.file' <<<"$example"); then

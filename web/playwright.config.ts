@@ -12,10 +12,20 @@ export default defineConfig({
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     },
   },
-  webServer: {
-    command: 'npm start',
-    url: 'http://localhost:4200',
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: 'npm start',
+      url: 'http://localhost:4200',
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+    {
+      // Precisa do Postgres do compose.yaml.
+      command: 'dotnet run --project ../api/src/Volumetra.Api --launch-profile http',
+      url: 'http://localhost:5080/health/ready',
+      env: { Imports__PerDay: '1000' },
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+  ],
 });

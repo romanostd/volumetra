@@ -95,7 +95,11 @@ internal static class ImportEndpoints
 
         var existing = await context.Imports.AsNoTracking().SingleOrDefaultAsync(
             import => import.VisitorId == visitor && import.ContentHash == inspection.Hash, cancellation);
-        if (existing is not null)
+        if (existing is { IsOutdated: true })
+        {
+            await context.Imports.Where(import => import.Id == existing.Id).ExecuteDeleteAsync(cancellation);
+        }
+        else if (existing is not null)
         {
             // Também cobre quem reenviou porque a conexão caiu antes da resposta.
             return TypedResults.Ok(ImportView.From(existing));

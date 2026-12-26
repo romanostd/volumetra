@@ -29,6 +29,9 @@ internal sealed class Import
 {
     public const int MaxAttempts = 3;
 
+    /// <summary>Aumentar quando mudar o que se guarda de cada elemento: o resultado antigo não serve mais.</summary>
+    public const int CurrentReader = 1;
+
     private Import()
     {
     }
@@ -67,6 +70,12 @@ internal sealed class Import
     public int? Elements { get; private set; }
     public int Problems { get; private set; }
 
+    /// <summary>Versão do leitor que gerou, ou vai gerar, o resultado.</summary>
+    public int Reader { get; private set; }
+
+    /// <summary>Lido por uma versão anterior. O IFC já foi apagado; só um novo envio resolve.</summary>
+    public bool IsOutdated => Status == ImportStatus.Completed && Reader != CurrentReader;
+
     public bool IsFinished => Status is ImportStatus.Completed or ImportStatus.Failed;
 
     /// <returns>False quando as tentativas acabaram e a importação foi encerrada como falha.</returns>
@@ -92,6 +101,7 @@ internal sealed class Import
     public void Complete(int elements, int problems)
     {
         Finish(ImportStatus.Completed);
+        Reader = CurrentReader;
         Elements = elements;
         Problems = problems;
     }

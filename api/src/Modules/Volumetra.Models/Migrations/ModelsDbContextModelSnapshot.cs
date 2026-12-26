@@ -16,7 +16,7 @@ partial class ModelsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226231951_DropWithQuantity";
+    public override string LastMigrationId => "20261226233720_TrackReaderVersion";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -91,6 +91,9 @@ partial class ModelsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<int>("Problems")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Reader")
                     .HasColumnType("integer");
 
                 b.Property<string>("Schema")

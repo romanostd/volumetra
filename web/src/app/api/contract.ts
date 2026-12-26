@@ -127,6 +127,8 @@ export interface components {
        * @description Trechos do arquivo que não puderam ser lidos.
        */
       problems: number;
+      /** @description Lido por uma versão anterior do site: é preciso enviar o arquivo de novo. */
+      outdated: boolean;
       /** Format: date-time */
       expiresAt: string;
     };

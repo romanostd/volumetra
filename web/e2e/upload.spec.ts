@@ -1,0 +1,85 @@
+import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { clickableGlobalIds, modelReady } from './viewer';
+
+test.use({ locale: 'pt-BR' });
+
+const sample = 'public/sample.ifc';
+
+test('an uploaded file opens in 3D with the quantities the API read', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Testar com o meu IFC' }).click();
+  await expect(page.getByText('Restam 3 envios.')).toBeVisible();
+  await page.getByLabel('Escolher um arquivo IFC').setInputFiles(sample);
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('sample.ifc');
+  await expect(page.getByText('de 13 elementos com quantidade')).toBeVisible();
+  await modelReady(page);
+
+  await page.locator('summary', { hasText: 'Parede' }).click();
+  await page.locator('app-element-list li button').first().click();
+  await expect(page.getByTestId('quantities')).toContainText('mm');
+  expect(await clickableGlobalIds(page)).toContain(
+    await page.getByTestId('global-id').textContent(),
+  );
+});
+
+test('reloading keeps the upload, and sending it again does not use another one', async ({
+  page,
+}) => {
+  await page.goto('/upload');
+  await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
+  await modelReady(page);
+  const address = page.url();
+
+  await page.reload();
+  await modelReady(page);
+  await expect(page.getByText('de 13 elementos com quantidade')).toBeVisible();
+
+  await page.goto('/upload');
+  await expect(page.getByText('Restam 2 envios.')).toBeVisible();
+  await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
+  await expect(page).toHaveURL(address);
+});
+
+test('the upload is seen only by the browser that sent it', async ({ page, browser }) => {
+  await page.goto('/upload');
+  await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
+  await modelReady(page);
+
+  const other = await browser.newPage({ locale: 'pt-BR' });
+  await other.goto(page.url());
+
+  await expect(other.getByText('Este envio não está mais disponível.')).toBeVisible();
+  await other.close();
+});
+
+test('a refused file says why and lets the person choose another', async ({ page }) => {
+  const ifc = (await readFile(sample)).toString();
+  const send = (content: string) =>
+    page
+      .getByLabel('Escolher um arquivo IFC')
+      .setInputFiles({ name: 'a.ifc', mimeType: '', buffer: Buffer.from(content) });
+  await page.goto('/upload');
+
+  await send('não é um ifc');
+  await expect(page.getByRole('alert')).toContainText('não é um IFC');
+  await send(ifc.slice(0, ifc.length / 2));
+  await expect(page.getByRole('alert')).toContainText('está incompleto');
+  await send(ifc.replace('DATA;', 'DATA;\n#99999=IFCWALL((1;'));
+  await expect(page.getByRole('alert')).toContainText('erro de escrita na linha');
+  await expect(page.getByText('Restam 3 envios.')).toBeVisible();
+});
+
+test('while the API does not answer, the page says it is waking up and then recovers', async ({
+  page,
+}) => {
+  let asleep = true;
+  await page.route('**/api/imports', (route) => (asleep ? route.abort() : route.continue()));
+  await page.goto('/upload');
+  await expect(page.getByText('Acordando o servidor.')).toBeVisible();
+
+  asleep = false;
+
+  await expect(page.getByText('Restam 3 envios.')).toBeVisible({ timeout: 15_000 });
+});

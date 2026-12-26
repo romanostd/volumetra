@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Volumetra.Api;
 using Volumetra.Budgets;
 using Volumetra.Costs;
 using Volumetra.Models;
@@ -10,7 +12,12 @@ var modelPath = Path.GetFullPath(
         ?? throw new InvalidOperationException("Configure Model:Path com o caminho do IFC."),
     builder.Environment.ContentRootPath);
 
+var connectionString = builder.Configuration.GetConnectionString("Database")
+    ?? throw new InvalidOperationException("Configure ConnectionStrings:Database com o Postgres.");
+
 builder.Services.AddProblemDetails();
+builder.Services.AddNpgsqlDataSource(connectionString);
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 builder.Services
     .AddModelsModule(modelPath)
     .AddTakeoffModule()
@@ -21,6 +28,9 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+// O live não toca no banco: é ele que a hospedagem chama sem parar, e o Neon precisa poder dormir.
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready");
 app.MapModelsModule();
 
 app.Run();

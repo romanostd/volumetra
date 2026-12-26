@@ -111,7 +111,7 @@ jobs:
         run: curl -sf --retry 20 --retry-delay 3 --retry-all-errors "${{ steps.deploy.outputs.url }}/health/ready"
 
   web:
-    needs: image
+    needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -130,12 +130,16 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
         working-directory: web
-      # O modelo de exemplo é servido como arquivo, com as respostas da API gravadas agora.
-      - working-directory: web
+      - run: npm run build -- --base-href "/${GITHUB_REPOSITORY#*/}/"
+        working-directory: web
+      # O Pages não conhece as rotas do Angular: cada endereço precisa de uma página própria.
+      - name: Add a page for each route
+        working-directory: web/dist/volumetra-web/browser
         run: |
-          base="/${GITHUB_REPOSITORY#*/}"
-          npm run build -- --base-href "$base/" --define "API_BASE_URL='$base'"
-      - run: api/snapshot.sh "${{ needs.image.outputs.name }}" web/dist/volumetra-web/browser
+          for example in examples/*/; do
+            install -D index.html "explore/$(basename "$example")/index.html"
+          done
+          cp index.html 404.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist/volumetra-web/browser

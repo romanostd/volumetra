@@ -1,0 +1,87 @@
+:host {
+  display: block;
+  padding: 1rem 0;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+p {
+  margin: 0;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0 0 1rem;
+}
+
+dt,
+small,
+.note {
+  color: var(--ink-soft);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+small,
+.note {
+  font-size: 0.8125rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+caption {
+  padding-bottom: 0.25rem;
+  font-weight: 650;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+th small,
+.value,
+.conflict {
+  display: block;
+}
+
+thead th {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+th:last-child,
+td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.conflict {
+  color: var(--selected);
+}
+
+.note {
+  margin-top: 0.5rem;
+}
+
+.missing {
+  padding: 0.6rem 0.75rem 0.6rem 1.5rem;
+  background: var(--hatch) left / 0.75rem 100% no-repeat;
+  font-weight: 650;
+}

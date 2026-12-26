@@ -16,9 +16,8 @@ para ver o 3D.
    suspende o serviço em vez de cobrar. Dá 512 MB e 750 horas por mês.
 2. **Banco no Neon, também na Virgínia,** porque o Render não tem região no Brasil e cada
    consulta pagaria a distância entre os dois.
-3. **O exemplo vai junto com o site.** A publicação sobe a imagem da API e grava as
-   respostas dela nos mesmos caminhos (`api/snapshot.sh`). O front não muda, e os números
-   continuam sendo os que o .NET calculou.
+3. **O exemplo vai junto com o site,** com os números que o .NET calculou. O
+   [ADR 0005](0005-exemplos-como-arquivos.md) define como eles são gerados.
 4. A imagem é a mesma testada no CI. O deploy só termina quando `/version` devolve o
    commit novo e `/health/ready` alcança o banco.
 

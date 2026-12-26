@@ -59,8 +59,18 @@ internal static class IfcElementReader
             element.GlobalId.ToString()!,
             element.ExpressType.Name,
             element.Name?.ToString(),
-            quantities.ToList());
+            MarkConflicts(quantities));
     }
+
+    // O Revit 2021, por exemplo, grava o NetVolume da parede duas vezes, uma delas em mm³ com
+    // unidade de m³. Escolher um dos valores aqui seria adivinhar em silêncio.
+    private static List<Quantity> MarkConflicts(IEnumerable<Quantity> quantities) =>
+        quantities
+            .GroupBy(quantity => (quantity.Set, quantity.Name))
+            .SelectMany(same => same.Distinct().Count() > 1
+                ? same.Select(quantity => quantity with { Conflicting = true })
+                : same)
+            .ToList();
 
     private static Quantity? ToQuantity(
         IIfcElementQuantity set,

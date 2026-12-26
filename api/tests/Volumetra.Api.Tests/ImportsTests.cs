@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.ServerSentEvents;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
-using Volumetra.Models;
 using Volumetra.Models.Importing;
+using Volumetra.Takeoff;
 using Xunit;
 using static Volumetra.Api.Tests.ApiFixture;
 
@@ -26,9 +26,10 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Equal(ImportStatus.Completed, finished.Status);
         Assert.Equal("casa.ifc", finished.FileName);
         Assert.Equal((13, 0), (finished.Elements, finished.Problems));
-        var elements = await client.GetFromJsonAsync<BuildingElement[]>($"/api/imports/{created.Id}/elements", Cancellation);
-        Assert.Equal(finished.WithQuantity, elements!.Count(element => element.Quantities.Count > 0));
-        Assert.Contains(elements!, element => element.GlobalId == Ifcs.WallId);
+        var takeoff = await client.GetFromJsonAsync<ModelTakeoff>($"/api/imports/{created.Id}/takeoff", Cancellation);
+        Assert.Equal(13, takeoff!.Elements.Count);
+        var line = takeoff.Lines.Single(line => line.ElementIds.Contains(Ifcs.WallId));
+        Assert.Equal(["Length", "NetSideArea", "NetVolume"], line.Totals.Select(total => total.Name));
         Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM models.import_files"));
     }
 
@@ -55,7 +56,7 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         var import = await Send(owner, Ifcs.Sample);
         await Finished(owner, import.Id);
 
-        foreach (var path in new[] { "", "/events", "/elements" })
+        foreach (var path in new[] { "", "/events", "/takeoff" })
         {
             using var response = await other.GetAsync($"/api/imports/{import.Id}{path}", Cancellation);
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -222,7 +223,7 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         await ExecuteAsync(database, $"""
             DELETE FROM models.import_results;
             INSERT INTO models.import_files VALUES ('{id}', '\x{gzip}');
-            UPDATE models.imports SET "Status" = 'Processing', "Elements" = NULL, "WithQuantity" = NULL,
+            UPDATE models.imports SET "Status" = 'Processing', "Elements" = NULL,
                 "Attempt" = {attempts}, "LeaseUntil" = now() + interval '{leaseSeconds} seconds';
             """);
         return id;

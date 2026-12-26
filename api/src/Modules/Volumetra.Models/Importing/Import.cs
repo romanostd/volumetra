@@ -65,7 +65,6 @@ internal sealed class Import
     public DateTimeOffset? LeaseUntil { get; private set; }
 
     public int? Elements { get; private set; }
-    public int? WithQuantity { get; private set; }
     public int Problems { get; private set; }
 
     public bool IsFinished => Status is ImportStatus.Completed or ImportStatus.Failed;
@@ -90,11 +89,10 @@ internal sealed class Import
         return true;
     }
 
-    public void Complete(int elements, int withQuantity, int problems)
+    public void Complete(int elements, int problems)
     {
         Finish(ImportStatus.Completed);
         Elements = elements;
-        WithQuantity = withQuantity;
         Problems = problems;
     }
 

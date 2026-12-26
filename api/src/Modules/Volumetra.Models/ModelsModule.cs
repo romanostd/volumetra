@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
@@ -28,6 +27,10 @@ public static class ModelsModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ModelsSchema>();
         services.AddSingleton<ImportUpdates>();
+        services.AddSingleton(provider => new ImportedModels(
+            provider.GetRequiredService<IDbContextFactory<ModelsDbContext>>(),
+            provider.GetRequiredService<ModelsSchema>(),
+            provider.GetRequiredService<TimeProvider>()));
         services.AddHostedService<ImportWorker>();
         // Conferir um envio ocupa memória e a única fração de CPU; os demais esperam a vez.
         return services.AddRateLimiter(limiter => limiter.AddConcurrencyLimiter(ImportEndpoints.UploadPolicy, options =>
@@ -43,8 +46,8 @@ public static class ModelsModule
         return routes;
     }
 
-    /// <summary>Lê um IFC do disco e escreve os elementos em JSON, como a API os devolve.</summary>
-    public static async Task WriteElementsAsync(string path, Stream output)
+    /// <summary>Lê um IFC do disco, sem banco.</summary>
+    public static async Task<IReadOnlyList<BuildingElement>> ReadFileAsync(string path)
     {
         await using var file = File.OpenRead(path);
         var inspection = await IfcInspector.InspectAsync(file, long.MaxValue, CancellationToken.None);
@@ -55,11 +58,8 @@ public static class ModelsModule
 
         file.Position = 0;
         var content = IfcElementReader.Read(file, inspection.Schema, inspection.Size);
-        if (content.Problems > 0)
-        {
-            throw new InvalidDataException($"{path}: {content.Problems} trechos não puderam ser lidos.");
-        }
-
-        await JsonSerializer.SerializeAsync(output, content.Elements, JsonSerializerOptions.Web);
+        return content.Problems == 0
+            ? content.Elements
+            : throw new InvalidDataException($"{path}: {content.Problems} trechos não puderam ser lidos.");
     }
 }

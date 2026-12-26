@@ -13,7 +13,6 @@ namespace Volumetra.Models.Importing;
 
 internal static class ImportEndpoints
 {
-    public const string VisitorHeader = "X-Visitor";
     public const string UploadPolicy = "upload";
 
     // Folga para as bordas do multipart, que não fazem parte do arquivo.
@@ -52,15 +51,10 @@ internal static class ImportEndpoints
         imports.MapGet("/{id:guid}/events", Follow)
             .WithName("FollowImport")
             .ProducesProblem(StatusCodes.Status404NotFound);
-
-        imports.MapGet("/{id:guid}/elements", Elements)
-            .WithName("GetImportElements")
-            .Produces<IReadOnlyList<BuildingElement>>()
-            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private static async Task<Results<Accepted<ImportView>, Ok<ImportView>, ProblemHttpResult>> Create(
-        [FromHeader(Name = VisitorHeader)] Guid visitor,
+        [FromHeader(Name = ImportedModels.VisitorHeader)] Guid visitor,
         IFormFile file,
         ModelsDbContext context,
         ImportUpdates updates,
@@ -133,7 +127,7 @@ internal static class ImportEndpoints
     }
 
     private static async Task<ImportList> List(
-        [FromHeader(Name = VisitorHeader)] Guid visitor,
+        [FromHeader(Name = ImportedModels.VisitorHeader)] Guid visitor,
         ModelsDbContext context,
         IOptions<ImportOptions> settings,
         TimeProvider clock,
@@ -151,15 +145,15 @@ internal static class ImportEndpoints
 
     private static async Task<Results<Ok<ImportView>, ProblemHttpResult>> Get(
         Guid id,
-        [FromHeader(Name = VisitorHeader)] Guid visitor,
+        [FromHeader(Name = ImportedModels.VisitorHeader)] Guid visitor,
         ModelsDbContext context,
         TimeProvider clock,
         CancellationToken cancellation) =>
-        await Find(context, id, visitor, clock, cancellation) is { } view ? TypedResults.Ok(view) : NotFound();
+        await Find(context, id, visitor, clock, cancellation) is { } view ? TypedResults.Ok(view) : ImportedModels.NotFound();
 
     private static async Task<Results<ServerSentEventsResult<ImportView>, ProblemHttpResult>> Follow(
         Guid id,
-        [FromHeader(Name = VisitorHeader)] Guid visitor,
+        [FromHeader(Name = ImportedModels.VisitorHeader)] Guid visitor,
         IDbContextFactory<ModelsDbContext> contexts,
         ImportUpdates updates,
         TimeProvider clock,
@@ -173,22 +167,8 @@ internal static class ImportEndpoints
         }
 
         return await ReadSaved() is null
-            ? NotFound()
+            ? ImportedModels.NotFound()
             : TypedResults.ServerSentEvents(updates.Follow(id, ReadSaved, cancellation));
-    }
-
-    private static async Task<IResult> Elements(
-        Guid id,
-        [FromHeader(Name = VisitorHeader)] Guid visitor,
-        ModelsDbContext context,
-        TimeProvider clock,
-        CancellationToken cancellation)
-    {
-        var json = await Visible(context, visitor, clock)
-            .Where(import => import.Id == id)
-            .Join(context.Results, import => import.Id, result => result.ImportId, (_, result) => result.ElementsJson)
-            .SingleOrDefaultAsync(cancellation);
-        return json is null ? NotFound() : TypedResults.Text(json, "application/json");
     }
 
     private static async Task<ImportView?> Find(
@@ -198,7 +178,7 @@ internal static class ImportEndpoints
             : null;
 
     /// <summary>Cada visitante só enxerga o que enviou, e o que venceu some antes mesmo de ser apagado.</summary>
-    private static IQueryable<Import> Visible(ModelsDbContext context, Guid visitor, TimeProvider clock)
+    public static IQueryable<Import> Visible(ModelsDbContext context, Guid visitor, TimeProvider clock)
     {
         var now = clock.GetUtcNow();
         return context.Imports.AsNoTracking().Where(import => import.VisitorId == visitor && import.ExpiresAt > now);
@@ -228,12 +208,6 @@ internal static class ImportEndpoints
 
     private static ProblemHttpResult LimitReached(string code, string title) =>
         TypedResults.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: title, extensions: Code(code));
-
-    private static ProblemHttpResult NotFound() => TypedResults.Problem(
-        statusCode: StatusCodes.Status404NotFound,
-        title: "Importação não encontrada",
-        detail: "Ela pode ter vencido ou ter sido feita em outro navegador.",
-        extensions: Code("not-found"));
 
     /// <summary>O site traduz pelo código, e não pelo título.</summary>
     private static Dictionary<string, object?> Code(string code) => new() { ["code"] = code };

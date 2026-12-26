@@ -10,7 +10,6 @@ public sealed record ImportView(
     int Progress,
     ImportFailure? Failure,
     int? Elements,
-    int? WithQuantity,
     int Problems,
     DateTimeOffset ExpiresAt)
 {
@@ -22,7 +21,6 @@ public sealed record ImportView(
         progress,
         import.Failure,
         import.Elements,
-        import.WithQuantity,
         import.Problems,
         import.ExpiresAt);
 }

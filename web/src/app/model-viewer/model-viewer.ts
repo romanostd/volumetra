@@ -36,6 +36,8 @@ const DRAG_TOLERANCE_PX = 4;
     }
   `,
   template: `
+    <!-- Escolher um ponto do 3D exige ponteiro; por teclado, o caminho será a tabela do orçamento. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
     <div
       #canvas
       class="canvas"

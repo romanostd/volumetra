@@ -28,6 +28,15 @@ public sealed class HealthTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.OK, await Status("/health/live", UnreachableDatabase));
     }
 
+    [Fact]
+    public async Task Version_tells_which_commit_is_running()
+    {
+        await using var app = factory.WithWebHostBuilder(host => host.UseSetting("Revision", "abc123"));
+        using var client = app.CreateClient();
+
+        Assert.Equal("abc123", await client.GetStringAsync("/version", Cancellation));
+    }
+
     private async Task<HttpStatusCode> Status(string path, string connectionString)
     {
         await using var app = factory.WithWebHostBuilder(

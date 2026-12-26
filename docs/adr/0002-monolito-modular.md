@@ -1,6 +1,6 @@
 # ADR 0002: monólito modular, um projeto por módulo
 
-- Status: proposta
+- Status: aceita
 - Data: 2026-12-26
 
 ## Contexto

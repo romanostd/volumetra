@@ -41,7 +41,9 @@ jobs:
           docker push "$name"
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
+  # Ligado pela variável de repositório API_HOST, porque o Azure depende de uma assinatura.
   api:
+    if: vars.API_HOST == 'azure'
     needs: image
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -51,8 +53,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    outputs:
-      url: ${{ steps.deploy.outputs.url }}
     steps:
       - uses: actions/checkout@v7
       # OIDC: o Azure confia neste repositório, e nenhuma senha da nuvem fica guardada aqui.
@@ -79,7 +79,7 @@ jobs:
         run: curl -sf --retry 20 --retry-delay 3 --retry-all-errors "${{ steps.deploy.outputs.url }}/health/ready"
 
   web:
-    needs: api
+    needs: image
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -98,10 +98,12 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
         working-directory: web
+      # O modelo de exemplo é servido como arquivo, com as respostas da API gravadas agora.
       - working-directory: web
-        env:
-          API_URL: ${{ needs.api.outputs.url }}
-        run: npm run build -- --base-href "/${GITHUB_REPOSITORY#*/}/" --define "API_BASE_URL='$API_URL'"
+        run: |
+          base="/${GITHUB_REPOSITORY#*/}"
+          npm run build -- --base-href "$base/" --define "API_BASE_URL='$base'"
+      - run: api/snapshot.sh "${{ needs.image.outputs.name }}" web/dist/volumetra-web/browser
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist/volumetra-web/browser

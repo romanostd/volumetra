@@ -136,7 +136,10 @@ export class IfcViewer {
   private async selectionIds(model: FragmentsModel, globalId: string | null): Promise<number[]> {
     if (!globalId) return [];
     const ids = await this.localIds(model, [globalId]);
-    return ids.length ? [...ids, ...(await model.getItemsChildren(ids))] : [];
+    const withGeometry = new Set(await model.getItemsIdsWithGeometry());
+    // O terreno tem geometria própria, e a construção inteira é filha dele.
+    if (!ids.length || ids.some((id) => withGeometry.has(id))) return ids;
+    return model.getItemsChildren(ids);
   }
 
   private async localIds(model: FragmentsModel, globalIds: readonly string[]): Promise<number[]> {

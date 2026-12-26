@@ -6,12 +6,15 @@ using Volumetra.Costs;
 using Volumetra.Models;
 using Volumetra.Takeoff;
 
-var builder = WebApplication.CreateBuilder(args);
+// Usado para gerar os exemplos do site e para conferir a imagem, sem servidor nem banco.
+if (args is ["read-elements", var ifcPath])
+{
+    await using var output = Console.OpenStandardOutput();
+    await ModelsModule.WriteElementsAsync(ifcPath, output);
+    return;
+}
 
-var modelPath = Path.GetFullPath(
-    builder.Configuration["Model:Path"]
-        ?? throw new InvalidOperationException("Configure Model:Path com o caminho do IFC."),
-    builder.Environment.ContentRootPath);
+var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:Database com o Postgres.");
@@ -27,7 +30,7 @@ builder.Services.AddCors(cors => cors.AddDefaultPolicy(
     policy => policy.WithOrigins(allowedOrigins).WithMethods("GET")));
 
 builder.Services
-    .AddModelsModule(modelPath)
+    .AddModelsModule()
     .AddTakeoffModule()
     .AddCostsModule()
     .AddBudgetsModule();
@@ -41,6 +44,5 @@ app.UseCors();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready");
 app.MapGet("/version", (IConfiguration configuration) => configuration["Revision"] ?? "local");
-app.MapModelsModule();
 
 app.Run();

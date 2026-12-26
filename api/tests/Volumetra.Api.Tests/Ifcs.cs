@@ -1,0 +1,40 @@
+using System.IO.Compression;
+using System.Runtime.CompilerServices;
+using System.Text;
+
+namespace Volumetra.Api.Tests;
+
+internal static class Ifcs
+{
+    public const string WallId = "1AQAupaRP1txwK1AGiN61V";
+    public const string RoofId = "2iPwJwpPDCSgMheXwk9cBT";
+
+    public static byte[] Sample { get; } = File.ReadAllBytes(SamplePath());
+
+    public static byte[] With(string data, string schema = "IFC4") => Encoding.UTF8.GetBytes($"""
+        ISO-10303-21;
+        HEADER;
+        FILE_DESCRIPTION((''),'2;1');
+        FILE_NAME('','',(''),(''),'','','');
+        FILE_SCHEMA(('{schema}'));
+        ENDSEC;
+        DATA;
+        {data}
+        ENDSEC;
+        END-ISO-10303-21;
+        """);
+
+    public static byte[] Gzip(byte[] content)
+    {
+        using var output = new MemoryStream();
+        using (var gzip = new GZipStream(output, CompressionLevel.Fastest))
+        {
+            gzip.Write(content);
+        }
+
+        return output.ToArray();
+    }
+
+    private static string SamplePath([CallerFilePath] string thisFile = "") =>
+        Path.GetFullPath("../../../samples/building-architecture.ifc", Path.GetDirectoryName(thisFile)!);
+}

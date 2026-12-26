@@ -6,12 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mode=${1:-build}
 work=$(mktemp -d)
-api=
-cleanup() {
-  [ -z "$api" ] || kill "$api" 2>/dev/null || true
-  rm -rf "$work"
-}
-trap cleanup EXIT
+trap 'rm -rf "$work"' EXIT
 
 output=web/public/examples
 summary=web/src/app/examples/summary.json
@@ -21,22 +16,6 @@ if [ "$mode" = --check ]; then
 fi
 
 dotnet build api/src/Volumetra.Api -c Release --verbosity quiet --output "$work/api"
-
-read_elements() {
-  local ifc=$1 target=$2 port=5099
-  Model__Path=$ifc ConnectionStrings__Database='Host=localhost' \
-    dotnet "$work/api/Volumetra.Api.dll" --urls "http://127.0.0.1:$port" >"$work/api.log" 2>&1 &
-  api=$!
-  if ! curl -sf --retry 60 --retry-delay 1 --retry-all-errors \
-    "http://127.0.0.1:$port/api/elements" -o "$work/elements.json"; then
-    cat "$work/api.log" >&2
-    exit 1
-  fi
-  kill "$api"
-  wait "$api" || true
-  api=
-  jq -c '.' "$work/elements.json" >"$target"
-}
 
 echo '{}' >"$work/summary.json"
 while read -r example; do
@@ -50,7 +29,8 @@ while read -r example; do
   fi
 
   mkdir -p "$output/$id"
-  read_elements "$ifc" "$output/$id/elements.json"
+  dotnet "$work/api/Volumetra.Api.dll" read-elements "$ifc" 2>"$work/api.log" | jq -c '.' >"$output/$id/elements.json" ||
+    { cat "$work/api.log" >&2; exit 1; }
   jq --arg id "$id" --slurpfile elements "$output/$id/elements.json" \
     '.[$id] = ($elements[0] | {elements: length, withQuantity: map(select(.quantities != [])) | length})' \
     "$work/summary.json" >"$work/next.json"

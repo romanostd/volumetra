@@ -18,13 +18,13 @@ public sealed class ImportedModels
     internal ImportedModels(IDbContextFactory<ModelsDbContext> contexts, ModelsSchema schema, TimeProvider clock) =>
         (_contexts, _schema, _clock) = (contexts, schema, clock);
 
-    /// <returns>Null quando a importação não existe, venceu, não terminou ou é de outro visitante.</returns>
+    /// <returns>Null quando a importação não existe, venceu, não terminou, é de outro visitante ou foi lida por uma versão anterior.</returns>
     public async Task<IReadOnlyList<BuildingElement>?> ElementsAsync(Guid import, Guid visitor, CancellationToken cancellation)
     {
         await _schema.EnsureAsync(cancellation);
         await using var context = await _contexts.CreateDbContextAsync(cancellation);
         var json = await ImportEndpoints.Visible(context, visitor, _clock)
-            .Where(visible => visible.Id == import)
+            .Where(visible => visible.Id == import && visible.Reader == Import.CurrentReader)
             .Join(context.Results, visible => visible.Id, result => result.ImportId, (_, result) => result.ElementsJson)
             .SingleOrDefaultAsync(cancellation);
         return json is null ? null : JsonSerializer.Deserialize<List<BuildingElement>>(json, JsonSerializerOptions.Web);

@@ -48,6 +48,26 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Result_of_an_older_version_is_replaced_when_the_file_is_sent_again()
+    {
+        var database = await api.CreateDatabaseAsync();
+        await using var app = api.Start(database);
+        using var client = ClientFor(app, Guid.NewGuid());
+        var old = await Send(client, Ifcs.Sample);
+        await Finished(client, old.Id);
+        await ExecuteAsync(database, """UPDATE models.imports SET "Reader" = 0; UPDATE models.import_results SET "ElementsJson" = '[{}]'""");
+
+        using var refused = await client.GetAsync($"/api/imports/{old.Id}/takeoff", Cancellation);
+        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+        Assert.True(Assert.Single((await List(client)).Imports).Outdated);
+
+        var renewed = await Send(client, Ifcs.Sample);
+        Assert.False((await Finished(client, renewed.Id)).Outdated);
+        Assert.NotNull(await client.GetFromJsonAsync<ModelTakeoff>($"/api/imports/{renewed.Id}/takeoff", Cancellation));
+        Assert.Equal(2, (await List(client)).Remaining);
+    }
+
+    [Fact]
     public async Task Import_belongs_to_whoever_sent_it()
     {
         await using var app = api.Start(await api.CreateDatabaseAsync());

@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { apiUrl } from '../api-url';
 import { BuildingElement } from './building-element';
 
 @Component({
@@ -61,6 +62,6 @@ export class ElementPanel {
 
   protected readonly element = httpResource<BuildingElement>(() => {
     const id = this.globalId();
-    return id ? `/api/elements/${encodeURIComponent(id)}` : undefined;
+    return id ? apiUrl(`/api/elements/${encodeURIComponent(id)}`) : undefined;
   });
 }

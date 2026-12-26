@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { apiUrl } from './api-url';
 import { ElementPanel } from './element-panel/element-panel';
 import { ModelViewer } from './model-viewer/model-viewer';
 
@@ -18,7 +19,7 @@ import { ModelViewer } from './model-viewer/model-viewer';
       <section aria-label="Modelo 3D">
         @if (modelOpen()) {
           @defer (on immediate) {
-            <app-model-viewer modelUrl="/api/model" [(selectedId)]="selectedId" />
+            <app-model-viewer [modelUrl]="modelUrl" [(selectedId)]="selectedId" />
           } @placeholder {
             <p>Carregando o visualizador…</p>
           } @error {
@@ -31,6 +32,7 @@ import { ModelViewer } from './model-viewer/model-viewer';
   `,
 })
 export class App {
+  protected readonly modelUrl = apiUrl('/api/model');
   protected readonly modelOpen = signal(true);
   protected readonly selectedId = signal<string | null>(null);
 

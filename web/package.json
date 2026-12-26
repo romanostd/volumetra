@@ -31,7 +31,7 @@
     "@angular/compiler-cli": "^22.3.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.50.0",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "@types/three": "~0.184.0",
     "angular-eslint": "^22.9.0",
     "eslint": "^10.17.0",

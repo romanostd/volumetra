@@ -26,15 +26,25 @@ export function clickableGlobalIds(page: Page): Promise<string[]> {
   });
 }
 
-/** Varre o canvas e devolve um ponto da tela onde cada elemento está visível. */
-export async function pointsByGlobalId(page: Page): Promise<Record<string, [number, number]>> {
+export function highlightedCount(page: Page): Promise<number> {
   return page.evaluate(async () => {
+    const { ng } = window as unknown as { ng: AngularDebug };
+    const { viewer } = ng.getComponent(document.querySelector('app-model-viewer')!);
+    return (await viewer['model']!.getHighlightItemIds()).length;
+  });
+}
+
+/** Varre o canvas e devolve um ponto da tela onde cada elemento está visível. */
+export async function pointsByGlobalId(
+  page: Page,
+  gridSize = 24,
+): Promise<Record<string, [number, number]>> {
+  return page.evaluate(async (steps) => {
     const { ng } = window as unknown as { ng: AngularDebug };
     const element = document.querySelector('app-model-viewer')!;
     const { viewer } = ng.getComponent(element);
     const { left, top, width, height } = element.getBoundingClientRect();
     const points: Record<string, [number, number]> = {};
-    const steps = 24;
     for (let row = 1; row < steps; row++) {
       for (let column = 1; column < steps; column++) {
         // O evento de clique traz coordenadas inteiras; na borda, a fração muda o elemento.
@@ -45,5 +55,5 @@ export async function pointsByGlobalId(page: Page): Promise<Record<string, [numb
       }
     }
     return points;
-  });
+  }, gridSize);
 }

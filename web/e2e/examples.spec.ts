@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { clickableGlobalIds, modelReady, openExample, pointsByGlobalId } from './viewer';
+import {
+  clickableGlobalIds,
+  highlightedCount,
+  modelReady,
+  openExample,
+  pointsByGlobalId,
+} from './viewer';
 
 test.use({ locale: 'pt-BR' });
 
@@ -54,6 +60,28 @@ test('clicking shows the data, and an element without quantity says so', async (
   await page.mouse.click(...points[bare.globalId]);
   await expect(page.getByTestId('global-id')).toHaveText(bare.globalId);
   await expect(page.getByTestId('no-quantity')).toHaveText('sem quantidade');
+});
+
+test('clicking the terrain does not select the building standing on it', async ({ page }) => {
+  const elements = await openExample(page, 'building');
+  const known = new Set(elements.map((element) => element.globalId));
+  const points = await pointsByGlobalId(page, 4);
+  const terrain = Object.keys(points).find((globalId) => !known.has(globalId));
+  if (!terrain) throw new Error('A vista inicial precisa mostrar o terreno.');
+
+  await page.mouse.click(...points[terrain]);
+
+  await expect(page.getByText('Este item não é um elemento da construção.')).toBeVisible();
+  await expect.poll(() => highlightedCount(page)).toBe(1);
+});
+
+test('choosing a roof made of parts highlights the parts', async ({ page }) => {
+  await openExample(page, 'missing-data');
+
+  await page.locator('summary', { hasText: 'Telhado' }).click();
+  await page.getByRole('button', { name: 'house - roof' }).click();
+
+  await expect.poll(() => highlightedCount(page)).toBeGreaterThan(1);
 });
 
 test('an element can be chosen with the keyboard alone', async ({ page }) => {

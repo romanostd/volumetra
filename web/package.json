@@ -21,7 +21,7 @@
     "@thatopen/fragments": "3.6.2",
     "camera-controls": "3.1.2",
     "rxjs": "~7.8.0",
-    "three": "0.184.0",
+    "three": "0.188.0",
     "tslib": "^2.3.0",
     "web-ifc": "0.0.77"
   },
@@ -32,7 +32,7 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.50.0",
     "@types/node": "^24.19.5",
-    "@types/three": "~0.184.0",
+    "@types/three": "~0.188.0",
     "angular-eslint": "^22.9.0",
     "eslint": "^10.17.0",
     "jsdom": "^31.0.0",

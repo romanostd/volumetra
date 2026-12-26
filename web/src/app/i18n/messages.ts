@@ -83,6 +83,8 @@ const pt = {
     converting: 'Montando o 3D neste navegador…',
     conversionFailed: 'Não foi possível montar o 3D deste arquivo.',
     notHere: 'O 3D fica guardado só no navegador que enviou o arquivo, e não está neste.',
+    outdated:
+      'Este arquivo foi lido por uma versão anterior do site. Envie-o de novo para ver os quantitativos; não gasta outro envio.',
     queued: 'Na fila para leitura das quantidades.',
     reading: 'Lendo as quantidades',
     noElements: 'O arquivo não tem elementos de construção.',
@@ -287,6 +289,8 @@ const en: Messages = {
     converting: 'Building the 3D in this browser…',
     conversionFailed: 'The 3D for this file could not be built.',
     notHere: 'The 3D is kept only in the browser that sent the file, and it is not in this one.',
+    outdated:
+      'This file was read by an earlier version of the site. Send it again to see the quantities; it does not use another upload.',
     queued: 'Queued for reading the quantities.',
     reading: 'Reading the quantities',
     noElements: 'The file has no building elements.',

@@ -429,6 +429,7 @@
           "failure",
           "elements",
           "problems",
+          "outdated",
           "expiresAt"
         ],
         "type": "object",
@@ -473,6 +474,10 @@
             "type": "integer",
             "description": "Trechos do arquivo que não puderam ser lidos.",
             "format": "int32"
+          },
+          "outdated": {
+            "type": "boolean",
+            "description": "Lido por uma versão anterior do site: é preciso enviar o arquivo de novo."
           },
           "expiresAt": {
             "type": "string",

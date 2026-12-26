@@ -46,6 +46,19 @@ test('reloading keeps the upload, and sending it again does not use another one'
   await expect(page).toHaveURL(address);
 });
 
+test('a file read by an older version asks to be sent again', async ({ page }) => {
+  await page.route('**/api/imports/*/events', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replaceAll('"outdated":false', '"outdated":true');
+    await route.fulfill({ response, body });
+  });
+  await page.goto('/upload');
+  await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
+
+  await expect(page.getByText('lido por uma versão anterior')).toBeVisible();
+  await expect(page.getByText('Não foi possível carregar')).toBeHidden();
+});
+
 test('the upload is seen only by the browser that sent it', async ({ page, browser }) => {
   await page.goto('/upload');
   await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();

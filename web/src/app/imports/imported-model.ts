@@ -63,22 +63,29 @@ import { LocalModels } from './local-models';
                 </div>
               }
               @case ('Completed') {
-                @if (current.problems) {
-                  <p class="state problems">
-                    {{ text.imported.problems(i18n.number(current.problems)) }}
-                  </p>
-                }
-                @if (takeoff.error()) {
+                @if (current.outdated) {
                   <div class="state">
-                    <p role="alert">{{ text.takeoff.error }}</p>
-                    <button type="button" (click)="takeoff.reload()">
-                      {{ text.viewer.retry }}
-                    </button>
+                    <p>{{ text.imported.outdated }}</p>
+                    <a routerLink="/upload">{{ text.imported.uploadAnother }}</a>
                   </div>
-                } @else if (!takeoff.hasValue()) {
-                  <p class="state" role="status">{{ text.takeoff.loading }}</p>
-                } @else if (!takeoff.value().elements.length) {
-                  <p class="state">{{ text.imported.noElements }}</p>
+                } @else {
+                  @if (current.problems) {
+                    <p class="state problems">
+                      {{ text.imported.problems(i18n.number(current.problems)) }}
+                    </p>
+                  }
+                  @if (takeoff.error()) {
+                    <div class="state">
+                      <p role="alert">{{ text.takeoff.error }}</p>
+                      <button type="button" (click)="takeoff.reload()">
+                        {{ text.viewer.retry }}
+                      </button>
+                    </div>
+                  } @else if (!takeoff.hasValue()) {
+                    <p class="state" role="status">{{ text.takeoff.loading }}</p>
+                  } @else if (!takeoff.value().elements.length) {
+                    <p class="state">{{ text.imported.noElements }}</p>
+                  }
                 }
               }
             }
@@ -119,8 +126,12 @@ export class ImportedModel {
     return model && URL.createObjectURL(model);
   });
 
+  private readonly isReadable = computed(() => {
+    const view = this.view();
+    return view?.status === 'Completed' && !view.outdated;
+  });
   protected readonly takeoff = httpResource<ModelTakeoff>(() =>
-    this.view()?.status === 'Completed' ? this.api.takeoff(this.id()) : undefined,
+    this.isReadable() ? this.api.takeoff(this.id()) : undefined,
   );
   constructor() {
     effect((onCleanup) => {

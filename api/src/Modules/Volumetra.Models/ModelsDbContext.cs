@@ -25,6 +25,7 @@ internal sealed class ModelsDbContext(DbContextOptions<ModelsDbContext> options)
             import.Property(i => i.Schema).HasMaxLength(20);
             import.Property(i => i.Status).HasConversion<string>().HasMaxLength(20);
             import.Property(i => i.Failure).HasConversion<string>().HasMaxLength(20);
+            import.Ignore(i => i.IsOutdated);
             import.Property<uint>("xmin").IsRowVersion();
             // É o banco que garante o reenvio idempotente e um processamento por vez.
             import.HasIndex(i => new { i.VisitorId, i.ContentHash }).IsUnique();

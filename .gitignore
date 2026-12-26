@@ -1,0 +1,13 @@
+bin/
+obj/
+node_modules/
+dist/
+.angular/
+test-results/
+playwright-report/
+.vs/
+.idea/
+*.user
+.env
+# Modelos usados só em medições locais, sem licença para redistribuir
+samples/local/

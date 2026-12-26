@@ -1,0 +1,6 @@
+*
+!api
+!samples/building-architecture.ifc
+**/bin
+**/obj
+api/tests

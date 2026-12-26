@@ -2,16 +2,22 @@ import { Injectable } from '@angular/core';
 import * as OBC from '@thatopen/components';
 import { FragmentsModel, MaterialDefinition, RenderedFaces } from '@thatopen/fragments';
 import { Color, Vector2 } from 'three';
-import { convertIfc } from './convert-ifc';
 
 type World = OBC.SimpleWorld<OBC.SimpleScene, OBC.SimpleCamera, OBC.SimpleRenderer>;
 
-const HIGHLIGHT: MaterialDefinition = {
-  color: new Color('#f2a51a'),
-  renderedFaces: RenderedFaces.TWO,
-  opacity: 1,
-  transparent: false,
-};
+const SELECTED = paint('#e8590c');
+const MARKED = paint('#7048c8');
+
+export interface Appearance {
+  selected: string | null;
+  /** Esmaece o resto, para achar o elemento mesmo dentro da construção. */
+  isolate: boolean;
+  marked: readonly string[];
+  hidden: readonly string[];
+}
+
+/** Direção de onde a câmera olha a construção ao abrir. */
+export type ViewDirection = readonly [x: number, y: number, z: number];
 
 /** Único ponto que conhece a That Open Engine. Cada instância abre um modelo e termina no dispose. */
 @Injectable()
@@ -19,10 +25,15 @@ export class IfcViewer {
   private components?: OBC.Components;
   private world?: World;
   private model?: FragmentsModel;
+  private painting: Promise<void> = Promise.resolve();
+  private hiddenIds: number[] = [];
   private readonly aborter = new AbortController();
 
-  async open(container: HTMLElement, ifc: Uint8Array): Promise<void> {
-    const fragmentsFile = await convertIfc(ifc, this.aborter.signal);
+  async open(
+    container: HTMLElement,
+    fragmentsFile: Uint8Array,
+    from: ViewDirection,
+  ): Promise<void> {
     if (this.aborter.signal.aborted) return;
 
     const components = new OBC.Components();
@@ -35,7 +46,7 @@ export class IfcViewer {
     world.renderer = new OBC.SimpleRenderer(components, container);
     world.camera = new OBC.SimpleCamera(components);
     world.scene.setup();
-    world.scene.three.background = new Color('#e3eaeb');
+    world.scene.three.background = new Color('#dfe6e2');
     components.init();
 
     const fragments = components.get(OBC.FragmentsManager);
@@ -57,7 +68,7 @@ export class IfcViewer {
     if (this.aborter.signal.aborted) return;
 
     this.model = model;
-    await this.frame(world, model);
+    await this.frame(world, model, container, from);
     if (!this.aborter.signal.aborted) await fragments.core.update(true);
   }
 
@@ -87,18 +98,10 @@ export class IfcViewer {
     return guid;
   }
 
-  async highlight(globalId: string | null): Promise<void> {
-    const { model, components } = this;
-    if (!model || !components) return;
-    await model.resetHighlight();
-    if (globalId) {
-      const ids = await model.getLocalIdsByGuids([globalId]);
-      await model.highlight(
-        ids.filter((id) => id !== null),
-        HIGHLIGHT,
-      );
-    }
-    if (!this.aborter.signal.aborted) await components.get(OBC.FragmentsManager).core.update(true);
+  /** Em fila, porque cada passo é assíncrono e dois cliques seguidos se misturariam. */
+  show(appearance: Appearance): Promise<void> {
+    this.painting = this.painting.then(() => this.apply(appearance));
+    return this.painting;
   }
 
   dispose(): void {
@@ -109,26 +112,76 @@ export class IfcViewer {
     this.model = undefined;
   }
 
-  private async frame(world: World, model: FragmentsModel): Promise<void> {
-    const [withGeometry, proxies] = await Promise.all([
-      model.getItemsIdsWithGeometry(),
-      model.getItemsOfCategories([/^IFCBUILDINGELEMENTPROXY$/]),
+  private async apply({ selected, isolate, marked, hidden }: Appearance): Promise<void> {
+    const { model, components } = this;
+    if (!model || !components) return;
+    const [selectedIds, markedIds, hiddenIds] = await Promise.all([
+      this.selectionIds(model, selected),
+      this.localIds(model, marked),
+      this.localIds(model, hidden),
     ]);
-    // Proxies costumam ser marcos, como o de georreferência, longe da construção.
-    const markers = new Set(Object.values(proxies).flat());
-    const building = withGeometry.filter((id) => !markers.has(id));
-    const { min, max } = building.length ? await model.getMergedBox(building) : model.box;
+    if (this.hiddenIds.length) await model.setVisible(this.hiddenIds, true);
+    if (hiddenIds.length) await model.setVisible(hiddenIds, false);
+    this.hiddenIds = hiddenIds;
+    await model.resetHighlight();
+    if (markedIds.length) await model.highlight(markedIds, MARKED);
+    if (selectedIds.length) await model.highlight(selectedIds, SELECTED);
+    if (this.aborter.signal.aborted) return;
+    if (isolate && selectedIds.length) await model.setGhostItems(selectedIds, true);
+    else model.clearGhost();
+    if (!this.aborter.signal.aborted) await components.get(OBC.FragmentsManager).core.update(true);
+  }
+
+  /** Um conjunto, como o telhado, não tem geometria: quem aparece são as partes. */
+  private async selectionIds(model: FragmentsModel, globalId: string | null): Promise<number[]> {
+    if (!globalId) return [];
+    const ids = await this.localIds(model, [globalId]);
+    return ids.length ? [...ids, ...(await model.getItemsChildren(ids))] : [];
+  }
+
+  private async localIds(model: FragmentsModel, globalIds: readonly string[]): Promise<number[]> {
+    if (!globalIds.length) return [];
+    const ids = await model.getLocalIdsByGuids([...globalIds]);
+    return ids.filter((id) => id !== null);
+  }
+
+  private async frame(
+    world: World,
+    model: FragmentsModel,
+    container: HTMLElement,
+    from: ViewDirection,
+  ): Promise<void> {
+    // As janelas dizem onde está a construção: terreno, vizinhos e marcos não têm nenhuma.
+    let min = model.box.min;
+    let max = model.box.max;
+    for (const category of [/^IFCWINDOW$/, /^IFC(WALL|WALLSTANDARDCASE)$/]) {
+      const ids = Object.values(await model.getItemsOfCategories([category])).flat();
+      if (!ids.length) continue;
+      ({ min, max } = await model.getMergedBox(ids));
+      break;
+    }
     if (this.aborter.signal.aborted) return;
 
-    const size = max.distanceTo(min);
+    // Numa tela em pé, a largura é que limita o que cabe.
+    const { clientWidth, clientHeight } = container;
+    const size = max.distanceTo(min) * Math.max(1, (1.2 * clientHeight) / clientWidth);
     const target = min.clone().add(max).multiplyScalar(0.5);
     await world.camera.controls.setLookAt(
-      target.x + size * 0.6,
-      target.y + size * 0.4,
-      target.z + size * 0.6,
+      target.x + size * from[0],
+      target.y + size * from[1],
+      target.z + size * from[2],
       target.x,
       target.y,
       target.z,
     );
   }
+}
+
+function paint(color: string): MaterialDefinition {
+  return {
+    color: new Color(color),
+    renderedFaces: RenderedFaces.TWO,
+    opacity: 1,
+    transparent: false,
+  };
 }

@@ -1,3 +1,17 @@
+@import '@fontsource-variable/archivo/wdth.css';
+
+:root {
+  --ink: #12302f;
+  --ink-soft: #47605e;
+  --paper: #f3f6f3;
+  --ground: #dfe6e2;
+  --line: #b4c2bd;
+  --selected: #c2410c;
+  --missing: #7048c8;
+  /* Hachura: no desenho técnico, preenche o que foi cortado; aqui, o que não tem quantidade. */
+  --hatch: repeating-linear-gradient(-45deg, var(--missing) 0 1.5px, transparent 1.5px 5px);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -5,8 +19,22 @@
 body {
   margin: 0;
   font:
-    16px/1.5 system-ui,
+    16px/1.5 'Archivo Variable',
     sans-serif;
-  color: #1d2a30;
-  background: #f4f6f6;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--selected);
+  outline-offset: 2px;
 }

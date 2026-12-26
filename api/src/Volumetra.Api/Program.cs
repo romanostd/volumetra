@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Npgsql;
 using Volumetra.Api;
 using Volumetra.Budgets;
 using Volumetra.Costs;
@@ -16,7 +17,8 @@ var connectionString = builder.Configuration.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:Database com o Postgres.");
 
 builder.Services.AddProblemDetails();
-builder.Services.AddNpgsqlDataSource(connectionString);
+// Lida já aqui: um texto malformado derruba a publicação, em vez de virar erro na primeira consulta.
+builder.Services.AddNpgsqlDataSource(new NpgsqlConnectionStringBuilder(connectionString).ConnectionString);
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 // Em desenvolvimento o proxy do Angular dispensa CORS, e a lista fica vazia.

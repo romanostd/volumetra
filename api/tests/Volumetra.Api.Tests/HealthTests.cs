@@ -29,6 +29,15 @@ public sealed class HealthTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
+    public async Task Malformed_connection_string_stops_the_startup()
+    {
+        await using var app = factory.WithWebHostBuilder(
+            host => host.UseSetting("ConnectionStrings:Database", "Host=localhost;Database=volumetra;\""));
+
+        Assert.Throws<ArgumentException>(app.CreateClient);
+    }
+
+    [Fact]
     public async Task Version_tells_which_commit_is_running()
     {
         await using var app = factory.WithWebHostBuilder(host => host.UseSetting("Revision", "abc123"));

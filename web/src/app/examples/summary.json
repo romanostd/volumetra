@@ -1,0 +1,14 @@
+{
+  "house": {
+    "elements": 126,
+    "withQuantity": 43
+  },
+  "building": {
+    "elements": 1762,
+    "withQuantity": 926
+  },
+  "missing-data": {
+    "elements": 13,
+    "withQuantity": 7
+  }
+}

@@ -34,7 +34,6 @@
                 "output": "engine"
               }
             ],
-            "define": { "API_BASE_URL": "''" },
             "styles": ["src/styles.css"],
             "webWorkerTsConfig": "tsconfig.worker.json"
           },

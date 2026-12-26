@@ -1,12 +1,20 @@
 import { expect, Page } from '@playwright/test';
+import type { ExampleId } from '../src/app/examples/examples';
+import type { BuildingElement } from '../src/app/examples/building-element';
 import type { IfcViewer } from '../src/app/model-viewer/ifc-viewer';
 
 type AngularDebug = { getComponent(element: Element): { viewer: IfcViewer } };
 
-export async function openModel(page: Page): Promise<void> {
-  await page.goto('/');
+export async function openExample(page: Page, id: ExampleId): Promise<BuildingElement[]> {
+  const elements = page.waitForResponse(`**/examples/${id}/elements.json`);
+  await page.goto(`/explore/${id}`);
+  await modelReady(page);
+  return (await elements).json();
+}
+
+export async function modelReady(page: Page): Promise<void> {
   await expect(page.locator('app-model-viewer')).toHaveAttribute('data-state', 'ready', {
-    timeout: 30_000,
+    timeout: 60_000,
   });
 }
 

@@ -1,0 +1,88 @@
+import { expect, test } from '@playwright/test';
+import { clickableGlobalIds, modelReady, openExample, pointsByGlobalId } from './viewer';
+
+test.use({ locale: 'pt-BR' });
+
+test('one click on the home page opens a model', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Explorar exemplo' }).click();
+
+  await modelReady(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Casa térrea');
+});
+
+// O 3D vem do conversor em JavaScript e as quantidades, do .NET: só o GlobalId liga os dois.
+for (const { id, withoutGeometry } of [
+  { id: 'house', withoutGeometry: ['IfcRoof'] },
+  { id: 'building', withoutGeometry: ['IfcRamp', 'IfcRoof', 'IfcStair'] },
+  { id: 'missing-data', withoutGeometry: ['IfcChimney', 'IfcRoof'] },
+] as const) {
+  test(`every element of "${id}" is in the 3D model`, async ({ page }) => {
+    const elements = await openExample(page, id);
+    const roof = page.getByLabel('Esconder o telhado');
+    if (await roof.isVisible()) await roof.setChecked(false);
+
+    // O letreiro da casa só aparece se for escolhido na lista.
+    const sign = '1kRPPrPK119PBys6QizW2g';
+    await expect
+      .poll(async () => {
+        const inModel = new Set(await clickableGlobalIds(page));
+        const missing = elements.filter(
+          (element) => !inModel.has(element.globalId) && element.globalId !== sign,
+        );
+        return [...new Set(missing.map((element) => element.type))].sort();
+      })
+      // Conjuntos: a geometria está nas partes, que têm GlobalId próprio.
+      .toEqual(withoutGeometry);
+  });
+}
+
+test('clicking shows the data, and an element without quantity says so', async ({ page }) => {
+  const elements = await openExample(page, 'missing-data');
+  const points = await pointsByGlobalId(page);
+  const visible = elements.filter((element) => points[element.globalId]);
+  const wall = visible.find((element) => element.type === 'IfcWall');
+  const bare = visible.find((element) => element.quantities.length === 0);
+  if (!wall || !bare) throw new Error('A vista inicial precisa mostrar os dois casos.');
+
+  await page.mouse.click(...points[wall.globalId]);
+  await expect(page.getByTestId('global-id')).toHaveText(wall.globalId);
+  await expect(page.getByTestId('type')).toHaveText('IfcWall');
+  await expect(page.getByTestId('name')).toHaveText(wall.name!);
+  await expect(page.getByTestId('quantities')).toContainText(/NetSideArea\s*[\d.,]+ m²/);
+
+  await page.mouse.click(...points[bare.globalId]);
+  await expect(page.getByTestId('global-id')).toHaveText(bare.globalId);
+  await expect(page.getByTestId('no-quantity')).toHaveText('sem quantidade');
+});
+
+test('an element can be chosen with the keyboard alone', async ({ page }) => {
+  await openExample(page, 'missing-data');
+
+  await page.locator('summary', { hasText: 'Parede' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('app-element-list li').first()).toBeVisible();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByTestId('type')).toHaveText('IfcWall');
+});
+
+test('changing the language keeps the model open', async ({ page }) => {
+  await openExample(page, 'missing-data');
+  await page.locator('app-model-viewer').evaluate((viewer) => (viewer.id = 'same'));
+
+  await page.getByRole('button', { name: 'English' }).click();
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('House with missing data');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('app-model-viewer#same')).toHaveAttribute('data-state', 'ready');
+});
+
+test('a missing file shows an error instead of an endless wait', async ({ page }) => {
+  await page.route('**/examples/house/*', (route) => route.abort());
+  await page.goto('/explore/house');
+
+  await expect(page.getByText('Não foi possível abrir o modelo.')).toBeVisible();
+  await expect(page.getByText('Não foi possível carregar os elementos.')).toBeVisible();
+});

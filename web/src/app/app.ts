@@ -1,43 +1,34 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { apiUrl } from './api-url';
-import { ElementPanel } from './element-panel/element-panel';
-import { ModelViewer } from './model-viewer/model-viewer';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink, RouterOutlet } from '@angular/router';
+import { I18n } from './i18n/i18n';
+import { MESSAGES } from './i18n/messages';
 
 @Component({
   selector: 'app-root',
-  imports: [ElementPanel, ModelViewer],
+  imports: [RouterLink, RouterOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.css',
   template: `
     <header>
-      <h1>Volumetra</h1>
-      <button type="button" (click)="toggleModel()">
-        {{ modelOpen() ? 'Fechar modelo' : 'Abrir modelo' }}
-      </button>
+      <a class="brand" routerLink="/" [attr.aria-label]="i18n.messages().home.link">Volumetra</a>
+      <a class="source" href="https://github.com/romanostd/volumetra">
+        {{ i18n.messages().home.source }}
+      </a>
+      @for (language of i18n.languages; track language) {
+        <button
+          type="button"
+          [lang]="language"
+          [attr.aria-pressed]="language === i18n.language()"
+          (click)="i18n.language.set(language)"
+        >
+          {{ catalog[language].languageName }}
+        </button>
+      }
     </header>
-    <main>
-      <section aria-label="Modelo 3D">
-        @if (modelOpen()) {
-          @defer (on immediate) {
-            <app-model-viewer [modelUrl]="modelUrl" [(selectedId)]="selectedId" />
-          } @placeholder {
-            <p>Carregando o visualizador…</p>
-          } @error {
-            <p role="alert">Não foi possível carregar o visualizador.</p>
-          }
-        }
-      </section>
-      <app-element-panel [globalId]="selectedId()" />
-    </main>
+    <router-outlet />
   `,
 })
 export class App {
-  protected readonly modelUrl = apiUrl('/api/model');
-  protected readonly modelOpen = signal(true);
-  protected readonly selectedId = signal<string | null>(null);
-
-  protected toggleModel(): void {
-    this.modelOpen.update((open) => !open);
-    this.selectedId.set(null);
-  }
+  protected readonly i18n = inject(I18n);
+  protected readonly catalog = MESSAGES;
 }

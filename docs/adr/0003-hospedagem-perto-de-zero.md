@@ -1,6 +1,6 @@
 # ADR 0003: hospedagem perto de R$ 0
 
-- Status: aceita
+- Status: aceita; a hospedagem da API foi substituída pelo [ADR 0004](0004-api-no-render.md)
 - Data: 2026-12-26
 
 ## Contexto

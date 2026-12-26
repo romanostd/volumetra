@@ -1,6 +1,6 @@
 # ADR 0001: o GlobalId liga o 3D ao backend
 
-- Status: proposta, aguardando aprovação
+- Status: aceita
 - Data: 2026-12-26
 
 ## Contexto

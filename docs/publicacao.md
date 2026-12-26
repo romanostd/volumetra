@@ -35,4 +35,5 @@ As duas últimas etapas esperam aprovação no GitHub.
      `AZURE_SUBSCRIPTION_ID` e `AZURE_RESOURCE_GROUP`, e o segredo
      `DATABASE_CONNECTION_STRING`.
 4. **Pacote da imagem:** depois do primeiro envio, tornar `volumetra-api` público. Ele
-   nasce privado, e o Azure não conseguiria baixá-lo.
+   nasce privado, e o Azure não conseguiria baixá-lo. O primeiro envio pode falhar com
+   `denied`, porque o pacote ainda não existe; repetir a etapa resolve.

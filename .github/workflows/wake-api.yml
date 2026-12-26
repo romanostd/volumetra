@@ -1,0 +1,19 @@
+name: Wake API
+
+# Com a API dormindo, ninguém apaga o que passou das 24 horas. Ao acordar, ela apaga.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake:
+    if: vars.API_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -sSf --retry 5 --retry-delay 20 --retry-all-errors -m 100 "$API_URL/health/ready"
+        env:
+          API_URL: ${{ vars.API_URL }}

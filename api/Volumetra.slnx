@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Volumetra.Api/Volumetra.Api.csproj" />
+  <Project Path="tests/Volumetra.Api.Tests/Volumetra.Api.Tests.csproj" />
+</Solution>

@@ -15,19 +15,6 @@ internal sealed class SinapiMonths(
 
     public void Dispose() => _catalogues.Dispose();
 
-    public async Task<bool> TryStartCheckAsync(TimeSpan interval, CancellationToken cancellation)
-    {
-        await schema.EnsureAsync(cancellation);
-        await using var context = await contexts.CreateDbContextAsync(cancellation);
-        var now = clock.GetUtcNow();
-        return await context.Database.ExecuteSqlAsync(
-            $"""
-            INSERT INTO costs.sinapi_checks ("Id", "At") VALUES (1, {now})
-            ON CONFLICT ("Id") DO UPDATE SET "At" = excluded."At" WHERE sinapi_checks."At" <= {now - interval}
-            """,
-            cancellation) == 1;
-    }
-
     public async Task<string?> LatestAsync(CancellationToken cancellation)
     {
         await schema.EnsureAsync(cancellation);
@@ -72,6 +59,11 @@ internal sealed class SinapiMonths(
         await schema.EnsureAsync(cancellation);
         await using var context = await contexts.CreateDbContextAsync(cancellation);
         var name = month.Catalogue.Month;
+        if (await context.SinapiMonths.AnyAsync(stored => stored.Month == name, cancellation))
+        {
+            return;
+        }
+
         context.Add(new StoredSinapiMonth(
             name, month.Catalogue.Issued, await PackAsync(month.Catalogue, cancellation), clock.GetUtcNow()));
         foreach (var prices in month.Prices)

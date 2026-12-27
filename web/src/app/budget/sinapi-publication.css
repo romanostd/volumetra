@@ -1,0 +1,14 @@
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem);
+}
+
+ol {
+  padding-left: 1.25rem;
+}
+
+code {
+  display: block;
+  overflow-wrap: anywhere;
+}

@@ -28,6 +28,14 @@ internal static class CostEndpoints
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
+        references.MapPost("/months", Publish)
+            .WithName("PublishSinapiMonth")
+            .DisableAntiforgery()
+            .RequireRateLimiting(UploadPolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(options.MaxFileBytes))
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
         references.MapGet("/{reference}/compositions", Search)
             .WithName("SearchCompositions")
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -50,13 +58,35 @@ internal static class CostEndpoints
         }
         catch (InvalidDataException)
         {
-            return Problem(StatusCodes.Status422UnprocessableEntity, "not-sinapi", "O arquivo não é a planilha de referência do SINAPI");
+            return NotSinapi();
         }
 
         return await references.SaveAsync(visitor, read, cancellation)
             ? TypedResults.Ok(read.Reference)
             : Problem(StatusCodes.Status429TooManyRequests, "reference-limit", "O limite de tabelas de preço foi atingido");
     }
+
+    private static async Task<Results<Ok<PublishedMonth>, ProblemHttpResult>> Publish(
+        [FromHeader(Name = Visitor.Header)] Guid visitor, IFormFile file, SinapiPublisher publisher)
+    {
+        if (!publisher.IsPublisher(visitor))
+        {
+            return Problem(StatusCodes.Status403Forbidden, "not-publisher", "Este navegador não publica tabelas para todos");
+        }
+
+        try
+        {
+            await using var content = file.OpenReadStream();
+            return TypedResults.Ok(await publisher.PublishAsync(content, file.Length, CancellationToken.None));
+        }
+        catch (InvalidDataException)
+        {
+            return NotSinapi();
+        }
+    }
+
+    private static ProblemHttpResult NotSinapi() =>
+        Problem(StatusCodes.Status422UnprocessableEntity, "not-sinapi", "O arquivo não é a planilha de referência do SINAPI");
 
     private static async Task<Results<Ok<IReadOnlyList<Composition>>, ProblemHttpResult>> Search(
         string reference,

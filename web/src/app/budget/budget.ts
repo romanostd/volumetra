@@ -6,6 +6,8 @@ export type BudgetChoice = components['schemas']['BudgetChoice'];
 export type Composition = components['schemas']['Composition'];
 export type CostReference = components['schemas']['CostReference'];
 
+export type PublishedMonth = components['schemas']['PublishedMonth'];
+
 export const COUNT = 'Count';
 
 export interface MeasureOption {

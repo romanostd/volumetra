@@ -166,3 +166,17 @@ test('a budget line highlights all of its elements', async ({ page }) => {
   await expect(page.getByText('Linha destacada no 3D: 4 un.')).toBeVisible();
   await expect.poll(() => highlightedCount(page)).toBe(4);
 });
+
+test('materials cover the whole building or only what is selected', async ({ page }) => {
+  await openExample(page, 'house');
+  await page.locator('.line').first().click();
+  await page.getByRole('radio', { name: 'Materiais' }).check();
+  const doors = page.getByRole('row', { name: /Porta de madeira/ });
+  const steel = page.getByRole('row', { name: /Aço para armação/ });
+  await expect(steel).toBeVisible();
+
+  await page.getByRole('radio', { name: 'Só a seleção (6)' }).check();
+  await expect(doors).toContainText('6 un');
+  await expect(steel).toBeHidden();
+  await expect(page.getByTestId('estimate-total')).toHaveText(/R\$\s6\.720,00/);
+});

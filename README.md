@@ -4,7 +4,8 @@ Processamento de modelos 3D e motor de custos, com BIM como caso de uso.
 
 Estado: **orçamento**. Três exemplos, ou o seu próprio IFC, abrem no navegador. Ao escolher um
 elemento no 3D, aparecem o material, as quantidades que o .NET leu do arquivo e o custo. Ao escolher
-uma linha do orçamento, os elementos dela se destacam no 3D. O elo entre os dois é o `GlobalId`.
+uma linha do orçamento, os elementos dela se destacam no 3D. A lista de materiais sai para a
+construção inteira ou só para o que está escolhido. O elo entre os dois é o `GlobalId`.
 
 Os exemplos usam preços inventados. No seu modelo, dá para usar os do SINAPI enviando a planilha
 baixada da Caixa; o projeto não redistribui esses preços ([ADR 0010](docs/adr/0010-custos-e-orcamento.md)).

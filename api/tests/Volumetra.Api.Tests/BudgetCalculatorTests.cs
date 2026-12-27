@@ -34,6 +34,7 @@ public sealed class BudgetCalculatorTests
         Assert.Equal(67.03m, item.Total);
         Assert.Equal(67.03m, budget.Total);
         Assert.Equal(new Dictionary<string, decimal> { ["a"] = 22.33m, ["b"] = 44.66m }, item.ElementCosts);
+        Assert.Equal(new Dictionary<string, decimal> { ["a"] = 2.222m, ["b"] = 4.444m }, item.ElementQuantities);
     }
 
     [Fact]

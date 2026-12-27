@@ -16,6 +16,55 @@
     {"code": "D013", "description": "Guarda-corpo de aço inox com vidro, instalado", "unit": "m", "unitCost": 1290.0},
     {"code": "D014", "description": "Bacia sanitária com caixa acoplada, instalada", "unit": "un", "unitCost": 742.3},
     {"code": "D015", "description": "Lavatório com torneira, instalado", "unit": "un", "unitCost": 618.0},
-    {"code": "D016", "description": "Escada metálica pré-fabricada, instalada", "unit": "m³", "unitCost": null}
-  ]
+    {"code": "D016", "description": "Escada metálica pré-fabricada, instalada", "unit": "m³", "unitCost": null},
+    {"code": "D017", "description": "Argamassa de cimento, cal e areia, preparada na obra", "unit": "m³", "unitCost": 465.0}
+  ],
+  "breakdown": {
+    "inputs": [
+      {"code": "I01", "description": "Concreto usinado", "unit": "m³", "kind": "Material"},
+      {"code": "I02", "description": "Aço para armação", "unit": "kg", "kind": "Material"},
+      {"code": "I03", "description": "Chapa de compensado para fôrma", "unit": "m²", "kind": "Material"},
+      {"code": "I04", "description": "Bloco cerâmico", "unit": "un", "kind": "Material"},
+      {"code": "I05", "description": "Tijolo sílico-calcário", "unit": "un", "kind": "Material"},
+      {"code": "I06", "description": "Cimento", "unit": "kg", "kind": "Material"},
+      {"code": "I07", "description": "Areia média", "unit": "m³", "kind": "Material"},
+      {"code": "I08", "description": "Cal hidratada", "unit": "kg", "kind": "Material"},
+      {"code": "I09", "description": "Tinta látex acrílica", "unit": "L", "kind": "Material"},
+      {"code": "I10", "description": "Chapa de gesso acartonado", "unit": "m²", "kind": "Material"},
+      {"code": "I11", "description": "Perfil metálico para gesso acartonado", "unit": "m", "kind": "Material"},
+      {"code": "I12", "description": "Porta de madeira com batente e ferragens", "unit": "un", "kind": "Material"},
+      {"code": "I13", "description": "Porta de aço com batente e fechadura", "unit": "un", "kind": "Material"},
+      {"code": "I14", "description": "Janela de alumínio com vidro", "unit": "un", "kind": "Material"},
+      {"code": "I15", "description": "Telha metálica", "unit": "m²", "kind": "Material"},
+      {"code": "I16", "description": "Parafuso de fixação da telha", "unit": "un", "kind": "Material"},
+      {"code": "I17", "description": "Guarda-corpo de aço inox com vidro", "unit": "m", "kind": "Material"},
+      {"code": "I18", "description": "Bacia sanitária com caixa acoplada", "unit": "un", "kind": "Material"},
+      {"code": "I19", "description": "Lavatório", "unit": "un", "kind": "Material"},
+      {"code": "I20", "description": "Torneira para lavatório", "unit": "un", "kind": "Material"},
+      {"code": "I21", "description": "Pedreiro", "unit": "h", "kind": "Labor"},
+      {"code": "I22", "description": "Servente", "unit": "h", "kind": "Labor"},
+      {"code": "I23", "description": "Pintor", "unit": "h", "kind": "Labor"},
+      {"code": "I24", "description": "Vibrador de concreto", "unit": "h", "kind": "Equipment"},
+      {"code": "I25", "description": "Escada metálica pré-fabricada", "unit": "m³", "kind": "Material"}
+    ],
+    "parts": {
+      "D001": [{"code": "I01", "coefficient": 1.05, "isComposition": false}, {"code": "I02", "coefficient": 80, "isComposition": false}, {"code": "I03", "coefficient": 2.2, "isComposition": false}, {"code": "I21", "coefficient": 6, "isComposition": false}, {"code": "I22", "coefficient": 9, "isComposition": false}, {"code": "I24", "coefficient": 0.4, "isComposition": false}],
+      "D002": [{"code": "I04", "coefficient": 27, "isComposition": false}, {"code": "D017", "coefficient": 0.012, "isComposition": true}, {"code": "I21", "coefficient": 0.8, "isComposition": false}, {"code": "I22", "coefficient": 0.6, "isComposition": false}],
+      "D003": [{"code": "I05", "coefficient": 18, "isComposition": false}, {"code": "D017", "coefficient": 0.01, "isComposition": true}, {"code": "I21", "coefficient": 0.9, "isComposition": false}, {"code": "I22", "coefficient": 0.7, "isComposition": false}],
+      "D004": [{"code": "I01", "coefficient": 1.05, "isComposition": false}, {"code": "I02", "coefficient": 95, "isComposition": false}, {"code": "I03", "coefficient": 1.8, "isComposition": false}, {"code": "I21", "coefficient": 5, "isComposition": false}, {"code": "I22", "coefficient": 8, "isComposition": false}, {"code": "I24", "coefficient": 0.4, "isComposition": false}],
+      "D005": [{"code": "D017", "coefficient": 0.03, "isComposition": true}, {"code": "I21", "coefficient": 0.35, "isComposition": false}, {"code": "I22", "coefficient": 0.3, "isComposition": false}],
+      "D006": [{"code": "D017", "coefficient": 0.02, "isComposition": true}, {"code": "I21", "coefficient": 0.5, "isComposition": false}, {"code": "I22", "coefficient": 0.35, "isComposition": false}],
+      "D007": [{"code": "I09", "coefficient": 0.33, "isComposition": false}, {"code": "I23", "coefficient": 0.2, "isComposition": false}],
+      "D008": [{"code": "I10", "coefficient": 2.1, "isComposition": false}, {"code": "I11", "coefficient": 2.9, "isComposition": false}, {"code": "I21", "coefficient": 0.6, "isComposition": false}, {"code": "I22", "coefficient": 0.3, "isComposition": false}],
+      "D009": [{"code": "I12", "coefficient": 1, "isComposition": false}, {"code": "I21", "coefficient": 2, "isComposition": false}, {"code": "I22", "coefficient": 1, "isComposition": false}],
+      "D010": [{"code": "I13", "coefficient": 1, "isComposition": false}, {"code": "I21", "coefficient": 2.5, "isComposition": false}, {"code": "I22", "coefficient": 1.2, "isComposition": false}],
+      "D011": [{"code": "I14", "coefficient": 1, "isComposition": false}, {"code": "I21", "coefficient": 1.8, "isComposition": false}, {"code": "I22", "coefficient": 0.9, "isComposition": false}],
+      "D012": [{"code": "I15", "coefficient": 1.12, "isComposition": false}, {"code": "I16", "coefficient": 4, "isComposition": false}, {"code": "I21", "coefficient": 0.2, "isComposition": false}, {"code": "I22", "coefficient": 0.2, "isComposition": false}],
+      "D013": [{"code": "I17", "coefficient": 1, "isComposition": false}, {"code": "I21", "coefficient": 1.5, "isComposition": false}, {"code": "I22", "coefficient": 0.8, "isComposition": false}],
+      "D014": [{"code": "I18", "coefficient": 1, "isComposition": false}, {"code": "I21", "coefficient": 1.4, "isComposition": false}, {"code": "I22", "coefficient": 0.7, "isComposition": false}],
+      "D015": [{"code": "I19", "coefficient": 1, "isComposition": false}, {"code": "I20", "coefficient": 1, "isComposition": false}, {"code": "I21", "coefficient": 1.2, "isComposition": false}, {"code": "I22", "coefficient": 0.6, "isComposition": false}],
+      "D016": [{"code": "I25", "coefficient": 1, "isComposition": false}, {"code": "I21", "coefficient": 10, "isComposition": false}, {"code": "I22", "coefficient": 10, "isComposition": false}],
+      "D017": [{"code": "I06", "coefficient": 280, "isComposition": false}, {"code": "I07", "coefficient": 1.15, "isComposition": false}, {"code": "I08", "coefficient": 90, "isComposition": false}, {"code": "I22", "coefficient": 5, "isComposition": false}]
+    }
+  }
 }

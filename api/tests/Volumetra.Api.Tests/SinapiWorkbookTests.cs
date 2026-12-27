@@ -23,6 +23,25 @@ public sealed class SinapiWorkbookTests
     }
 
     [Fact]
+    public void Inputs_of_nested_compositions_are_added_up()
+    {
+        var inputs = new PriceTable(Read(Sinapi.Workbook())).InputsOf("101");
+
+        Assert.Equal(
+            [new(new("1", "BLOCO INVENTADO", "un", InputKind.Material), 13m), new(new("2", "PEDREIRO INVENTADO", "H", InputKind.Labor), 0.6m)],
+            inputs);
+    }
+
+    [Fact]
+    public void Costs_are_still_read_when_the_breakdown_is_not_understood()
+    {
+        var file = Read(Sinapi.Workbook(coefficient: "abc"));
+
+        Assert.Equal(2, file.Compositions.Count);
+        Assert.Null(file.Breakdown);
+    }
+
+    [Fact]
     public void Each_state_has_its_own_costs() => Assert.Equal(90m, Read(Sinapi.Workbook(), "AC").Compositions[0].UnitCost);
 
     [Fact]

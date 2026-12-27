@@ -239,6 +239,10 @@ export interface components {
       elementCosts: {
         [key: string]: number;
       };
+      elementQuantities: {
+        [key: string]: number;
+      };
+      inputs: null | components['schemas']['InputPerUnit'][];
     };
     CheckedQuantity: {
       set: string;
@@ -336,6 +340,19 @@ export interface components {
       outdated: boolean;
       /** Format: date-time */
       expiresAt: string;
+    };
+    Input: {
+      code: string;
+      description: string;
+      unit: string;
+      kind: components['schemas']['InputKind'];
+    };
+    /** @enum {unknown} */
+    InputKind: 'Material' | 'Labor' | 'Equipment' | 'Other';
+    InputPerUnit: {
+      input: components['schemas']['Input'];
+      /** Format: double */
+      quantity: number;
     };
     Material: {
       name: string;

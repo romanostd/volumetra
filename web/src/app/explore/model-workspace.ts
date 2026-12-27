@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { Budget, BudgetChoice, BudgetItem } from '../budget/budget';
 import { BudgetTable } from '../budget/budget-table';
+import { MaterialList } from '../budget/material-list';
 import { I18n } from '../i18n/i18n';
 import { Appearance } from '../model-viewer/appearance';
 import { ModelViewer } from '../model-viewer/model-viewer';
@@ -23,7 +24,7 @@ import { TakeoffTable } from '../takeoff/takeoff-table';
 
 @Component({
   selector: 'app-model-workspace',
-  imports: [BudgetTable, ElementPanel, ModelViewer, TakeoffTable],
+  imports: [BudgetTable, ElementPanel, MaterialList, ModelViewer, TakeoffTable],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './model-workspace.html',
   styleUrl: './model-workspace.css',
@@ -43,7 +44,7 @@ export class ModelWorkspace {
   readonly shownOnlyWhenChosen = input<readonly string[]>([]);
 
   protected readonly i18n = inject(I18n);
-  protected readonly tables = ['budget', 'takeoff'] as const;
+  protected readonly tables = ['budget', 'materials', 'takeoff'] as const;
   protected readonly table = signal<(typeof this.tables)[number]>('budget');
   private readonly budgetTable = viewChild(BudgetTable);
   protected readonly selectedId = signal<string | null>(null);

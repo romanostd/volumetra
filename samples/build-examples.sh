@@ -17,8 +17,12 @@ dotnet build api/src/Volumetra.Api -c Release --verbosity quiet --output "$work/
 echo '{}' >"$work/summary.json"
 if [ "$mode" = --check ]; then
   cmp samples/building-architecture.ifc web/public/sample.ifc
+  cmp samples/building-structural.ifc web/public/sample-structural.ifc
+  cmp samples/building-hvac.ifc web/public/sample-hvac.ifc
 else
   cp samples/building-architecture.ifc web/public/sample.ifc
+  cp samples/building-structural.ifc web/public/sample-structural.ifc
+  cp samples/building-hvac.ifc web/public/sample-hvac.ifc
 fi
 fetch() {
   local model=$1 path=$2

@@ -29,6 +29,18 @@ const pt = {
       description: 'Parte dos elementos veio sem quantidade, como acontece em projetos reais.',
     },
   },
+  project: {
+    models: 'Modelos do projeto',
+    unknown: 'Este projeto não está mais disponível.',
+    unknownReason:
+      'Ele vence junto com o primeiro dos seus arquivos e só abre no navegador que o criou.',
+    opening: 'Abrindo o projeto…',
+    building: (current: number, total: number) =>
+      `Montando o 3D neste navegador: modelo ${current} de ${total}.`,
+    notRead: 'Os totais do projeto só saem com todos os arquivos lidos.',
+    continueWithout: (name: string) => `Continuar sem ${name}`,
+    changeFailed: 'A mudança não foi gravada. Tente de novo.',
+  },
   viewer: {
     region: 'Modelo 3D',
     loading: 'Abrindo o modelo…',
@@ -40,10 +52,12 @@ const pt = {
     title: 'Teste com o seu modelo.',
     intro:
       'Envie um IFC exportado do Revit, do Archicad ou de outro programa e veja o que ele traz de quantidade.',
-    choose: 'Escolher um arquivo IFC',
-    drop: 'ou solte o arquivo aqui',
+    choose: 'Escolher arquivos IFC',
+    drop: 'ou solte os arquivos aqui',
+    together: 'Vários arquivos da mesma obra, como arquitetura e estrutura, abrem juntos.',
     noFile: 'Não tem um IFC à mão?',
     useSample: 'Enviar o arquivo de exemplo',
+    useSampleSet: 'Enviar três modelos da mesma casa',
     downloadSample: 'baixar o exemplo (142 KB)',
     sampleCredit: '© buildingSMART International Ltd., CC BY 4.0',
     limits: (size: string, count: string, total: string, hours: string) =>
@@ -61,6 +75,14 @@ const pt = {
     compressing: 'Compactando o arquivo…',
     sending: 'Enviando o arquivo',
     checking: 'Conferindo o conteúdo do arquivo…',
+    position: (current: number, total: number, name: string) => `${current} de ${total}: ${name}`,
+    notSent: (name: string, reason: string) => `${name}: ${reason}`,
+    openTogether: 'Abrir juntos',
+    chooseTogether: (max: string) => `Marque de 2 a ${max} envios para abrir no mesmo projeto.`,
+    joinFile: (name: string) => `Juntar ${name}`,
+    joinFailed: 'Não foi possível criar o projeto. Tente de novo.',
+    projects: 'Seus projetos',
+    models: (count: string) => `${count} modelos`,
     yours: 'Seus envios',
     status: {
       Queued: 'na fila',
@@ -375,6 +397,17 @@ const en: Messages = {
       description: 'Some of the elements came without quantities, as happens in real projects.',
     },
   },
+  project: {
+    models: 'Models in the project',
+    unknown: 'This project is no longer available.',
+    unknownReason:
+      'It expires with the first of its files and only opens in the browser that created it.',
+    opening: 'Opening the project…',
+    building: (current, total) => `Building the 3D in this browser: model ${current} of ${total}.`,
+    notRead: 'The project totals need every file to be read.',
+    continueWithout: (name) => `Continue without ${name}`,
+    changeFailed: 'The change was not saved. Try again.',
+  },
   viewer: {
     region: '3D model',
     loading: 'Opening the model…',
@@ -386,10 +419,13 @@ const en: Messages = {
     title: 'Try it with your own model.',
     intro:
       'Send an IFC exported from Revit, Archicad or another program and see which quantities it carries.',
-    choose: 'Choose an IFC file',
-    drop: 'or drop the file here',
+    choose: 'Choose IFC files',
+    drop: 'or drop the files here',
+    together:
+      'Several files of the same building, such as architecture and structure, open together.',
     noFile: 'No IFC at hand?',
     useSample: 'Send the sample file',
+    useSampleSet: 'Send three models of the same house',
     downloadSample: 'download the sample (142 KB)',
     sampleCredit: '© buildingSMART International Ltd., CC BY 4.0',
     limits: (size, count, total, hours) =>
@@ -407,6 +443,14 @@ const en: Messages = {
     compressing: 'Compressing the file…',
     sending: 'Sending the file',
     checking: 'Checking the file contents…',
+    position: (current, total, name) => `${current} of ${total}: ${name}`,
+    notSent: (name, reason) => `${name}: ${reason}`,
+    openTogether: 'Open together',
+    chooseTogether: (max) => `Tick 2 to ${max} uploads to open them in the same project.`,
+    joinFile: (name) => `Join ${name}`,
+    joinFailed: 'The project could not be created. Try again.',
+    projects: 'Your projects',
+    models: (count) => `${count} models`,
     yours: 'Your uploads',
     status: {
       Queued: 'queued',

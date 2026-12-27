@@ -1,0 +1,81 @@
+@let text = i18n.messages();
+@if (notFound()) {
+  <main class="unknown">
+    <h1>{{ text.project.unknown }}</h1>
+    <p>{{ text.project.unknownReason }}</p>
+    <a routerLink="/upload">{{ text.imported.uploadAnother }}</a>
+  </main>
+} @else {
+  <main>
+    <app-model-workspace
+      [heading]="project()?.name ?? text.project.opening"
+      [models]="models()"
+      [project]="measured()"
+      [hasBudget]="false"
+      [editable]="true"
+      [busy]="saving()"
+      (countRepetitionsChange)="countRepetitions($event)"
+    >
+      <div instead-of-model class="instead">
+        @if (blobs.hasValue()) {
+          <p>{{ text.imported.notHere }}</p>
+        } @else {
+          <p role="status">{{ text.project.building(building(), files().length || 1) }}</p>
+        }
+      </div>
+      @if (unfinished().length) {
+        <div class="state">
+          <p>{{ text.project.notRead }}</p>
+          <ul>
+            @for (file of unfinished(); track file.id) {
+              <li>
+                <strong>{{ file.fileName }}</strong>
+                @switch (file.status) {
+                  @case ('Queued') {
+                    <span role="status">{{ text.imported.queued }}</span>
+                  }
+                  @case ('Processing') {
+                    <label>
+                      {{ text.imported.reading }}
+                      <progress max="100" [value]="file.progress"></progress>
+                    </label>
+                  }
+                  @case ('Failed') {
+                    <span role="alert">
+                      {{ text.imported.failures[file.failure ?? 'Unreadable'] }}
+                    </span>
+                  }
+                  @case ('Completed') {
+                    <span>{{ text.imported.outdated }}</span>
+                    <a routerLink="/upload">{{ text.imported.uploadAnother }}</a>
+                  }
+                }
+                @if ((file.status === 'Failed' || file.outdated) && files().length > 1) {
+                  <button type="button" [disabled]="saving()" (click)="removeModel(file.id)">
+                    {{ text.project.continueWithout(file.fileName) }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      } @else if (takeoff.error()) {
+        <div class="state">
+          <p role="alert">{{ text.takeoff.error }}</p>
+          <button type="button" (click)="takeoff.reload()">{{ text.viewer.retry }}</button>
+        </div>
+      } @else if (!measured()) {
+        <p class="state" role="status">{{ text.takeoff.loading }}</p>
+      }
+      @if (unread()) {
+        <p class="state problems">{{ text.imported.problems(i18n.number(unread())) }}</p>
+      }
+      @if (saveFailed()) {
+        <p class="state" role="alert">{{ text.project.changeFailed }}</p>
+      }
+      @if (project(); as current) {
+        <p credit>{{ text.imported.expires(i18n.dateTime(current.expiresAt)) }}</p>
+      }
+    </app-model-workspace>
+  </main>
+}

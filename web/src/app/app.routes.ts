@@ -15,5 +15,9 @@ export const routes: Routes = [
     path: 'models/:id',
     loadComponent: () => import('./imports/imported-model').then((module) => module.ImportedModel),
   },
+  {
+    path: 'projects/:id',
+    loadComponent: () => import('./projects/project').then((module) => module.Project),
+  },
   { path: '**', redirectTo: '' },
 ];

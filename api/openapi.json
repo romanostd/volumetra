@@ -834,7 +834,9 @@
           "issue",
           "elements",
           "measuredElements",
-          "elementCosts"
+          "elementCosts",
+          "elementQuantities",
+          "inputs"
         ],
         "type": "object",
         "properties": {
@@ -907,6 +909,22 @@
             "additionalProperties": {
               "type": "number",
               "format": "double"
+            }
+          },
+          "elementQuantities": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "inputs": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/InputPerUnit"
             }
           }
         }
@@ -1163,6 +1181,53 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "Input": {
+        "required": [
+          "code",
+          "description",
+          "unit",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/InputKind"
+          }
+        }
+      },
+      "InputKind": {
+        "enum": [
+          "Material",
+          "Labor",
+          "Equipment",
+          "Other"
+        ]
+      },
+      "InputPerUnit": {
+        "required": [
+          "input",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "input": {
+            "$ref": "#/components/schemas/Input"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
           }
         }
       },

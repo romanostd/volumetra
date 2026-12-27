@@ -15,7 +15,8 @@ public static class BudgetCalculator
         var lines = takeoff.Lines.ToDictionary(line => line.ElementIds[0], StringComparer.Ordinal);
         var items = choices
             .Where(choice => lines.ContainsKey(choice.Line))
-            .Select(choice => Price(choice, lines[choice.Line], elements, prices.Find(choice.Composition)))
+            .Select(choice => Price(
+                choice, lines[choice.Line], elements, prices.Find(choice.Composition), prices.InputsOf(choice.Composition)))
             .ToList();
         return new(
             prices.Reference,
@@ -29,7 +30,11 @@ public static class BudgetCalculator
         unit == "un" ? [Count] : line.Totals.Where(total => total.Unit == unit).Select(total => total.Name);
 
     private static BudgetItem Price(
-        BudgetChoice choice, TakeoffLine line, Dictionary<string, TakeoffElement> elements, Composition? composition)
+        BudgetChoice choice,
+        TakeoffLine line,
+        Dictionary<string, TakeoffElement> elements,
+        Composition? composition,
+        IReadOnlyList<InputPerUnit>? inputs)
     {
         var measured = Measured(choice.Measure, line, elements);
         var sum = choice.Measure == Count
@@ -64,7 +69,14 @@ public static class BudgetCalculator
                     element => element.Id,
                     element => Round((decimal)element.Value * choice.Factor * composition!.UnitCost!.Value),
                     StringComparer.Ordinal)
-                : new Dictionary<string, decimal>());
+                : new Dictionary<string, decimal>(),
+            isInRange
+                ? measured.ToDictionary(
+                    element => element.Id,
+                    element => decimal.Round((decimal)element.Value * choice.Factor, 4, MidpointRounding.AwayFromZero),
+                    StringComparer.Ordinal)
+                : new Dictionary<string, decimal>(),
+            inputs);
     }
 
     private static List<(string Id, double Value)> Measured(

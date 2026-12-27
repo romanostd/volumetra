@@ -7,7 +7,6 @@ using Volumetra.Models.Importing;
 
 namespace Volumetra.Models;
 
-/// <summary>Por aqui os outros módulos leem o que foi importado, sem conhecer as tabelas.</summary>
 public sealed class ImportedModels
 {
     private readonly IDbContextFactory<ModelsDbContext> _contexts;
@@ -17,12 +16,11 @@ public sealed class ImportedModels
     internal ImportedModels(IDbContextFactory<ModelsDbContext> contexts, DatabaseSchema<ModelsDbContext> schema, TimeProvider clock) =>
         (_contexts, _schema, _clock) = (contexts, schema, clock);
 
-    /// <returns>Null quando a importação não existe, venceu, não terminou, é de outro visitante ou foi lida por uma versão anterior.</returns>
     public async Task<IReadOnlyList<BuildingElement>?> ElementsAsync(Guid import, Guid visitor, CancellationToken cancellation)
     {
         await _schema.EnsureAsync(cancellation);
         await using var context = await _contexts.CreateDbContextAsync(cancellation);
-        var json = await ImportEndpoints.Visible(context, visitor, _clock)
+        var json = await context.VisibleTo(visitor, _clock.GetUtcNow())
             .Where(visible => visible.Id == import && visible.Reader == Import.CurrentReader)
             .Join(context.Results, visible => visible.Id, result => result.ImportId, (_, result) => result.ElementsJson)
             .SingleOrDefaultAsync(cancellation);

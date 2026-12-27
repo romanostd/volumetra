@@ -4,7 +4,6 @@ using Xbim.Ifc4.Interfaces;
 
 namespace Volumetra.Models.Ifc;
 
-/// <summary>Unidades do projeto, que valem quando a própria quantidade não declara a sua.</summary>
 internal sealed class IfcUnits(IModel model)
 {
     private readonly Dictionary<IfcUnitEnum, IIfcNamedUnit> _project = model.Instances.OfType<IIfcUnitAssignment>()
@@ -15,7 +14,6 @@ internal sealed class IfcUnits(IModel model)
 
     public IIfcNamedUnit? For(IfcUnitEnum type, IIfcNamedUnit? own = null) => own ?? _project.GetValueOrDefault(type);
 
-    /// <returns>Null quando a unidade falta ou não é das que se somam aqui.</returns>
     public double? ToSi(double value, IfcUnitEnum type, IIfcNamedUnit? own = null) =>
         For(type, own) is { } unit && unit.UnitType == type ? value * Factor(unit) : null;
 
@@ -44,7 +42,6 @@ internal sealed class IfcUnits(IModel model)
         return unit.Name switch
         {
             IfcSIUnitName.METRE => prefix,
-            // O prefixo é do metro: milímetro ao quadrado, e não milésimo de metro quadrado.
             IfcSIUnitName.SQUARE_METRE => prefix * prefix,
             IfcSIUnitName.CUBIC_METRE => prefix * prefix * prefix,
             IfcSIUnitName.GRAM => prefix / 1000,

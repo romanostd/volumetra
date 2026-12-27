@@ -51,6 +51,7 @@ public sealed class IfcInspectorTests
     [Theory]
     [InlineData("#1=IFCWALL('it''s; ) here',$);")]
     [InlineData("/* it's ( a comment; */ #1=IFCWALL('a',$);")]
+    [InlineData("/*/ still ( a comment */ #1=IFCWALL('a',$);")]
     public async Task Punctuation_inside_text_and_comments_does_not_count(string statement) =>
         Assert.Null((await Inspect(Ifcs.With(statement))).Rejection);
 

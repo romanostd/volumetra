@@ -39,13 +39,14 @@ internal static class CostEndpoints
         [FromForm] string state,
         [FromForm] SinapiBasis basis,
         CostReferences references,
+        CostTelemetry telemetry,
         CancellationToken cancellation)
     {
         ReferenceFile read;
         try
         {
             await using var content = file.OpenReadStream();
-            read = SinapiWorkbook.Read(content, state, basis);
+            read = telemetry.Reading(file.Length, () => SinapiWorkbook.Read(content, state, basis));
         }
         catch (InvalidDataException)
         {

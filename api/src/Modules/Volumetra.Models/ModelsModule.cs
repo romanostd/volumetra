@@ -29,6 +29,7 @@ public static class ModelsModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<DatabaseSchema<ModelsDbContext>>();
         services.AddSingleton<ImportUpdates>();
+        services.AddSingleton<ImportTelemetry>();
         services.AddSingleton(provider => new ImportedModels(
             provider.GetRequiredService<IDbContextFactory<ModelsDbContext>>(),
             provider.GetRequiredService<DatabaseSchema<ModelsDbContext>>(),

@@ -17,7 +17,7 @@ partial class ModelsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227044739_LimitByNetwork";
+    public override string LastMigrationId => "20261227045005_LinkImportToRequest";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -113,6 +113,10 @@ partial class ModelsDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)");
+
+                b.Property<string>("TraceParent")
+                    .HasMaxLength(55)
+                    .HasColumnType("character varying(55)");
 
                 b.Property<Guid>("VisitorId")
                     .HasColumnType("uuid");

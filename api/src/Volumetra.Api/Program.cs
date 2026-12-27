@@ -25,6 +25,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddNpgsqlDataSource(new NpgsqlConnectionStringBuilder(connectionString).ConnectionString);
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
+builder.AddTelemetry();
 builder.AddRequestLimits();
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -47,8 +48,8 @@ app.UseStatusCodePages();
 app.UseCors();
 app.UseRateLimiter();
 
-app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
-app.MapHealthChecks("/health/ready");
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).DisableHttpMetrics();
+app.MapHealthChecks("/health/ready").DisableHttpMetrics();
 app.MapGet("/version", (IConfiguration configuration) => configuration["Revision"] ?? "local").ExcludeFromDescription();
 app.MapOpenApi();
 app.MapModelsModule();

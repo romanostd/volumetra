@@ -40,6 +40,7 @@ internal static class ImportEndpoints
 
         imports.MapGet("/{id:guid}/events", Follow)
             .WithName("FollowImport")
+            .DisableHttpMetrics()
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
@@ -49,10 +50,12 @@ internal static class ImportEndpoints
         ImportAdmission admission,
         IOptions<ImportOptions> options,
         HttpContext http,
+        ImportTelemetry telemetry,
         CancellationToken cancellation)
     {
         if (file.Length > options.Value.MaxCompressedBytes)
         {
+            telemetry.Answered(nameof(IfcRejection.TooLarge));
             return ImportProblems.Rejected(IfcRejection.TooLarge);
         }
 
@@ -64,15 +67,18 @@ internal static class ImportEndpoints
         }
         catch (InvalidDataException)
         {
+            telemetry.Answered(nameof(ImportProblems.NotGzip));
             return ImportProblems.NotGzip();
         }
 
         if (inspection.Rejection is { } rejection)
         {
+            telemetry.Answered(rejection.ToString());
             return ImportProblems.Rejected(rejection, inspection.Line);
         }
 
         var (outcome, import) = await admission.AdmitAsync(new(visitor, ClientNetwork.Of(http)), file, inspection, cancellation);
+        telemetry.Answered(outcome.ToString());
         return outcome switch
         {
             AdmissionOutcome.Created => TypedResults.Accepted($"/api/imports/{import!.Id}", import),

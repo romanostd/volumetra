@@ -28,6 +28,7 @@ public static class CostsModule
             provider.GetRequiredService<PublishedReferences>(),
             provider.GetRequiredService<IOptions<CostOptions>>(),
             provider.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<CostTelemetry>();
         services.AddHostedService<ExpiredReferencesCleanup>();
         return services.AddRateLimiter(limiter => limiter.AddConcurrencyLimiter(CostEndpoints.UploadPolicy, options =>
         {

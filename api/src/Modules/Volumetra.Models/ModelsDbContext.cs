@@ -33,6 +33,7 @@ internal sealed class ModelsDbContext(DbContextOptions<ModelsDbContext> options)
             import.Property(i => i.FileName).HasMaxLength(200);
             import.Property(i => i.ContentHash).HasMaxLength(64);
             import.Property(i => i.NetworkHash).HasMaxLength(NetworkPseudonym.Length);
+            import.Property(i => i.TraceParent).HasMaxLength(55);
             import.Property(i => i.Schema).HasMaxLength(20);
             import.Property(i => i.Status).HasConversion<string>().HasMaxLength(20);
             import.Property(i => i.Failure).HasConversion<string>().HasMaxLength(20);

@@ -6,7 +6,7 @@ using Volumetra.Models.Ifc;
 
 namespace Volumetra.Models.Importing;
 
-internal sealed record ImportJob(Guid Id, int Attempt, string Schema, long Size, byte[] Gzip, ImportView View);
+internal sealed record ImportJob(Guid Id, int Attempt, string Schema, long Size, byte[] Gzip, ImportView View, DateTimeOffset CreatedAt, string? TraceParent);
 
 internal sealed record QueueTurn(ImportJob? Job, TimeSpan WaitBeforeNext);
 
@@ -67,7 +67,7 @@ internal sealed class ImportQueue(
             .Where(file => file.ImportId == next.Id)
             .Select(file => file.Gzip)
             .SingleAsync(cancellation);
-        return new(new(next.Id, next.Attempt, next.Schema, next.SizeBytes, gzip, view), TimeSpan.Zero);
+        return new(new(next.Id, next.Attempt, next.Schema, next.SizeBytes, gzip, view, next.CreatedAt, next.TraceParent), TimeSpan.Zero);
     }
 
     public async Task<bool> RenewAsync(ImportJob job, CancellationToken cancellation)

@@ -1,7 +1,11 @@
+import css from '@eslint/css';
 import eslint from '@eslint/js';
 import angular from 'angular-eslint';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
+import noComments from './eslint/no-comments.mjs';
+
+const GENERATED = ['src/app/api/contract.ts'];
 
 export default defineConfig(
   globalIgnores(['.angular/', 'dist/', 'playwright-report/', 'test-results/']),
@@ -22,7 +26,6 @@ export default defineConfig(
     },
   },
   {
-    // Num teste, o elemento que falta já aparece como falha.
     files: ['e2e/**/*.ts'],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
@@ -36,5 +39,16 @@ export default defineConfig(
       '@angular-eslint/template/click-events-have-key-events': 'off',
       '@angular-eslint/template/interactive-supports-focus': 'off',
     },
+  },
+  {
+    files: ['**/*.css'],
+    plugins: { css },
+    language: 'css/css',
+  },
+  {
+    files: ['**/*.{ts,mjs,html,css}'],
+    ignores: GENERATED,
+    plugins: { local: { rules: { 'no-comments': noComments } } },
+    rules: { 'local/no-comments': 'error' },
   },
 );

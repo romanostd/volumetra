@@ -21,7 +21,6 @@ import { ElementPanel } from '../takeoff/element-panel';
 import { ModelTakeoff, isMeasured } from '../takeoff/takeoff';
 import { TakeoffTable } from '../takeoff/takeoff-table';
 
-/** O 3D de um lado e os dados do outro, com a mesma seleção. Serve aos exemplos e aos envios. */
 @Component({
   selector: 'app-model-workspace',
   imports: [BudgetTable, ElementPanel, ModelViewer, TakeoffTable],
@@ -39,17 +38,14 @@ export class ModelWorkspace {
   readonly itemAdded = output<BudgetChoice>();
   readonly itemRemoved = output<BudgetItem>();
   readonly from = input<ViewDirection>([0.7, 0.45, 0.85]);
-  /** GlobalIds das águas do telhado, que podem sair da frente. */
   readonly roof = input<readonly string[]>([]);
   readonly startsWithoutRoof = input(false);
-  /** Só aparecem se forem escolhidos na lista. */
-  readonly outOfTheWay = input<readonly string[]>([]);
+  readonly shownOnlyWhenChosen = input<readonly string[]>([]);
 
   protected readonly i18n = inject(I18n);
   protected readonly tables = ['budget', 'takeoff'] as const;
   protected readonly table = signal<(typeof this.tables)[number]>('budget');
   private readonly budgetTable = viewChild(BudgetTable);
-  /** Um elemento ou uma linha inteira, nunca os dois. */
   protected readonly selectedId = signal<string | null>(null);
   protected readonly selectedLine = signal<string | undefined>(undefined);
   protected readonly markMissing = signal(false);
@@ -84,9 +80,8 @@ export class ModelWorkspace {
     const total = this.byId().size;
     return total ? { withQuantity: total - this.missingIds().length, total } : undefined;
   });
-  /** O que a pessoa escolheu aparece, mesmo que seja o telhado. */
   private readonly hiddenIds = computed(() =>
-    [...this.outOfTheWay(), ...(this.hideRoof() ? this.roof() : [])].filter(
+    [...this.shownOnlyWhenChosen(), ...(this.hideRoof() ? this.roof() : [])].filter(
       (id) => !this.selectedIds().includes(id),
     ),
   );
@@ -102,7 +97,6 @@ export class ModelWorkspace {
     this.selectElement(globalId);
   }
 
-  /** Quem escolhe na lista não sabe onde o elemento está; por isso o resto esmaece. */
   protected pickInList(globalId: string): void {
     this.isolate.set(true);
     this.selectElement(globalId);

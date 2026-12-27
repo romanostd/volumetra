@@ -1,6 +1,5 @@
 name: Deploy
 
-# Cada publicação espera aprovação nos environments "production" e "github-pages".
 on:
   push:
     branches: [main]
@@ -44,7 +43,6 @@ jobs:
           docker push "$repository:latest"
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
-  # A variável de repositório API_HOST escolhe a hospedagem da API; sem ela, só o site é publicado.
   api-render:
     if: vars.API_HOST == 'render'
     needs: image
@@ -62,7 +60,6 @@ jobs:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
           IMAGE: ${{ needs.image.outputs.name }}
         run: curl -sSf -o /dev/null "$HOOK&imgURL=$(jq -rn '$ENV.IMAGE | @uri')"
-      # A versão antiga responde até a nova assumir, por isso não basta a API estar no ar.
       - name: Wait for this version
         run: |
           for _ in {1..60}; do
@@ -87,7 +84,6 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7
-      # OIDC: o Azure confia neste repositório, e nenhuma senha da nuvem fica guardada aqui.
       - uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
@@ -134,7 +130,6 @@ jobs:
         working-directory: web
         env:
           API_URL: ${{ vars.API_URL }}
-      # O Pages não conhece as rotas do Angular: cada endereço precisa de uma página própria.
       - name: Add a page for each route
         working-directory: web/dist/volumetra-web/browser
         run: |
@@ -142,7 +137,6 @@ jobs:
             install -D index.html "explore/$(basename "$example")/index.html"
           done
           install -D index.html upload/index.html
-          # Endereços com id, como /models/..., caem na 404, que carrega o mesmo site.
           cp index.html 404.html
       - uses: actions/upload-pages-artifact@v5
         with:

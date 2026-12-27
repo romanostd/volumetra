@@ -17,7 +17,6 @@ interface Group {
   missing: number;
 }
 
-/** O quantitativo inteiro em tabelas, e também o caminho para escolher um elemento sem o 3D. */
 @Component({
   selector: 'app-takeoff-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,11 +27,9 @@ export class TakeoffTable {
   readonly takeoff = input.required<ModelTakeoff>();
   readonly selectedId = input.required<string | null>();
   readonly selected = output<string>();
-  /** Linha aberta, pelo GlobalId do primeiro elemento. */
   readonly lineSelected = output<string>();
 
   protected readonly i18n = inject(I18n);
-  /** Só o que está aberto vira HTML: o prédio tem centenas de itens em cada tipo. */
   protected readonly opened = signal<ReadonlySet<string>>(new Set());
 
   protected readonly byId = computed(
@@ -43,7 +40,6 @@ export class TakeoffTable {
   );
 
   protected readonly groups = computed<Group[]>(() => {
-    // Um elemento só está em uma linha; por isso o primeiro deles identifica a linha.
     const lines = this.takeoff().lines.map((line) => ({ ...line, id: line.elementIds[0] }));
     return [...Map.groupBy(lines, (line) => this.i18n.typeName(line.type))]
       .map(([name, lines]) => {

@@ -43,7 +43,6 @@ export class ImportedModel {
   protected readonly view = computed(() =>
     this.progress.hasValue() ? this.progress.value() : undefined,
   );
-  /** Falta de resposta é repetida até voltar; o erro que chega aqui é a recusa da API. */
   protected readonly notFound = computed(() => this.progress.error() !== undefined);
 
   protected readonly model = resource({
@@ -92,13 +91,11 @@ export class ImportedModel {
     this.save(this.budgets.setReference(this.id(), reference));
   }
 
-  /** Quem acabou de enviar uma tabela quer orçar com ela. */
   protected useReference(reference: string): void {
     this.references.reload();
     this.changeReference(reference);
   }
 
-  /** Uma mudança por vez: respostas fora de ordem mostrariam um orçamento antigo. */
   private save(change: Observable<Budget>): void {
     this.saving.set(true);
     this.saveFailed.set(false);

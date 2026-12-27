@@ -25,6 +25,8 @@ export class I18n {
     () => new Intl.DateTimeFormat(this.language(), { month: 'long', year: 'numeric' }),
   );
 
+  private readonly listFormat = computed(() => new Intl.ListFormat(this.language()));
+
   constructor() {
     effect(() => {
       this.document.documentElement.lang = this.language();
@@ -34,6 +36,10 @@ export class I18n {
 
   number(value: number): string {
     return this.numberFormat().format(value);
+  }
+
+  list(items: readonly string[]): string {
+    return this.listFormat().format(items);
   }
 
   money(value: number): string {

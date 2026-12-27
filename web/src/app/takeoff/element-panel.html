@@ -5,6 +5,8 @@
     <p>{{ text.lineSelected(i18n.number(count)) }}</p>
   } @else if (!globalId()) {
     <p>{{ text.empty }}</p>
+  } @else if (selectedCount() > 1) {
+    <p>{{ text.manySelected(i18n.number(selectedCount())) }}</p>
   } @else if (element(); as found) {
     <dl>
       <dt>{{ text.type }}</dt>
@@ -17,6 +19,10 @@
         <dt>{{ text.typeName }}</dt>
         <dd>{{ found.typeName }}</dd>
       }
+      @if (modelName(); as model) {
+        <dt>{{ text.model }}</dt>
+        <dd data-testid="model">{{ model }}</dd>
+      }
       <dt>{{ text.material }}</dt>
       <dd data-testid="materials">
         @for (material of found.materials; track $index) {
@@ -28,7 +34,9 @@
       <dt>GlobalId</dt>
       <dd data-testid="global-id">{{ found.globalId }}</dd>
     </dl>
-    @if (found.measuredInParts) {
+    @if (countedIn(); as model) {
+      <p class="notice" data-testid="counted-in">{{ text.countedIn(model) }}</p>
+    } @else if (found.measuredInParts) {
       <p class="notice">{{ text.inParts }}</p>
     } @else if (!found.quantities.length) {
       <p class="notice missing" data-testid="no-quantity">{{ text.noQuantity }}</p>

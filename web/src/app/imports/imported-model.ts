@@ -17,6 +17,7 @@ import { Budget, BudgetChoice, BudgetItem, CostReference } from '../budget/budge
 import { BudgetsApi } from '../budget/budgets-api';
 import { SinapiUpload } from '../budget/sinapi-upload';
 import { ModelWorkspace } from '../explore/model-workspace';
+import { WorkspaceModel } from '../federation/workspace-model';
 import { I18n } from '../i18n/i18n';
 import { ModelTakeoff } from '../takeoff/takeoff';
 import { ImportsApi } from './imports-api';
@@ -61,6 +62,14 @@ export class ImportedModel {
   protected readonly takeoff = httpResource<ModelTakeoff>(() =>
     this.isReadable() ? this.api.takeoff(this.id()) : undefined,
   );
+  protected readonly models = computed<WorkspaceModel[]>(() => [
+    {
+      id: this.id(),
+      name: this.view()?.fileName ?? '',
+      url: this.modelUrl(),
+      takeoff: this.takeoff.hasValue() ? this.takeoff.value() : undefined,
+    },
+  ]);
   private readonly budgets = inject(BudgetsApi);
   protected readonly budget = httpResource<Budget>(() =>
     this.isReadable() ? this.budgets.budget(this.id()) : undefined,

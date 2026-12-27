@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Npgsql;
 using Testcontainers.PostgreSql;
 using Volumetra.Models.Importing;
+using Volumetra.Models.Projects;
 using Xunit;
 
 namespace Volumetra.Api.Tests;
@@ -82,6 +83,14 @@ public sealed class ApiFixture : IAsyncLifetime
         using var response = await Post(client, ifc);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<ImportView>(TestContext.Current.CancellationToken))!;
+    }
+
+    public static async Task<ProjectView> SaveProject(HttpClient client, Guid id, params Guid[] models)
+    {
+        using var response = await client.PutAsJsonAsync(
+            $"/api/projects/{id}", new ProjectDefinition("Casa", models, false), TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<ProjectView>(TestContext.Current.CancellationToken))!;
     }
 
     public static async Task<ImportView> Finished(HttpClient client, Guid id)

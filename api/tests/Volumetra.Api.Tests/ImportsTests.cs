@@ -24,8 +24,10 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Equal(ImportStatus.Completed, finished.Status);
         Assert.Equal("casa.ifc", finished.FileName);
         Assert.Equal((13, 0), (finished.Elements, finished.Problems));
-        var takeoff = await client.GetFromJsonAsync<ModelTakeoff>($"/api/imports/{created.Id}/takeoff", Cancellation);
-        Assert.Equal(13, takeoff!.Elements.Count);
+        var project = await SaveProject(client, Guid.NewGuid(), created.Id);
+        var measured = await client.GetFromJsonAsync<ProjectTakeoff>($"/api/projects/{project.Id}/takeoff", Cancellation);
+        var takeoff = Assert.Single(measured!.Models).Takeoff;
+        Assert.Equal(13, takeoff.Elements.Count);
         var line = takeoff.Lines.Single(line => line.ElementIds.Contains(Ifcs.WallId));
         Assert.Equal(["Length", "NetSideArea", "NetVolume"], line.Totals.Select(total => total.Name));
         Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM models.import_files"));
@@ -47,22 +49,24 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    public async Task Result_of_an_older_version_is_replaced_when_the_file_is_sent_again()
+    public async Task File_read_by_an_older_version_is_read_again_in_the_same_project()
     {
         var database = await api.CreateDatabaseAsync();
         await using var app = api.Start(database);
         using var client = ClientFor(app, Guid.NewGuid());
         var old = await Send(client, Ifcs.Sample);
         await Finished(client, old.Id);
+        var takeoff = $"/api/projects/{(await SaveProject(client, Guid.NewGuid(), old.Id)).Id}/takeoff";
         await ExecuteAsync(database, """UPDATE models.imports SET "Reader" = 0; UPDATE models.import_results SET "ElementsJson" = '[{}]'""");
 
-        using var refused = await client.GetAsync($"/api/imports/{old.Id}/takeoff", Cancellation);
+        using var refused = await client.GetAsync(takeoff, Cancellation);
         Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
         Assert.True(Assert.Single((await List(client)).Imports).Outdated);
 
         var renewed = await Send(client, Ifcs.Sample);
         Assert.False((await Finished(client, renewed.Id)).Outdated);
-        Assert.NotNull(await client.GetFromJsonAsync<ModelTakeoff>($"/api/imports/{renewed.Id}/takeoff", Cancellation));
+        Assert.Equal(old.Id, renewed.Id);
+        Assert.Equal(13, Assert.Single((await client.GetFromJsonAsync<ProjectTakeoff>(takeoff, Cancellation))!.Models).Takeoff.Elements.Count);
         Assert.Equal(9, (await List(client)).Remaining);
     }
 
@@ -75,7 +79,7 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         var import = await Send(owner, Ifcs.Sample);
         await Finished(owner, import.Id);
 
-        foreach (var path in new[] { "", "/events", "/takeoff" })
+        foreach (var path in new[] { "", "/events" })
         {
             using var response = await other.GetAsync($"/api/imports/{import.Id}{path}", Cancellation);
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -117,8 +121,8 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         await Send(elsewhere, Numbered(2));
 
         Assert.Equal(["network-limit"], await Codes([refused]));
-        Assert.Equal(2, await ScalarAsync<long>(database, "SELECT count(DISTINCT \"NetworkHash\") FROM models.imports"));
-        Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM models.imports WHERE \"NetworkHash\" LIKE '%203%113%'"));
+        Assert.Equal(2, await ScalarAsync<long>(database, "SELECT count(DISTINCT \"NetworkHash\") FROM models.uploads"));
+        Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM models.uploads WHERE \"NetworkHash\" LIKE '%203%113%'"));
     }
 
     [Fact]
@@ -209,18 +213,46 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    public async Task Expired_import_disappears_and_gives_the_upload_back()
+    public async Task Upload_outside_a_project_expires_and_stops_counting()
     {
         var database = await api.CreateDatabaseAsync();
-        await using var app = api.Start(database, ("Imports:Retention", "00:00:02"));
+        await using var app = api.Start(database, ("Imports:Retention", "00:00:02"), ("Imports:Window", "00:00:02"));
         using var client = ClientFor(app, Guid.NewGuid());
         var import = await Send(client, Ifcs.Sample);
 
-        await Eventually(async () => await ScalarAsync<long>(database, "SELECT count(*) FROM models.imports") == 0);
+        await Eventually(async () => await ScalarAsync<long>(database, "SELECT (SELECT count(*) FROM models.imports) + (SELECT count(*) FROM models.uploads)") == 0);
 
         using var response = await client.GetAsync($"/api/imports/{import.Id}", Cancellation);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal(10, (await List(client)).Remaining);
+    }
+
+    [Fact]
+    public async Task Deleting_a_model_does_not_give_the_upload_back()
+    {
+        await using var app = api.Start(await api.CreateDatabaseAsync(), ("Imports:PerVisitor", "1"));
+        using var client = ClientFor(app, Guid.NewGuid());
+        var project = Guid.NewGuid();
+        await SaveProject(client, project, (await Send(client, Numbered(0))).Id);
+        await SaveProject(client, project);
+
+        using var refused = await Post(client, Numbered(1));
+
+        Assert.Empty((await List(client)).Imports);
+        Assert.Equal(["visitor-limit"], await Codes([refused]));
+    }
+
+    [Fact]
+    public async Task New_files_are_refused_when_the_space_for_projects_ends()
+    {
+        await using var app = api.Start(await api.CreateDatabaseAsync(), ("Imports:StoredBytes", "1"));
+        using var client = ClientFor(app, Guid.NewGuid());
+        await Finished(client, (await Send(client, Ifcs.Sample)).Id);
+
+        using var refused = await Post(client, Numbered(1));
+
+        Assert.Equal(["storage-full"], await Codes([refused]));
+        Assert.Equal(ImportStatus.Completed, (await Send(client, Ifcs.Sample)).Status);
     }
 
     private static byte[] Numbered(int number) =>

@@ -32,8 +32,7 @@ internal sealed class ImportQueue(
         var next = await FindNextAsync(context, cancellation);
         if (next is null)
         {
-            var expiry = await context.Imports.MinAsync(import => (DateTimeOffset?)import.ExpiresAt, cancellation);
-            return new(null, Until(expiry ?? DateTimeOffset.MaxValue, now));
+            return new(null, Until(await context.NextExpiryAsync(cancellation) ?? DateTimeOffset.MaxValue, now));
         }
 
         if (next.LeaseUntil > now)
@@ -90,6 +89,21 @@ internal sealed class ImportQueue(
     }
 
     public async Task<ImportStatus?> FinishAsync(ImportJob job, ImportOutcome outcome, CancellationToken cancellation)
+    {
+        while (true)
+        {
+            try
+            {
+                return await SaveOutcomeAsync(job, outcome, cancellation);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                cancellation.ThrowIfCancellationRequested();
+            }
+        }
+    }
+
+    private async Task<ImportStatus?> SaveOutcomeAsync(ImportJob job, ImportOutcome outcome, CancellationToken cancellation)
     {
         await using var context = await contexts.CreateDbContextAsync(cancellation);
         var import = await OwnedBy(job, context).SingleOrDefaultAsync(cancellation);

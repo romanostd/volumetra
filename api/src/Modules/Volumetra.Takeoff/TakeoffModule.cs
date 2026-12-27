@@ -15,27 +15,14 @@ public static class TakeoffModule
 
     public static IEndpointRouteBuilder MapTakeoffModule(this IEndpointRouteBuilder routes)
     {
-        routes.MapGet("/api/imports/{id:guid}/takeoff", Get)
-            .WithName("GetTakeoff")
-            .WithTags("Takeoff")
-            .ProducesProblem(StatusCodes.Status404NotFound);
-        routes.MapGet("/api/projects/{id:guid}/takeoff", GetProject)
+        routes.MapGet("/api/projects/{id:guid}/takeoff", Get)
             .WithName("GetProjectTakeoff")
             .WithTags("Takeoff")
             .ProducesProblem(StatusCodes.Status404NotFound);
         return routes;
     }
 
-    private static async Task<Results<Ok<ModelTakeoff>, ProblemHttpResult>> Get(
-        Guid id,
-        [FromHeader(Name = Visitor.Header)] Guid visitor,
-        ImportedModels models,
-        CancellationToken cancellation) =>
-        await models.ElementsAsync(id, visitor, cancellation) is { } elements
-            ? TypedResults.Ok(TakeoffCalculator.Calculate(elements))
-            : ImportedModels.NotFound();
-
-    private static async Task<Results<Ok<ProjectTakeoff>, ProblemHttpResult>> GetProject(
+    private static async Task<Results<Ok<ProjectTakeoff>, ProblemHttpResult>> Get(
         Guid id,
         [FromHeader(Name = Visitor.Header)] Guid visitor,
         ImportedModels models,

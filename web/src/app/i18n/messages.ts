@@ -11,18 +11,35 @@ const pt = {
     source: 'Código no GitHub',
   },
   examples: {
+    federated: {
+      name: 'Casa em quatro modelos',
+      description:
+        'Arquitetura, estrutura, climatização e paisagismo da mesma casa. A chaminé e o telhado se repetem e contam uma vez.',
+    },
     house: {
       name: 'Casa térrea',
       description: 'Uma casa mobiliada, com valores repetidos e contraditórios para conferir.',
     },
     building: {
       name: 'Prédio',
-      description: 'Vários pavimentos, terraço e a rua em volta. É o maior dos três.',
+      description: 'Vários pavimentos, terraço e a rua em volta. É o maior dos exemplos.',
     },
     'missing-data': {
       name: 'Casa com dados faltando',
       description: 'Parte dos elementos veio sem quantidade, como acontece em projetos reais.',
     },
+  },
+  project: {
+    models: 'Modelos do projeto',
+    unknown: 'Este projeto não está mais disponível.',
+    unknownReason:
+      'Ele vence junto com o primeiro dos seus arquivos e só abre no navegador que o criou.',
+    opening: 'Abrindo o projeto…',
+    building: (current: number, total: number) =>
+      `Montando o 3D neste navegador: modelo ${current} de ${total}.`,
+    notRead: 'Os totais do projeto só saem com todos os arquivos lidos.',
+    continueWithout: (name: string) => `Continuar sem ${name}`,
+    changeFailed: 'A mudança não foi gravada. Tente de novo.',
   },
   viewer: {
     region: 'Modelo 3D',
@@ -51,14 +68,16 @@ const pt = {
     title: 'Teste com o seu modelo.',
     intro:
       'Envie um IFC exportado do Revit, do Archicad ou de outro programa e veja o que ele traz de quantidade.',
-    choose: 'Escolher um arquivo IFC',
-    drop: 'ou solte o arquivo aqui',
+    choose: 'Escolher arquivos IFC',
+    drop: 'ou solte os arquivos aqui',
+    together: 'Vários arquivos da mesma obra, como arquitetura e estrutura, abrem juntos.',
     noFile: 'Não tem um IFC à mão?',
     useSample: 'Enviar o arquivo de exemplo',
+    useSampleSet: 'Enviar três modelos da mesma casa',
     downloadSample: 'baixar o exemplo (142 KB)',
     sampleCredit: '© buildingSMART International Ltd., CC BY 4.0',
-    limits: (size: string, count: string, hours: string) =>
-      `Até ${size} por arquivo e ${count} envios a cada ${hours} horas.`,
+    limits: (size: string, count: string, total: string, hours: string) =>
+      `Até ${size} por arquivo e ${count} arquivos a cada ${hours} horas, somando no máximo ${total}.`,
     remaining: (count: number) =>
       count === 0
         ? 'Você já usou todos os envios.'
@@ -72,6 +91,14 @@ const pt = {
     compressing: 'Compactando o arquivo…',
     sending: 'Enviando o arquivo',
     checking: 'Conferindo o conteúdo do arquivo…',
+    position: (current: number, total: number, name: string) => `${current} de ${total}: ${name}`,
+    notSent: (name: string, reason: string) => `${name}: ${reason}`,
+    openTogether: 'Abrir juntos',
+    chooseTogether: (max: string) => `Marque de 2 a ${max} envios para abrir no mesmo projeto.`,
+    joinFile: (name: string) => `Juntar ${name}`,
+    joinFailed: 'Não foi possível criar o projeto. Tente de novo.',
+    projects: 'Seus projetos',
+    models: (count: string) => `${count} modelos`,
     yours: 'Seus envios',
     status: {
       Queued: 'na fila',
@@ -85,7 +112,7 @@ const pt = {
       'too-large': 'O arquivo passa do limite de tamanho.',
       'unsupported-schema': 'Esta versão do IFC não é aceita. Exporte como IFC2x3, IFC4 ou IFC4.3.',
       truncated: 'O arquivo está incompleto. Exporte ou baixe de novo.',
-      'visitor-limit': 'Você já usou os envios das últimas 24 horas.',
+      'visitor-limit': 'Este arquivo passa do que você ainda pode enviar em 24 horas.',
       'daily-limit': 'O site atingiu o limite de envios de hoje. Tente amanhã.',
       unavailable: 'Não foi possível enviar. Tente de novo em alguns minutos.',
     } as Record<string, string>,
@@ -146,6 +173,10 @@ const pt = {
     noComposition: 'sem composição de custo',
     seeBudget: 'Ver a linha no orçamento',
     lineSelected: (count: string) => `Linha destacada no 3D: ${count} un.`,
+    manySelected: (count: string) => `${count} elementos escolhidos.`,
+    model: 'Arquivo',
+    countedIn: (model: string) =>
+      `Este elemento também está em ${model}, e a quantidade dele é contada lá.`,
     issues: {
       NoUnit: 'recusado: o arquivo não declara a unidade',
       NotPositive: 'recusado: não é maior que zero',
@@ -154,6 +185,7 @@ const pt = {
       Ambiguous: 'recusado: o arquivo traz valores diferentes para a mesma medida',
       RepeatedInParts: 'recusado: é o volume do conjunto, repetido em cada peça',
       CountedInParts: 'não somado: já está contado nas partes',
+      CountedInAnotherModel: 'não somado: já está contado em outro modelo do projeto',
     },
   },
   takeoff: {
@@ -216,6 +248,20 @@ const pt = {
       OutOfRange: 'quantidade absurda no arquivo',
     },
   },
+  materials: {
+    title: 'Materiais',
+    scope: 'Gerar para',
+    all: 'Toda a construção',
+    selection: (count: string) => `Só a seleção (${count})`,
+    howToSelect: 'Para gerar só de uma parte, escolha elementos no 3D ou uma linha do orçamento.',
+    material: 'Material',
+    input: 'Insumo',
+    quantity: 'Quantidade',
+    empty: 'Nenhum material: falta escolher composições de custo para estes elementos.',
+    others: (count: string) => `Mão de obra, equipamentos e outros: ${count}`,
+    withoutInputs:
+      'A tabela de preços não traz os insumos destas composições, e eles faltam na lista:',
+  },
   sinapi: {
     title: 'Usar os preços do SINAPI',
     intro:
@@ -240,17 +286,64 @@ const pt = {
       unavailable: 'Não foi possível ler os preços. Tente de novo em alguns minutos.',
     } as Record<string, string>,
   },
+  federation: {
+    models: 'Modelos no 3D',
+    only: 'só este',
+    onlyThis: (name: string) => `Mostrar só ${name}`,
+    withoutModel: 'sem 3D neste navegador',
+    showAll: 'Mostrar todos',
+    stillCounted: (names: string) =>
+      `Fora do 3D, mas ainda nos quantitativos e no total: ${names}.`,
+    far: (names: string) =>
+      `Longe demais do primeiro modelo para aparecer junto: ${names}. As coordenadas dos arquivos não combinam.`,
+    repeatedOnce: (count: number) =>
+      count === 1
+        ? '1 elemento está em mais de um arquivo e conta uma vez'
+        : `${count} elementos estão em mais de um arquivo e contam uma vez`,
+    repeatedAll: (count: number) =>
+      count === 1
+        ? '1 elemento está em mais de um arquivo e conta em todos'
+        : `${count} elementos estão em mais de um arquivo e contam em todos`,
+    repeatedReason:
+      'São o mesmo elemento porque têm o mesmo GlobalId. Vale o primeiro arquivo que traz a quantidade.',
+    differing: (count: number) =>
+      `Com quantidades diferentes entre os arquivos: ${count}. Confira qual está certo.`,
+    countAll: 'Contar em todos os arquivos',
+    countedIn: (model: string, others: string) => `conta em ${model}; repetido em ${others}`,
+    countedInAll: (names: string) => `conta em ${names}`,
+    different: 'quantidades diferentes',
+    overlapping: (count: number) =>
+      count === 1
+        ? '1 par ocupa quase o mesmo espaço'
+        : `${count} pares ocupam quase o mesmo espaço`,
+    overlappingReason:
+      'São da mesma classe, em arquivos diferentes e com GlobalId diferente. Podem ser o mesmo elemento desenhado duas vezes. Os dois continuam na conta.',
+    disciplines: {
+      architecture: 'Arquitetura',
+      structural: 'Estrutura',
+      hvac: 'Climatização',
+      landscaping: 'Paisagismo',
+    } as Record<string, string>,
+  },
   coverage: (withQuantity: string, total: string) =>
     `${withQuantity} de ${total} elementos com quantidade confiável`,
   types: {
     IfcAirTerminal: 'Terminal de ar',
+    IfcBeam: 'Viga',
     IfcBuildingElementProxy: 'Outros',
     IfcChimney: 'Chaminé',
+    IfcColumn: 'Pilar',
+    IfcCovering: 'Revestimento',
+    IfcDiscreteAccessory: 'Acessório',
     IfcDoor: 'Porta',
+    IfcDuctSegment: 'Duto',
     IfcFlowTerminal: 'Louça e metal',
+    IfcFooting: 'Fundação',
     IfcFurnishingElement: 'Mobiliário',
     IfcFurniture: 'Mobiliário',
+    IfcGeographicElement: 'Elemento do terreno',
     IfcMember: 'Montante',
+    IfcPipeSegment: 'Tubo',
     IfcRailing: 'Guarda-corpo',
     IfcRamp: 'Rampa',
     IfcRampFlight: 'Lance de rampa',
@@ -301,18 +394,35 @@ const en: Messages = {
     source: 'Source on GitHub',
   },
   examples: {
+    federated: {
+      name: 'House in four models',
+      description:
+        'Architecture, structure, HVAC and landscaping of the same house. The chimney and the roof repeat and count once.',
+    },
     house: {
       name: 'Single-storey house',
       description: 'A furnished house, with repeated and contradictory values to check.',
     },
     building: {
       name: 'Apartment block',
-      description: 'Several storeys, a terrace and the street around it. The largest of the three.',
+      description:
+        'Several storeys, a terrace and the street around it. The largest of the examples.',
     },
     'missing-data': {
       name: 'House with missing data',
       description: 'Some of the elements came without quantities, as happens in real projects.',
     },
+  },
+  project: {
+    models: 'Models in the project',
+    unknown: 'This project is no longer available.',
+    unknownReason:
+      'It expires with the first of its files and only opens in the browser that created it.',
+    opening: 'Opening the project…',
+    building: (current, total) => `Building the 3D in this browser: model ${current} of ${total}.`,
+    notRead: 'The project totals need every file to be read.',
+    continueWithout: (name) => `Continue without ${name}`,
+    changeFailed: 'The change was not saved. Try again.',
   },
   viewer: {
     region: '3D model',
@@ -340,14 +450,17 @@ const en: Messages = {
     title: 'Try it with your own model.',
     intro:
       'Send an IFC exported from Revit, Archicad or another program and see which quantities it carries.',
-    choose: 'Choose an IFC file',
-    drop: 'or drop the file here',
+    choose: 'Choose IFC files',
+    drop: 'or drop the files here',
+    together:
+      'Several files of the same building, such as architecture and structure, open together.',
     noFile: 'No IFC at hand?',
     useSample: 'Send the sample file',
+    useSampleSet: 'Send three models of the same house',
     downloadSample: 'download the sample (142 KB)',
     sampleCredit: '© buildingSMART International Ltd., CC BY 4.0',
-    limits: (size, count, hours) =>
-      `Up to ${size} per file and ${count} uploads every ${hours} hours.`,
+    limits: (size, count, total, hours) =>
+      `Up to ${size} per file and ${count} files every ${hours} hours, ${total} in all.`,
     remaining: (count) =>
       count === 0
         ? 'You have used all your uploads.'
@@ -361,6 +474,14 @@ const en: Messages = {
     compressing: 'Compressing the file…',
     sending: 'Sending the file',
     checking: 'Checking the file contents…',
+    position: (current, total, name) => `${current} of ${total}: ${name}`,
+    notSent: (name, reason) => `${name}: ${reason}`,
+    openTogether: 'Open together',
+    chooseTogether: (max) => `Tick 2 to ${max} uploads to open them in the same project.`,
+    joinFile: (name) => `Join ${name}`,
+    joinFailed: 'The project could not be created. Try again.',
+    projects: 'Your projects',
+    models: (count) => `${count} models`,
     yours: 'Your uploads',
     status: {
       Queued: 'queued',
@@ -375,7 +496,7 @@ const en: Messages = {
       'unsupported-schema':
         'This IFC version is not accepted. Export it as IFC2x3, IFC4 or IFC4.3.',
       truncated: 'The file is incomplete. Export or download it again.',
-      'visitor-limit': 'You have used your uploads for the last 24 hours.',
+      'visitor-limit': 'This file is over what you can still send within 24 hours.',
       'daily-limit': 'The site has reached its upload limit for today. Try again tomorrow.',
       unavailable: 'The file could not be sent. Try again in a few minutes.',
     },
@@ -436,6 +557,9 @@ const en: Messages = {
     noComposition: 'no cost item',
     seeBudget: 'See the line in the budget',
     lineSelected: (count) => `Line highlighted in 3D: ${count} pcs.`,
+    manySelected: (count) => `${count} elements chosen.`,
+    model: 'File',
+    countedIn: (model) => `This element is also in ${model}, and its quantity is counted there.`,
     issues: {
       NoUnit: 'refused: the file does not declare the unit',
       NotPositive: 'refused: not greater than zero',
@@ -444,6 +568,7 @@ const en: Messages = {
       Ambiguous: 'refused: the file has different values for the same measure',
       RepeatedInParts: 'refused: it is the volume of the assembly, repeated in each part',
       CountedInParts: 'not added: already counted in the parts',
+      CountedInAnotherModel: 'not added: already counted in another model of the project',
     },
   },
   takeoff: {
@@ -506,6 +631,19 @@ const en: Messages = {
       OutOfRange: 'absurd quantity in the file',
     },
   },
+  materials: {
+    title: 'Materials',
+    scope: 'Generate for',
+    all: 'The whole building',
+    selection: (count: string) => `Selection only (${count})`,
+    howToSelect: 'To cover only a part, choose elements in 3D or a budget line.',
+    material: 'Material',
+    input: 'Input',
+    quantity: 'Quantity',
+    empty: 'No materials: these elements have no cost compositions yet.',
+    others: (count: string) => `Labor, equipment and others: ${count}`,
+    withoutInputs: 'The price table has no inputs for these compositions, so the list lacks them:',
+  },
   sinapi: {
     title: 'Use SINAPI prices',
     intro:
@@ -530,17 +668,64 @@ const en: Messages = {
       unavailable: 'The prices could not be read. Try again in a few minutes.',
     },
   },
+  federation: {
+    models: 'Models in 3D',
+    only: 'only this',
+    onlyThis: (name) => `Show only ${name}`,
+    withoutModel: 'no 3D in this browser',
+    showAll: 'Show all',
+    stillCounted: (names) =>
+      `Out of the 3D, but still in the quantities and in the total: ${names}.`,
+    far: (names) =>
+      `Too far from the first model to be shown with it: ${names}. The coordinates of the files do not match.`,
+    repeatedOnce: (count) =>
+      count === 1
+        ? '1 element is in more than one file and counts once'
+        : `${count} elements are in more than one file and count once`,
+    repeatedAll: (count) =>
+      count === 1
+        ? '1 element is in more than one file and counts in all of them'
+        : `${count} elements are in more than one file and count in all of them`,
+    repeatedReason:
+      'They are the same element because they have the same GlobalId. The first file that carries the quantity is the one that counts.',
+    differing: (count) =>
+      `With different quantities between the files: ${count}. Check which one is right.`,
+    countAll: 'Count in every file',
+    countedIn: (model, others) => `counts in ${model}; repeated in ${others}`,
+    countedInAll: (names) => `counts in ${names}`,
+    different: 'different quantities',
+    overlapping: (count) =>
+      count === 1
+        ? '1 pair takes up almost the same space'
+        : `${count} pairs take up almost the same space`,
+    overlappingReason:
+      'They have the same class, are in different files and have different GlobalIds. They may be the same element drawn twice. Both still count.',
+    disciplines: {
+      architecture: 'Architecture',
+      structural: 'Structure',
+      hvac: 'HVAC',
+      landscaping: 'Landscaping',
+    },
+  },
   coverage: (withQuantity, total) =>
     `${withQuantity} of ${total} elements with reliable quantities`,
   types: {
     IfcAirTerminal: 'Air terminal',
+    IfcBeam: 'Beam',
     IfcBuildingElementProxy: 'Other',
     IfcChimney: 'Chimney',
+    IfcColumn: 'Column',
+    IfcCovering: 'Covering',
+    IfcDiscreteAccessory: 'Accessory',
     IfcDoor: 'Door',
+    IfcDuctSegment: 'Duct',
     IfcFlowTerminal: 'Plumbing fixture',
+    IfcFooting: 'Footing',
     IfcFurnishingElement: 'Furniture',
     IfcFurniture: 'Furniture',
+    IfcGeographicElement: 'Site element',
     IfcMember: 'Member',
+    IfcPipeSegment: 'Pipe',
     IfcRailing: 'Railing',
     IfcRamp: 'Ramp',
     IfcRampFlight: 'Ramp flight',

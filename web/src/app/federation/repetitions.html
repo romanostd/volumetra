@@ -1,0 +1,67 @@
+@let text = i18n.messages().federation;
+@if (repetitions().length) {
+  <details data-testid="repetitions">
+    <summary>
+      {{
+        countsAll()
+          ? text.repeatedAll(repetitions().length)
+          : text.repeatedOnce(repetitions().length)
+      }}
+    </summary>
+    <p>{{ text.repeatedReason }}</p>
+    @if (differing()) {
+      <p class="warning">{{ text.differing(differing()) }}</p>
+    }
+    @if (editable()) {
+      <label>
+        <input
+          type="checkbox"
+          [checked]="countsAll()"
+          [disabled]="busy()"
+          (change)="countsAllChange.emit(!countsAll())"
+        />
+        {{ text.countAll }}
+      </label>
+    }
+    <ul>
+      @for (repetition of repetitions(); track repetition.globalId) {
+        <li>
+          <button type="button" (click)="pickRepetition(repetition)">
+            {{ repetition.name ?? i18n.typeName(repetition.type) }}
+          </button>
+          <small>
+            {{
+              countsAll()
+                ? text.countedInAll(
+                    modelNamesOf([repetition.countedIn].concat(repetition.repeatedIn))
+                  )
+                : text.countedIn(
+                    modelName(repetition.countedIn),
+                    modelNamesOf(repetition.repeatedIn)
+                  )
+            }}
+            @if (repetition.hasDifferentQuantities) {
+              <span class="warning">{{ text.different }}</span>
+            }
+          </small>
+        </li>
+      }
+    </ul>
+  </details>
+}
+@if (overlaps().length) {
+  <details data-testid="overlaps">
+    <summary>{{ text.overlapping(overlaps().length) }}</summary>
+    <p>{{ text.overlappingReason }}</p>
+    <ul>
+      @for (pair of overlaps(); track $index) {
+        <li>
+          <button type="button" (click)="picked.emit(pair)">
+            {{ nameOf(pair[0]) }} + {{ nameOf(pair[1]) }}
+          </button>
+          <small>{{ modelNamesOf([pair[0].modelId, pair[1].modelId]) }}</small>
+        </li>
+      }
+    </ul>
+  </details>
+}

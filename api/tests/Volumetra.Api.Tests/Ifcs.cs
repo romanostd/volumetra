@@ -9,7 +9,11 @@ internal static class Ifcs
     public const string WallId = "1AQAupaRP1txwK1AGiN61V";
     public const string RoofId = "2iPwJwpPDCSgMheXwk9cBT";
 
-    public static byte[] Sample { get; } = File.ReadAllBytes(SamplePath());
+    public const string ChimneyId = "3Fbgsvr8nAYfGs9y5keub0";
+
+    public static byte[] Sample { get; } = File.ReadAllBytes(SamplePath("building-architecture.ifc"));
+
+    public static byte[] Structure { get; } = File.ReadAllBytes(SamplePath("building-structural.ifc"));
 
     public static byte[] With(string data, string schema = "IFC4") => Encoding.UTF8.GetBytes($"""
         ISO-10303-21;
@@ -35,6 +39,6 @@ internal static class Ifcs
         return output.ToArray();
     }
 
-    private static string SamplePath([CallerFilePath] string thisFile = "") =>
-        Path.GetFullPath("../../../samples/building-architecture.ifc", Path.GetDirectoryName(thisFile)!);
+    private static string SamplePath(string name, [CallerFilePath] string thisFile = "") =>
+        Path.GetFullPath($"../../../samples/{name}", Path.GetDirectoryName(thisFile)!);
 }

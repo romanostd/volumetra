@@ -5,7 +5,7 @@ namespace Volumetra.Api.Tests;
 
 internal static class Sinapi
 {
-    public static byte[] Workbook(string month = "11/2026", string firstCost = "100", string costHeader = "Custo (R$)")
+    public static byte[] Workbook(string month = "11/2026", string firstCost = "100", string costHeader = "Custo (R$)", string coefficient = "0.5")
     {
         var strings = new List<string>();
         string S(string column, int row, string text)
@@ -26,12 +26,30 @@ internal static class Sinapi
             $"""<row r="11">{S("A", 11, "Paredes")}{Code(11, 101)}{S("C", 11, "PAREDE INVENTADA")}{S("D", 11, "M2")}<c r="E11"><v>90</v></c><c r="F11"><v>0</v></c><c r="G11"><v>{firstCost}</v></c><c r="H11"><v>0</v></c></row>""",
             $"""<row r="12">{S("A", 12, "Portas")}{Code(12, 102)}{S("C", 12, "PORTA INVENTADA")}{S("D", 12, "UN")}<c r="E12"><v>5</v></c><c r="F12"><v>0</v></c><c r="G12"><v>0</v></c><c r="H12"><v>0</v></c></row>""");
 
+        var inputs = string.Concat(
+            $"""<row r="4">{S("A", 4, "Data de emissão:")}{S("B", 4, "11/12/2026")}</row>""",
+            $"""<row r="10">{S("A", 10, "Classificação")}{S("B", 10, "Código do\nInsumo")}{S("C", 10, "Descrição do Insumo")}{S("D", 10, "Unidade")}</row>""",
+            $"""<row r="11">{S("A", 11, "MATERIAL")}<c r="B11"><v>1</v></c>{S("C", 11, "BLOCO INVENTADO")}{S("D", 11, "UN")}</row>""",
+            $"""<row r="12">{S("A", 12, "MAO DE OBRA")}<c r="B12"><v>2</v></c>{S("C", 12, "PEDREIRO INVENTADO")}{S("D", 12, "H")}</row>""");
+
+        string PartRow(int row, int composition, string type, int code, string description, string unit, string quantity) =>
+            $"""<row r="{row}">{S("A", row, "Paredes")}<c r="B{row}"><v>{composition}</v></c>{S("C", row, type)}<c r="D{row}"><v>{code}</v></c>{S("E", row, description)}{S("F", row, unit)}<c r="G{row}"><v>{quantity}</v></c></row>""";
+
+        var parts = string.Concat(
+            $"""<row r="10">{S("A", 10, "Grupo")}{S("B", 10, "Código da\nComposição")}{S("C", 10, "Tipo Item")}{S("D", 10, "Código do\nItem")}{S("E", 10, "Descrição")}{S("F", 10, "Unidade")}{S("G", 10, "Coeficiente")}{S("H", 10, "Situação")}</row>""",
+            $"""<row r="11">{S("A", 11, "Paredes")}<c r="B11"><v>101</v></c>{S("E", 11, "PAREDE INVENTADA")}{S("F", 11, "M2")}{S("H", 11, "COM CUSTO")}</row>""",
+            PartRow(12, 101, "INSUMO", 1, "BLOCO INVENTADO", "UN", "13"),
+            PartRow(13, 101, "COMPOSICAO", 103, "PEDREIRO COM ENCARGOS", "H", coefficient),
+            PartRow(14, 103, "INSUMO", 2, "PEDREIRO INVENTADO", "H", "1.2"));
+
         const string main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         return Zip(
-            ("xl/workbook.xml", $"""<workbook xmlns="{main}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Menu" sheetId="1" r:id="rId1"/><sheet name="CSD" sheetId="6" r:id="rId6"/></sheets></workbook>"""),
-            ("xl/_rels/workbook.xml.rels", """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId6" Target="worksheets/sheet6.xml"/></Relationships>"""),
+            ("xl/workbook.xml", $"""<workbook xmlns="{main}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Menu" sheetId="1" r:id="rId1"/><sheet name="CSD" sheetId="6" r:id="rId6"/><sheet name="ISD" sheetId="7" r:id="rId7"/><sheet name="Analítico" sheetId="8" r:id="rId8"/></sheets></workbook>"""),
+            ("xl/_rels/workbook.xml.rels", """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId6" Target="worksheets/sheet6.xml"/><Relationship Id="rId7" Target="worksheets/sheet7.xml"/><Relationship Id="rId8" Target="worksheets/sheet8.xml"/></Relationships>"""),
             ("xl/sharedStrings.xml", $"""<sst xmlns="{main}">{string.Concat(strings.Select((text, i) => i % 2 == 0 ? $"<si><t>{text}</t></si>" : $"<si><r><t>{text[..1]}</t></r><r><t>{text[1..]}</t></r></si>"))}</sst>"""),
-            ("xl/worksheets/sheet6.xml", $"""<worksheet xmlns="{main}"><sheetData>{rows}</sheetData></worksheet>"""));
+            ("xl/worksheets/sheet6.xml", $"""<worksheet xmlns="{main}"><sheetData>{rows}</sheetData></worksheet>"""),
+            ("xl/worksheets/sheet7.xml", $"""<worksheet xmlns="{main}"><sheetData>{inputs}</sheetData></worksheet>"""),
+            ("xl/worksheets/sheet8.xml", $"""<worksheet xmlns="{main}"><sheetData>{parts}</sheetData></worksheet>"""));
     }
 
     public static byte[] Monthly(byte[] workbook) => Zip(

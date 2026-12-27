@@ -37,6 +37,31 @@ public sealed class PriceTableTests
     }
 
     [Fact]
+    public void Inputs_are_unknown_when_a_part_is_missing_or_a_composition_contains_itself()
+    {
+        var breakdown = new Breakdown(
+            [new("bloco", "Bloco", "un", InputKind.Material)],
+            new Dictionary<string, IReadOnlyList<CompositionPart>>
+            {
+                ["10"] = [new("bloco", 2, false), new("20", 3, true)],
+                ["20"] = [new("bloco", 5, false)],
+                ["30"] = [new("30", 1, true)],
+                ["40"] = [new("outro", 1, false)],
+            });
+        var prices = new PriceTable(new(Reference("a", "2026-11"), [], breakdown));
+
+        Assert.Equal(17m, Assert.Single(prices.InputsOf("10")!).Quantity);
+        Assert.All(["30", "40", "50"], code => Assert.Null(prices.InputsOf(code)));
+        Assert.Null(Prices.InputsOf("10"));
+    }
+
+    [Fact]
+    public void Every_published_composition_has_its_inputs() =>
+        Assert.All(
+            PublishedReferences.Load(PublishedReferences.DefaultDirectory).Tables,
+            table => Assert.All(table.Search("", [], int.MaxValue), composition => Assert.NotNull(table.InputsOf(composition.Code))));
+
+    [Fact]
     public void Everything_published_with_the_api_is_fictional() =>
         Assert.All(
             PublishedReferences.Load(PublishedReferences.DefaultDirectory).Tables,

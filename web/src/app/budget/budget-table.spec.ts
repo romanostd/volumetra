@@ -31,6 +31,8 @@ const item: BudgetItem = {
   elements: 2,
   measuredElements: 1,
   elementCosts: { a: 3001.5 },
+  elementQuantities: {},
+  inputs: null,
 };
 
 const budget = (...items: BudgetItem[]): Budget => ({

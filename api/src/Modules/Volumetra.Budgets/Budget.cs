@@ -30,7 +30,9 @@ public sealed record BudgetItem(
     CostIssue? Issue,
     int Elements,
     int MeasuredElements,
-    IReadOnlyDictionary<string, decimal> ElementCosts);
+    IReadOnlyDictionary<string, decimal> ElementCosts,
+    IReadOnlyDictionary<string, decimal> ElementQuantities,
+    IReadOnlyList<InputPerUnit>? Inputs);
 
 public sealed record Budget(
     CostReference Reference, IReadOnlyList<BudgetItem> Items, decimal Total, int CostedElements, int Elements);

@@ -8,12 +8,12 @@ export async function hideSpaces(model: FragmentsModel): Promise<void> {
   await model.setVisible(await idsOfCategory(model, SPACES), false);
 }
 
-export async function buildingBounds(model: FragmentsModel): Promise<Box3> {
+export async function buildingBounds(model: FragmentsModel): Promise<Box3 | null> {
   for (const landmark of BUILDING_LANDMARKS) {
     const ids = await idsOfCategory(model, landmark);
     if (ids.length) return model.getMergedBox(ids);
   }
-  return model.box;
+  return null;
 }
 
 export async function localIdsOf(

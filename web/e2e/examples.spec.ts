@@ -24,6 +24,7 @@ for (const { id, assembliesWithoutGeometry } of [
   { id: 'house', assembliesWithoutGeometry: ['IfcRoof'] },
   { id: 'building', assembliesWithoutGeometry: ['IfcRamp', 'IfcRoof', 'IfcStair'] },
   { id: 'missing-data', assembliesWithoutGeometry: ['IfcChimney', 'IfcRoof'] },
+  { id: 'federated', assembliesWithoutGeometry: ['IfcRoof'] },
 ] as const) {
   test(`every element of "${id}" is in the 3D model`, async ({ page }) => {
     const elements = await openExample(page, id);
@@ -165,4 +166,71 @@ test('a budget line highlights all of its elements', async ({ page }) => {
 
   await expect(page.getByText('Linha destacada no 3D: 4 un.')).toBeVisible();
   await expect.poll(() => highlightedCount(page)).toBe(4);
+});
+
+test('materials cover the whole building or only what is selected', async ({ page }) => {
+  await openExample(page, 'house');
+  await page.locator('.line').first().click();
+  await page.getByRole('radio', { name: 'Materiais' }).check();
+  const doors = page.getByRole('row', { name: /Porta de madeira/ });
+  const steel = page.getByRole('row', { name: /Aço para armação/ });
+  await expect(steel).toBeVisible();
+
+  await page.getByRole('radio', { name: 'Só a seleção (6)' }).check();
+  await expect(doors).toContainText('6 un');
+  await expect(steel).toBeHidden();
+  await expect(page.getByTestId('estimate-total')).toHaveText(/R\$\s6\.720,00/);
+});
+
+test('several models open together, and what repeats counts once', async ({ page }) => {
+  await openExample(page, 'federated');
+  await expect(page.getByText('18 de 33 elementos com quantidade confiável')).toBeVisible();
+  const repetitions = page.getByTestId('repetitions');
+  await expect(repetitions).toContainText('4 elementos estão em mais de um arquivo');
+
+  await repetitions.locator('summary').click();
+  await expect(repetitions.getByRole('listitem').filter({ hasText: 'chimney' })).toContainText(
+    'conta em Arquitetura; repetido em Estrutura e Climatização',
+  );
+  await repetitions.getByRole('button', { name: 'house - chimney' }).click();
+
+  await expect(page.getByText('3 elementos escolhidos.')).toBeVisible();
+  await expect.poll(() => highlightedCount(page)).toBeGreaterThan(0);
+});
+
+test('a hidden model leaves the 3D and stays in the totals', async ({ page }) => {
+  await openExample(page, 'federated');
+  const before = (await clickableGlobalIds(page)).length;
+
+  await page.getByRole('checkbox', { name: 'Paisagismo' }).uncheck();
+
+  await expect(page.getByTestId('hidden-models')).toHaveText(
+    'Fora do 3D, mas ainda nos quantitativos e no total: Paisagismo.',
+  );
+  await expect.poll(async () => (await clickableGlobalIds(page)).length).toBeLessThan(before);
+  await expect(page.getByText('18 de 33 elementos com quantidade confiável')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Mostrar só Estrutura' }).click();
+  await expect(page.getByTestId('hidden-models')).toContainText(
+    'Arquitetura, Climatização e Paisagismo',
+  );
+  await page.getByRole('button', { name: 'Mostrar todos' }).click();
+  await expect(page.getByTestId('hidden-models')).toBeHidden();
+});
+
+test('Ctrl adds elements to the selection', async ({ page }) => {
+  await openExample(page, 'federated');
+  await page.locator('summary', { hasText: 'Parede' }).click();
+  await page.locator('.line').first().click();
+  await page.locator('.element').first().click();
+  await expect(page.getByTestId('model')).toHaveText('Arquitetura');
+  await page.locator('.line').last().click();
+  await page.locator('.element').first().click();
+
+  await page
+    .locator('.element')
+    .last()
+    .click({ modifiers: ['Control'] });
+
+  await expect(page.getByText('2 elementos escolhidos.')).toBeVisible();
 });

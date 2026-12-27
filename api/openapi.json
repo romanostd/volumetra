@@ -60,6 +60,56 @@
         }
       }
     },
+    "/api/projects/{id}/takeoff": {
+      "get": {
+        "tags": [
+          "Takeoff"
+        ],
+        "operationId": "GetProjectTakeoff",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Visitor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectTakeoff"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/imports": {
       "post": {
         "tags": [
@@ -285,6 +335,158 @@
                       "type": "string"
                     }
                   }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "operationId": "ListProjects",
+        "parameters": [
+          {
+            "name": "X-Visitor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "operationId": "GetProject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Visitor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Projects"
+        ],
+        "operationId": "PutProject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Visitor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectDefinition"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -834,7 +1036,9 @@
           "issue",
           "elements",
           "measuredElements",
-          "elementCosts"
+          "elementCosts",
+          "elementQuantities",
+          "inputs"
         ],
         "type": "object",
         "properties": {
@@ -907,6 +1111,22 @@
             "additionalProperties": {
               "type": "number",
               "format": "double"
+            }
+          },
+          "elementQuantities": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "inputs": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/InputPerUnit"
             }
           }
         }
@@ -1029,6 +1249,51 @@
           }
         }
       },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
       "IFormFile": {
         "type": "string",
         "format": "binary"
@@ -1046,6 +1311,7 @@
           "maxFileBytes",
           "maxCompressedBytes",
           "perVisitor",
+          "perVisitorBytes",
           "retentionHours"
         ],
         "type": "object",
@@ -1062,6 +1328,10 @@
             "type": "integer",
             "format": "int32"
           },
+          "perVisitorBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
           "retentionHours": {
             "type": "integer",
             "format": "int32"
@@ -1072,6 +1342,7 @@
         "required": [
           "limits",
           "remaining",
+          "remainingBytes",
           "imports"
         ],
         "type": "object",
@@ -1083,6 +1354,11 @@
             "type": "integer",
             "description": "Envios que este visitante ainda pode fazer agora.",
             "format": "int32"
+          },
+          "remainingBytes": {
+            "type": "integer",
+            "description": "Bytes, já descompactados, que ele ainda pode enviar agora.",
+            "format": "int64"
           },
           "imports": {
             "type": "array",
@@ -1166,6 +1442,53 @@
           }
         }
       },
+      "Input": {
+        "required": [
+          "code",
+          "description",
+          "unit",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/InputKind"
+          }
+        }
+      },
+      "InputKind": {
+        "enum": [
+          "Material",
+          "Labor",
+          "Equipment",
+          "Other"
+        ]
+      },
+      "InputPerUnit": {
+        "required": [
+          "input",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "input": {
+            "$ref": "#/components/schemas/Input"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "Material": {
         "required": [
           "name",
@@ -1207,6 +1530,25 @@
           }
         }
       },
+      "ModelTakeoffEntry": {
+        "required": [
+          "modelId",
+          "name",
+          "takeoff"
+        ],
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "takeoff": {
+            "$ref": "#/components/schemas/ModelTakeoff"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -1243,6 +1585,86 @@
           }
         }
       },
+      "ProjectDefinition": {
+        "required": [
+          "name",
+          "modelIds",
+          "countRepetitions"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "modelIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "countRepetitions": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProjectTakeoff": {
+        "required": [
+          "models",
+          "repetitions",
+          "countRepetitions"
+        ],
+        "type": "object",
+        "properties": {
+          "models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelTakeoffEntry"
+            }
+          },
+          "repetitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Repetition"
+            }
+          },
+          "countRepetitions": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProjectView": {
+        "required": [
+          "id",
+          "name",
+          "models",
+          "countRepetitions",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportView"
+            }
+          },
+          "countRepetitions": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "QuantityIssue": {
         "enum": [
           "NoUnit",
@@ -1252,6 +1674,7 @@
           "Ambiguous",
           "RepeatedInParts",
           "CountedInParts",
+          "CountedInAnotherModel",
           null
         ]
       },
@@ -1263,6 +1686,43 @@
         "properties": {
           "reference": {
             "type": "string"
+          }
+        }
+      },
+      "Repetition": {
+        "required": [
+          "globalId",
+          "type",
+          "name",
+          "countedIn",
+          "repeatedIn",
+          "hasDifferentQuantities"
+        ],
+        "type": "object",
+        "properties": {
+          "globalId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "countedIn": {
+            "type": "string"
+          },
+          "repeatedIn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hasDifferentQuantities": {
+            "type": "boolean"
           }
         }
       },
@@ -1400,6 +1860,9 @@
     },
     {
       "name": "Imports"
+    },
+    {
+      "name": "Projects"
     },
     {
       "name": "Takeoff"

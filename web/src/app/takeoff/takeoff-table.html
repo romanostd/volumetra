@@ -34,10 +34,13 @@
                   type="button"
                   class="line"
                   [attr.aria-expanded]="isOpen"
-                  (click)="toggleLine(line.id, !isOpen)"
+                  (click)="toggleLine(line, !isOpen)"
                 >
                   {{ line.typeName ?? text.takeoff.noTypeName }}
                 </button>
+                @if (models().length > 1) {
+                  <small>{{ line.model.name }}</small>
+                }
                 @for (material of line.materials; track $index) {
                   <small>{{ i18n.material(material) }}</small>
                 } @empty {
@@ -72,15 +75,15 @@
               <tr>
                 <td colspan="2" class="elements">
                   <ul>
-                    @for (id of line.elementIds; track id) {
+                    @for (element of line.elements; track element.globalId) {
                       <li>
                         <button
                           type="button"
                           class="element"
-                          [attr.aria-pressed]="id === selectedId()"
-                          (click)="selected.emit(id)"
+                          [attr.aria-pressed]="isSelected(element)"
+                          (click)="pick(element, $event)"
                         >
-                          {{ byId().get(id)?.name ?? text.element.noName }}
+                          {{ nameOf(element) }}
                         </button>
                       </li>
                     }

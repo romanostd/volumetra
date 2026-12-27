@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { I18n } from '../i18n/i18n';
 import { ModelTakeoff, TakeoffElement } from './takeoff';
-import { TakeoffTable } from './takeoff-table';
+import { ElementChoice, TakeoffTable } from './takeoff-table';
 
 const element = (globalId: string, type: string, used: boolean): TakeoffElement => ({
   globalId,
@@ -41,10 +41,10 @@ describe('TakeoffTable', () => {
   it('shows totals by type and material, what is missing, and emits the chosen element', async () => {
     TestBed.inject(I18n).language.set('pt-BR');
     const fixture = TestBed.createComponent(TakeoffTable);
-    fixture.componentRef.setInput('takeoff', takeoff);
-    fixture.componentRef.setInput('selectedId', 'c');
-    const chosen: string[] = [];
-    fixture.componentInstance.selected.subscribe((id) => chosen.push(id));
+    fixture.componentRef.setInput('models', [{ id: 'm', name: 'Arquitetura', url: null, takeoff }]);
+    fixture.componentRef.setInput('selection', [{ modelId: 'm', globalId: 'c' }]);
+    const chosen: ElementChoice[] = [];
+    fixture.componentInstance.picked.subscribe((choice) => chosen.push(choice));
     await fixture.whenStable();
     const host = fixture.nativeElement as HTMLElement;
     const read = (node: Element | null) => node?.textContent.replace(/\s+/g, ' ').trim();
@@ -72,8 +72,34 @@ describe('TakeoffTable', () => {
     await fixture.whenStable();
     const buttons = [...groups[1].querySelectorAll<HTMLButtonElement>('.element')];
     buttons[0].click();
+    buttons[0].dispatchEvent(new MouseEvent('click', { ctrlKey: true }));
 
     expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
-    expect(chosen).toEqual(['b']);
+    expect(chosen).toEqual([
+      { element: { modelId: 'm', globalId: 'b' }, adding: false },
+      { element: { modelId: 'm', globalId: 'b' }, adding: true },
+    ]);
+  });
+
+  it('keeps the lines of each model apart and says where they come from', async () => {
+    TestBed.inject(I18n).language.set('pt-BR');
+    const fixture = TestBed.createComponent(TakeoffTable);
+    fixture.componentRef.setInput('models', [
+      { id: 'a', name: 'Arquitetura', url: null, takeoff },
+      { id: 's', name: 'Estrutura', url: null, takeoff },
+    ]);
+    fixture.componentRef.setInput('selection', [{ modelId: 's', globalId: 'a' }]);
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const [windows] = host.querySelectorAll<HTMLDetailsElement>('.group');
+
+    windows.open = true;
+    windows.dispatchEvent(new Event('toggle'));
+    await fixture.whenStable();
+
+    expect(windows.querySelector('.count')?.textContent).toBe('2');
+    expect(
+      [...windows.querySelectorAll('th small:first-of-type')].map((s) => s.textContent),
+    ).toEqual(['Arquitetura', 'Estrutura']);
   });
 });

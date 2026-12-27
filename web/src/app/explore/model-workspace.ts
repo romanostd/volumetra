@@ -13,99 +13,158 @@ import {
 } from '@angular/core';
 import { Budget, BudgetChoice, BudgetItem } from '../budget/budget';
 import { BudgetTable } from '../budget/budget-table';
+import { MaterialList } from '../budget/material-list';
+import { ModelList } from '../federation/model-list';
+import { Repetitions } from '../federation/repetitions';
+import {
+  WorkspaceModel,
+  countedElsewhere,
+  elementsOf,
+  overlapsBetween,
+} from '../federation/workspace-model';
 import { I18n } from '../i18n/i18n';
 import { Appearance } from '../model-viewer/appearance';
 import { ModelViewer } from '../model-viewer/model-viewer';
 import { ViewDirection } from '../model-viewer/view-direction';
+import { ElementPick, ModelPlacement } from '../model-viewer/viewer-model';
+import { ElementRef, elementKey } from '../selection/element-ref';
+import { ElementSelection } from '../selection/element-selection';
 import { ElementPanel } from '../takeoff/element-panel';
-import { ModelTakeoff, isMeasured } from '../takeoff/takeoff';
-import { TakeoffTable } from '../takeoff/takeoff-table';
+import { ProjectTakeoff, isMeasured } from '../takeoff/takeoff';
+import { ElementChoice, TakeoffTable } from '../takeoff/takeoff-table';
 
 @Component({
   selector: 'app-model-workspace',
-  imports: [BudgetTable, ElementPanel, ModelViewer, TakeoffTable],
+  imports: [
+    BudgetTable,
+    ElementPanel,
+    MaterialList,
+    ModelList,
+    ModelViewer,
+    Repetitions,
+    TakeoffTable,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [ElementSelection],
   templateUrl: './model-workspace.html',
   styleUrl: './model-workspace.css',
 })
 export class ModelWorkspace {
   readonly heading = input.required<string>();
-  readonly modelUrl = input.required<string | null>();
-  readonly takeoff = input.required<ModelTakeoff | undefined>();
+  readonly models = input.required<readonly WorkspaceModel[]>();
+  readonly project = input<ProjectTakeoff>();
   readonly budget = input<Budget>();
+  readonly hasBudget = input(true);
   readonly editable = input(false);
   readonly busy = input(false);
-  readonly itemAdded = output<BudgetChoice>();
-  readonly itemRemoved = output<BudgetItem>();
   readonly from = input<ViewDirection>([0.7, 0.45, 0.85]);
   readonly roof = input<readonly string[]>([]);
   readonly startsWithoutRoof = input(false);
   readonly shownOnlyWhenChosen = input<readonly string[]>([]);
+  readonly itemAdded = output<BudgetChoice>();
+  readonly itemRemoved = output<BudgetItem>();
+  readonly countRepetitionsChange = output<boolean>();
 
   protected readonly i18n = inject(I18n);
-  protected readonly tables = ['budget', 'takeoff'] as const;
+  protected readonly selection = inject(ElementSelection);
+  protected readonly tables = ['budget', 'materials', 'takeoff'] as const;
   protected readonly table = signal<(typeof this.tables)[number]>('budget');
-  private readonly budgetTable = viewChild(BudgetTable);
-  protected readonly selectedId = signal<string | null>(null);
   protected readonly selectedLine = signal<string | undefined>(undefined);
   protected readonly markMissing = signal(false);
   protected readonly hideRoof = linkedSignal(() => this.startsWithoutRoof());
+  protected readonly hiddenModels = signal<readonly string[]>([]);
+  protected readonly placement = signal<ModelPlacement | undefined>(undefined);
   private readonly isolate = signal(false);
+  private readonly budgetTable = viewChild(BudgetTable);
   private readonly injector = inject(Injector);
 
-  private readonly byId = computed(
-    () => new Map((this.takeoff()?.elements ?? []).map((element) => [element.globalId, element])),
+  protected readonly isFederated = computed(() => this.models().length > 1);
+  protected readonly inViewer = computed(() =>
+    this.models().flatMap(({ id, url }) => (url ? [{ id, url }] : [])),
   );
-  protected readonly selected = computed(() => this.byId().get(this.selectedId() ?? ''));
-  private readonly lineOf = computed(
-    () =>
-      new Map(
-        (this.takeoff()?.lines ?? []).flatMap(({ elementIds }) =>
-          elementIds.map((id) => [id, elementIds] as const),
-        ),
-      ),
+  protected readonly singleTakeoff = computed(() =>
+    this.isFederated() ? undefined : this.models()[0]?.takeoff,
   );
-  protected readonly selectedIds = computed<readonly string[]>(() => {
-    const [line, element] = [this.selectedLine(), this.selectedId()];
-    if (line) return this.lineOf().get(line) ?? [];
-    return element ? [element] : [];
-  });
-  protected readonly currentLine = computed(() => this.lineOf().get(this.selectedIds()[0])?.[0]);
-  private readonly missingIds = computed(() =>
-    [...this.byId().values()]
-      .filter((element) => !isMeasured(element))
-      .map((element) => element.globalId),
+  protected readonly hasTakeoffs = computed(
+    () => this.models().length > 0 && this.models().every(({ takeoff }) => takeoff !== undefined),
+  );
+
+  protected readonly elements = computed(() => elementsOf(this.models()));
+  private readonly elsewhere = computed(() => countedElsewhere(this.project()));
+  private readonly counted = computed(() =>
+    this.elements().filter((element) => !this.elsewhere().has(elementKey(element))),
+  );
+  private readonly missing = computed(() =>
+    this.counted().filter((element) => !isMeasured(element)),
   );
   protected readonly coverage = computed(() => {
-    const total = this.byId().size;
-    return total ? { withQuantity: total - this.missingIds().length, total } : undefined;
+    const total = this.counted().length;
+    return total ? { withQuantity: total - this.missing().length, total } : undefined;
   });
-  private readonly hiddenIds = computed(() =>
-    [...this.shownOnlyWhenChosen(), ...(this.hideRoof() ? this.roof() : [])].filter(
-      (id) => !this.selectedIds().includes(id),
-    ),
+  protected readonly overlaps = computed(() => overlapsBetween(this.elements(), this.placement()));
+
+  private readonly byKey = computed(
+    () => new Map(this.elements().map((element) => [elementKey(element), element])),
   );
+  protected readonly current = computed(() => {
+    const ref = this.selection.last();
+    if (!ref) return undefined;
+    const key = elementKey(ref);
+    return {
+      globalId: ref.globalId,
+      element: this.byKey().get(key),
+      modelName: this.isFederated() ? this.nameOfModel(ref.modelId) : undefined,
+      countedIn: this.nameOfModel(this.elsewhere().get(key)),
+    };
+  });
+  protected readonly selectedIds = computed(() =>
+    this.selection.items().map(({ globalId }) => globalId),
+  );
+  protected readonly currentLine = computed(() => {
+    const id = this.selection.last()?.globalId;
+    return id
+      ? this.singleTakeoff()?.lines.find(({ elementIds }) => elementIds.includes(id))?.elementIds[0]
+      : undefined;
+  });
+
+  private readonly hidden = computed(() => {
+    const ids = [...this.shownOnlyWhenChosen(), ...(this.hideRoof() ? this.roof() : [])];
+    return this.models()
+      .flatMap(({ id }) => ids.map((globalId) => ({ modelId: id, globalId })))
+      .filter((element) => !this.selection.has(element));
+  });
   protected readonly appearance = computed<Appearance>(() => ({
-    selected: this.selectedIds(),
+    selected: this.selection.items(),
     isolate: this.isolate(),
-    marked: this.markMissing() ? this.missingIds() : [],
-    hidden: this.hiddenIds(),
+    marked: this.markMissing() ? this.missing() : [],
+    hidden: this.hidden(),
   }));
 
-  protected pickInModel(globalId: string | null): void {
+  protected pickInModel({ element, adding }: ElementPick): void {
     this.isolate.set(false);
-    this.selectElement(globalId);
+    if (element) this.choose({ element, adding });
+    else if (!adding) this.select([]);
   }
 
-  protected pickInList(globalId: string): void {
+  protected pickInList(choice: ElementChoice): void {
     this.isolate.set(true);
-    this.selectElement(globalId);
+    this.choose(choice);
   }
 
-  protected pickLine(line: string): void {
+  protected pickTogether(elements: readonly ElementRef[]): void {
     this.isolate.set(true);
-    this.selectedId.set(null);
-    this.selectedLine.set(line);
+    this.select(elements);
+  }
+
+  protected pickLine(elements: readonly ElementRef[]): void {
+    this.pickTogether(elements);
+    this.selectedLine.set(elements[0].globalId);
+  }
+
+  protected pickBudgetLine(line: string): void {
+    const [{ id: modelId, takeoff }] = this.models();
+    const { elementIds } = takeoff?.lines.find(({ elementIds: [first] }) => first === line) ?? {};
+    if (elementIds) this.pickLine(elementIds.map((globalId) => ({ modelId, globalId })));
   }
 
   protected showInBudget(line: string): void {
@@ -113,8 +172,18 @@ export class ModelWorkspace {
     afterNextRender(() => this.budgetTable()?.focusLine(line), { injector: this.injector });
   }
 
-  private selectElement(globalId: string | null): void {
+  private choose({ element, adding }: ElementChoice): void {
+    if (!adding) return this.select([element]);
     this.selectedLine.set(undefined);
-    this.selectedId.set(globalId);
+    this.selection.toggle(element);
+  }
+
+  private select(elements: readonly ElementRef[]): void {
+    this.selectedLine.set(undefined);
+    this.selection.replace(elements);
+  }
+
+  private nameOfModel(id: string | undefined): string | undefined {
+    return this.models().find((model) => model.id === id)?.name;
   }
 }

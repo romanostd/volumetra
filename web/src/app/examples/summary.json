@@ -10,5 +10,9 @@
   "missing-data": {
     "elements": 13,
     "withQuantity": 8
+  },
+  "federated": {
+    "elements": 33,
+    "withQuantity": 18
   }
 }

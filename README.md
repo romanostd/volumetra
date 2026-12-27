@@ -2,9 +2,15 @@
 
 Processamento de modelos 3D e motor de custos, com BIM como caso de uso.
 
-Estado: **orçamento**. Três exemplos, ou o seu próprio IFC, abrem no navegador. Ao escolher um
+Estado: **orçamento e modelos federados**. Quatro exemplos, ou o seu próprio IFC, abrem no navegador. Ao escolher um
 elemento no 3D, aparecem o material, as quantidades que o .NET leu do arquivo e o custo. Ao escolher
-uma linha do orçamento, os elementos dela se destacam no 3D. O elo entre os dois é o `GlobalId`.
+uma linha do orçamento, os elementos dela se destacam no 3D. A lista de materiais sai para a
+construção inteira ou só para o que está escolhido. O elo entre os dois é o `GlobalId`.
+
+Vários IFCs da mesma obra, como arquitetura e estrutura, abrem juntos num projeto. Dá para escolher
+quais aparecem no 3D, e o elemento que está em mais de um arquivo conta uma vez só
+([ADR 0012](docs/adr/0012-modelos-federados.md)). O orçamento de projeto ainda não existe: hoje ele é
+feito em cada arquivo.
 
 Os exemplos usam preços inventados. No seu modelo, dá para usar os do SINAPI enviando a planilha
 baixada da Caixa; o projeto não redistribui esses preços ([ADR 0010](docs/adr/0010-custos-e-orcamento.md)).
@@ -84,6 +90,7 @@ docker build -f api/Dockerfile -t volumetra-api . && api/smoke-test.sh volumetra
 - [ADR 0009: qual quantidade do IFC vale](docs/adr/0009-quantidades-do-ifc.md)
 - [ADR 0010: preços enviados pela pessoa e orçamento preso à referência](docs/adr/0010-custos-e-orcamento.md)
 - [ADR 0011: código sem comentários e um arquivo por papel](docs/adr/0011-codigo-sem-comentarios.md)
+- [ADR 0012: modelos federados](docs/adr/0012-modelos-federados.md)
 - [Por que a configuração é assim](docs/configuracao.md)
 - [Publicação](docs/publicacao.md)
 - [Medições da etapa 0](docs/medicoes-etapa-0.md)

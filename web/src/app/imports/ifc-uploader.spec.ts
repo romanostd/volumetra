@@ -13,11 +13,11 @@ const IFC = Object.assign(new File([CONTENT], 'house.ifc'), {
 describe('IfcUploader', () => {
   const save = vi.fn(() => Promise.resolve());
 
-  function uploaderAnswering(answer: Observable<UploadEvent>): IfcUploader {
+  function uploaderAnswering(...answers: Observable<UploadEvent>[]): IfcUploader {
     TestBed.configureTestingModule({
       providers: [
         IfcUploader,
-        { provide: ImportsApi, useValue: { upload: () => answer } },
+        { provide: ImportsApi, useValue: { upload: () => answers.shift() } },
         { provide: LocalModels, useValue: { save } },
       ],
     });
@@ -30,24 +30,34 @@ describe('IfcUploader', () => {
     const accepted = { id: 'a', expiresAt: '2026-12-28T00:00:00Z' } as ImportView;
     const uploader = uploaderAnswering(of({ sent: 1 }, { accepted }));
 
-    expect(await uploader.upload(IFC)).toBe('a');
+    expect(await uploader.uploadAll([IFC])).toEqual([accepted]);
     expect(save).toHaveBeenCalledWith('a', IFC, accepted.expiresAt);
     expect(uploader.step()).toBeNull();
+  });
+
+  it('sends several files in order and counts a repeated one once', async () => {
+    const [first, second] = ['a', 'b'].map((id) => ({ id }) as ImportView);
+    const uploader = uploaderAnswering(
+      ...[first, second, first].map((accepted) => of({ accepted })),
+    );
+
+    expect(await uploader.uploadAll([IFC, IFC, IFC])).toEqual([first, second]);
+    expect(uploader.position()).toBeNull();
   });
 
   it('refuses a large file without sending it', async () => {
     const uploader = uploaderAnswering(throwError(() => new Error('must not be sent')));
 
-    expect(await uploader.upload(IFC, 10)).toBeNull();
-    expect(uploader.problem()).toEqual({ code: 'too-large' });
+    expect(await uploader.uploadAll([IFC], 10)).toEqual([]);
+    expect(uploader.problem()).toEqual({ code: 'too-large', fileName: 'house.ifc' });
   });
 
   it('says which line the API refused', async () => {
     const error = new HttpErrorResponse({ status: 422, error: { code: 'malformed', line: 7 } });
     const uploader = uploaderAnswering(throwError(() => error));
 
-    expect(await uploader.upload(IFC)).toBeNull();
-    expect(uploader.problem()).toEqual({ code: 'malformed', line: 7 });
+    expect(await uploader.uploadAll([IFC])).toEqual([]);
+    expect(uploader.problem()).toEqual({ code: 'malformed', line: 7, fileName: 'house.ifc' });
     expect(uploader.step()).toBeNull();
   });
 });

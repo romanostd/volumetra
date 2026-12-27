@@ -37,7 +37,7 @@ internal sealed class ImportAdmission(
             return new(AdmissionOutcome.AlreadySent, ImportView.From(existing));
         }
 
-        if (await ReachedLimitAsync(visitor, cancellation) is { } limit)
+        if (await ReachedLimitAsync(visitor, inspection.Size, cancellation) is { } limit)
         {
             return new(limit);
         }
@@ -61,10 +61,14 @@ internal sealed class ImportAdmission(
         return null;
     }
 
-    private async Task<AdmissionOutcome?> ReachedLimitAsync(Guid visitor, CancellationToken cancellation)
+    private async Task<AdmissionOutcome?> ReachedLimitAsync(
+        Guid visitor, long size, CancellationToken cancellation)
     {
-        var ofVisitor = await context.Imports.CountAsync(import => import.VisitorId == visitor, cancellation);
-        if (ofVisitor >= options.Value.PerVisitor)
+        var sizes = await context.Imports
+            .Where(import => import.VisitorId == visitor)
+            .Select(import => import.SizeBytes)
+            .ToListAsync(cancellation);
+        if (sizes.Count >= options.Value.PerVisitor || sizes.Sum() + size > options.Value.PerVisitorBytes)
         {
             return AdmissionOutcome.VisitorLimitReached;
         }

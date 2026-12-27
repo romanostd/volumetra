@@ -12,8 +12,8 @@ const expect = base.configure({ timeout: COLD_API_TIMEOUT_MS });
 test('an uploaded file opens in 3D with the quantities the API read', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Testar com o meu IFC' }).click();
-  await expect(page.getByText('Restam 3 envios.')).toBeVisible();
-  await page.getByLabel('Escolher um arquivo IFC').setInputFiles(sample);
+  await expect(page.getByText('Restam 10 envios.')).toBeVisible();
+  await page.getByLabel('Escolher arquivos IFC').setInputFiles(sample);
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('sample.ifc');
   await expect(page.getByText('8 de 13 elementos com quantidade confiável')).toBeVisible();
@@ -42,7 +42,7 @@ test('reloading keeps the upload, and sending it again does not use another one'
   await expect(page.getByText('8 de 13 elementos com quantidade confiável')).toBeVisible();
 
   await page.goto('/upload');
-  await expect(page.getByText('Restam 2 envios.')).toBeVisible();
+  await expect(page.getByText('Restam 9 envios.')).toBeVisible();
   await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
   await expect(page).toHaveURL(address);
 });
@@ -76,7 +76,7 @@ test('a refused file says why and lets the person choose another', async ({ page
   const ifc = (await readFile(sample)).toString();
   const send = (content: string) =>
     page
-      .getByLabel('Escolher um arquivo IFC')
+      .getByLabel('Escolher arquivos IFC')
       .setInputFiles({ name: 'a.ifc', mimeType: '', buffer: Buffer.from(content) });
   await page.goto('/upload');
 
@@ -86,7 +86,7 @@ test('a refused file says why and lets the person choose another', async ({ page
   await expect(page.getByRole('alert')).toContainText('está incompleto');
   await send(ifc.replace('DATA;', 'DATA;\n#99999=IFCWALL((1;'));
   await expect(page.getByRole('alert')).toContainText('erro de escrita na linha');
-  await expect(page.getByText('Restam 3 envios.')).toBeVisible();
+  await expect(page.getByText('Restam 10 envios.')).toBeVisible();
 });
 
 test('while the API does not answer, the page says it is waking up and then recovers', async ({
@@ -99,7 +99,7 @@ test('while the API does not answer, the page says it is waking up and then reco
 
   asleep = false;
 
-  await expect(page.getByText('Restam 3 envios.')).toBeVisible();
+  await expect(page.getByText('Restam 10 envios.')).toBeVisible();
 });
 
 test('a budget is built by confirming compositions, and it survives a reload', async ({ page }) => {
@@ -126,4 +126,45 @@ test('a budget is built by confirming compositions, and it survives a reload', a
   await expect(total).toHaveText(saved!);
   await page.getByRole('button', { name: /^Remover/ }).click();
   await expect(total).toHaveText(/R\$\s0,00/);
+});
+
+test('files of the same building open as one project', async ({ page }) => {
+  await page.goto('/upload');
+  await page
+    .getByLabel('Escolher arquivos IFC')
+    .setInputFiles([sample, 'public/sample-structural.ifc']);
+
+  await expect(page).toHaveURL(/\/projects\//);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('sample + sample-structural');
+  await modelReady(page);
+  const repetitions = page.getByTestId('repetitions');
+  await expect(repetitions).toContainText('contam uma vez');
+
+  await repetitions.locator('summary').click();
+  await page.getByLabel('Contar em todos os arquivos').check();
+  await expect(repetitions).toContainText('contam em todos');
+  await page.reload();
+  await expect(repetitions).toContainText('contam em todos');
+
+  await page.goto('/upload');
+  await expect(page.getByText('Restam 8 envios.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'sample + sample-structural' })).toBeVisible();
+});
+
+test('earlier uploads can be opened together', async ({ page }) => {
+  await page.goto('/upload');
+  await page.getByRole('button', { name: 'Enviar três modelos da mesma casa' }).click();
+  await expect(page).toHaveURL(/\/projects\//);
+  await page.goto('/upload');
+  const together = page.getByRole('button', { name: 'Abrir juntos' });
+  await expect(together).toBeDisabled();
+
+  await page.getByLabel('Juntar casa-exemplo-climatizacao.ifc').check();
+  await page.getByLabel('Juntar casa-exemplo.ifc').check();
+  await together.click();
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'casa-exemplo-climatizacao + casa-exemplo',
+  );
+  await modelReady(page);
 });

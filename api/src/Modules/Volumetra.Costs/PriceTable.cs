@@ -3,7 +3,8 @@ using System.Text;
 
 namespace Volumetra.Costs;
 
-public sealed record ReferenceFile(CostReference Reference, IReadOnlyList<Composition> Compositions);
+public sealed record ReferenceFile(
+    CostReference Reference, IReadOnlyList<Composition> Compositions, Breakdown? Breakdown = null);
 
 public sealed class PriceTable(ReferenceFile file)
 {
@@ -13,9 +14,13 @@ public sealed class PriceTable(ReferenceFile file)
     private readonly List<(Composition Composition, string Text)> _entries =
         [.. file.Compositions.Select(composition => (composition, Simplify($"{composition.Description} {composition.Code}")))];
 
+    private readonly InputExplosion? _explosion = file.Breakdown is { } breakdown ? new(breakdown) : null;
+
     public CostReference Reference => file.Reference;
 
     public Composition? Find(string code) => _byCode.GetValueOrDefault(code);
+
+    public IReadOnlyList<InputPerUnit>? InputsOf(string code) => _explosion?.For(code);
 
     public IReadOnlyList<Composition> Search(string text, IReadOnlyCollection<string> units, int limit)
     {

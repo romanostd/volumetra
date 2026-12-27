@@ -1,0 +1,122 @@
+:host {
+  display: block;
+  padding-top: 0.75rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+p,
+ul {
+  margin: 0 0 0.5rem;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0.5rem 0;
+  border: 0;
+}
+
+legend {
+  float: left;
+  padding: 0;
+  color: var(--ink-soft);
+}
+
+label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+label:has(:disabled) {
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--ink);
+}
+
+.hint {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+}
+
+.total strong {
+  font-size: 1.75rem;
+  font-stretch: 85%;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.fictional {
+  padding: 0.6rem 0.75rem 0.6rem 1.5rem;
+  background: var(--hatch) left / 0.75rem 100% no-repeat;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+table {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+th,
+td {
+  padding: 0.35rem 0;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+thead th {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+th:last-child,
+td {
+  width: 34%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+small {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.missing {
+  font-size: 0.8125rem;
+  color: var(--missing);
+}
+
+summary {
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}

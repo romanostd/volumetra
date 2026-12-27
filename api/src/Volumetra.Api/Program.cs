@@ -8,14 +8,6 @@ using Volumetra.Costs;
 using Volumetra.Models;
 using Volumetra.Takeoff;
 
-if (args is ["takeoff", var ifcPath])
-{
-    await using var output = Console.OpenStandardOutput();
-    var takeoff = TakeoffCalculator.Calculate(await ModelsModule.ReadFileAsync(ifcPath));
-    await JsonSerializer.SerializeAsync(output, takeoff, JsonSerializerOptions.Web);
-    return;
-}
-
 if (args is ["budget", var budgetIfcPath, var choicesPath])
 {
     await using var output = Console.OpenStandardOutput();
@@ -24,6 +16,21 @@ if (args is ["budget", var budgetIfcPath, var choicesPath])
         await File.ReadAllTextAsync(choicesPath),
         PublishedReferences.Load(PublishedReferences.DefaultDirectory));
     await JsonSerializer.SerializeAsync(output, budget, JsonSerializerOptions.Web);
+    return;
+}
+
+if (args is ["takeoff", .. { Length: > 0 } files])
+{
+    await using var output = Console.OpenStandardOutput();
+    var models = new List<ModelElements>();
+    foreach (var file in files)
+    {
+        var (id, path) = file.Split('=', 2) is [var key, var value] ? (key, value) : throw new ArgumentException(file);
+        models.Add(new(id, id, await ModelsModule.ReadFileAsync(path)));
+    }
+
+    await JsonSerializer.SerializeAsync(
+        output, ProjectTakeoffCalculator.Calculate(models, countRepetitions: false), JsonSerializerOptions.Web);
     return;
 }
 

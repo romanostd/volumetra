@@ -4,7 +4,12 @@ namespace Volumetra.Takeoff;
 
 public static class TakeoffCalculator
 {
-    public static ModelTakeoff Calculate(IReadOnlyList<BuildingElement> elements)
+    private static readonly IReadOnlySet<string> Nothing = new HashSet<string>();
+
+    public static ModelTakeoff Calculate(IReadOnlyList<BuildingElement> elements) => Calculate(elements, Nothing);
+
+    internal static ModelTakeoff Calculate(
+        IReadOnlyList<BuildingElement> elements, IReadOnlySet<string> countedInAnotherModel)
     {
         var checks = elements.Select(element => new ElementCheck(element)).ToList();
         WithdrawRepeatedVolumes(elements, checks);
@@ -19,6 +24,12 @@ public static class TakeoffCalculator
             foreach (var q in check.Used.Where(q => partMeasures.Contains(element.Quantities[q].Measure)).ToList())
             {
                 check.Withdraw(q, QuantityIssue.CountedInParts);
+            }
+
+            var isRepeated = countedInAnotherModel.Contains(element.GlobalId);
+            if (isRepeated)
+            {
+                check.Used.ToList().ForEach(q => check.Withdraw(q, QuantityIssue.CountedInAnotherModel));
             }
 
             checkedElements.Add(new(
@@ -38,6 +49,11 @@ public static class TakeoffCalculator
                     SiValue = quantity.SiValue,
                 })],
                 partMeasures.Count > 0));
+
+            if (isRepeated)
+            {
+                continue;
+            }
 
             var type = ElementCheck.Canonical(element.Type);
             var key = new LineKey(type, element.TypeName, string.Join('\n', element.Materials));

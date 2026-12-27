@@ -19,6 +19,13 @@ export class I18n {
     () => new Intl.DateTimeFormat(this.language(), { dateStyle: 'short', timeStyle: 'short' }),
   );
 
+  private readonly moneyFormat = computed(
+    () => new Intl.NumberFormat(this.language(), { style: 'currency', currency: 'BRL' }),
+  );
+  private readonly monthFormat = computed(
+    () => new Intl.DateTimeFormat(this.language(), { month: 'long', year: 'numeric' }),
+  );
+
   constructor() {
     effect(() => {
       this.document.documentElement.lang = this.language();
@@ -28,6 +35,17 @@ export class I18n {
 
   number(value: number): string {
     return this.numberFormat().format(value);
+  }
+
+  /** Só formata: quem calcula é a API, em decimal. */
+  money(value: number): string {
+    return this.moneyFormat().format(value);
+  }
+
+  /** @param month Ano e mês, como "2026-11". */
+  month(month: string): string {
+    const [year, number] = month.split('-').map(Number);
+    return this.monthFormat().format(new Date(year, number - 1));
   }
 
   megabytes(bytes: number): string {

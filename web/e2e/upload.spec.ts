@@ -1,6 +1,6 @@
 import { expect as base, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { clickableGlobalIds, modelReady } from './viewer';
+import { clickableGlobalIds, modelReady, showTakeoff } from './viewer';
 
 test.use({ locale: 'pt-BR' });
 
@@ -19,6 +19,7 @@ test('an uploaded file opens in 3D with the quantities the API read', async ({ p
   await expect(page.getByText('8 de 13 elementos com quantidade confiável')).toBeVisible();
   await modelReady(page);
 
+  await showTakeoff(page);
   await page.locator('summary', { hasText: 'Parede' }).click();
   await page.locator('.line').first().click();
   await page.locator('.element').first().click();
@@ -99,4 +100,30 @@ test('while the API does not answer, the page says it is waking up and then reco
   asleep = false;
 
   await expect(page.getByText('Restam 3 envios.')).toBeVisible();
+});
+
+test('a budget is built by confirming compositions, and it survives a reload', async ({ page }) => {
+  await page.goto('/upload');
+  await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
+  const total = page.getByTestId('budget-total');
+  await expect(total).toHaveText(/R\$\s0,00/);
+
+  await page
+    .getByRole('button', { name: 'Adicionar composição a house - outer wall - house left' })
+    .click();
+  await page.getByLabel('Procurar composição por nome ou código').fill('alvenaria');
+  await page
+    .getByRole('radio', { name: /alvenaria/i })
+    .first()
+    .check();
+  await expect(total).toHaveText(/R\$\s0,00/);
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(total).not.toHaveText(/R\$\s0,00/);
+  await expect(page.getByTestId('budget-coverage')).toHaveText('1 de 12 elementos com custo');
+  const saved = await total.textContent();
+
+  await page.reload();
+  await expect(total).toHaveText(saved!);
+  await page.getByRole('button', { name: /^Remover/ }).click();
+  await expect(total).toHaveText(/R\$\s0,00/);
 });

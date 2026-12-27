@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { BudgetItem } from '../budget/budget';
 import { I18n } from '../i18n/i18n';
 import { ElementPanel } from './element-panel';
 import { TakeoffElement } from './takeoff';
@@ -95,5 +96,23 @@ describe('ElementPanel', () => {
 
   it('explains when the clicked item is not a building element, such as the site', async () => {
     expect(await show(wall.globalId)).toContain('não é um elemento da construção');
+  });
+
+  it('shows the cost of the element, or why it has none', async () => {
+    const item = {
+      line: 'line',
+      code: '1',
+      description: 'Alvenaria',
+      elementCosts: { [wall.globalId]: 1234.5 } as Record<string, number>,
+    } as BudgetItem;
+    fixture.componentRef.setInput('line', 'line');
+    fixture.componentRef.setInput('items', [item]);
+    expect(await show(wall.globalId, wall)).toMatch(/Alvenaria\s*R\$\s1\.234,50/);
+
+    fixture.componentRef.setInput('items', [{ ...item, elementCosts: {} }]);
+    expect(await show(wall.globalId, wall)).toContain('não tem a quantidade usada');
+
+    fixture.componentRef.setInput('items', []);
+    expect(await show(wall.globalId, wall)).toContain('sem composição de custo');
   });
 });

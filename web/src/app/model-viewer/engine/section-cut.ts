@@ -1,6 +1,6 @@
 import type { SimpleRenderer } from '@thatopen/components';
 import { Box3, Plane } from 'three';
-import { Section, sectionPlane } from './section';
+import { Section, sectionPlane } from '../tools/section';
 
 export class SectionCut {
   private readonly plane = new Plane();

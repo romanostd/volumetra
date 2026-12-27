@@ -4,7 +4,7 @@ import { Box3, Color, Matrix4, Vector2, Vector3 } from 'three';
 import type { ElementRef } from '../../selection/element-ref';
 import { type Projection, projectionOf } from '../projection';
 import type { Section } from '../tools/section';
-import { SectionCut } from '../tools/section-cut';
+import { SectionCut } from './section-cut';
 import type { ViewDirection } from '../view-direction';
 import type { Point } from '../viewer-model';
 import { frameBounds } from './camera-framing';

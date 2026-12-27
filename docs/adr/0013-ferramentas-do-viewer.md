@@ -11,8 +11,7 @@ voltar à vista inicial. Tudo tem de valer para vários modelos abertos juntos e
 ## Decisão
 
 1. **O estado das ferramentas não conhece o 3D.** `ViewerTools` e `ElementSelection` só guardam sinais,
-   por isso são testados sem navegador. A That Open Engine continua restrita a `model-viewer/engine` e
-   ao `SectionCut`.
+   por isso são testados sem navegador. A That Open Engine continua restrita a `model-viewer/engine`.
 2. **A régua é desenhada em SVG sobre o 3D.** Só os pontos são guardados, em metros, e projetados na
    tela a cada movimento da câmera. Não há geometria nova na cena para descartar. Em troca, a linha
    aparece mesmo quando há uma parede na frente.

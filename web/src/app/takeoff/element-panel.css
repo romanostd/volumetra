@@ -1,10 +1,22 @@
 :host {
   display: block;
-  padding: 1rem 0;
+  font-size: 0.9375rem;
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+}
+
+.heading button {
+  margin: 0;
+  padding: 0;
 }
 
 h2 {
-  margin: 0 0 0.5rem;
+  margin: 0;
   font-size: 1rem;
 }
 

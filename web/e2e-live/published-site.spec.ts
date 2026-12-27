@@ -24,7 +24,7 @@ test('a file goes to the API and comes back measured', async ({ page }) => {
     timeout: SLEEPING_API_TIMEOUT_MS,
   });
   await modelReady(page);
-  await page.locator('summary', { hasText: 'Gerenciar o projeto' }).click();
+  await page.getByRole('radio', { name: 'Modelos' }).check();
   await page.getByRole('button', { name: 'Apagar o projeto' }).click();
   await page.getByRole('button', { name: 'Apagar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Projetos prontos' })).toBeVisible();

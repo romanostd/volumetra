@@ -17,6 +17,7 @@
       (itemAdded)="costs.add($event)"
       (itemRemoved)="costs.remove($event)"
       (countRepetitionsChange)="countRepetitions($event)"
+      (modelRemoved)="removeModel($event)"
       (previewed)="savePreview($event)"
     >
       <div instead-of-model class="instead">
@@ -28,30 +29,6 @@
           <p role="status">{{ text.project.building(building(), files().length || 1) }}</p>
         }
       </div>
-      @if (files().length) {
-        <div class="state">
-          <button
-            type="button"
-            [attr.aria-expanded]="importing()"
-            (click)="importing.set(!importing())"
-          >
-            {{ text.project.import }}
-          </button>
-        </div>
-        @if (importing()) {
-          <app-model-import [disabled]="saving()" (imported)="addModels($event)" />
-        }
-      }
-      @if (project(); as current) {
-        <app-project-settings
-          [name]="current.name"
-          [files]="files()"
-          [busy]="saving()"
-          (renamed)="rename($event)"
-          (modelRemoved)="removeModel($event)"
-          (deleted)="delete()"
-        />
-      }
       @if (hasTooMany()) {
         <p class="state" role="alert">{{ text.project.tooManyModels(i18n.number(maxModels)) }}</p>
       }
@@ -124,9 +101,20 @@
           <app-budget-status [budget]="costs.budget" />
         }
       </div>
-      @if (project(); as current) {
-        <p credit>{{ text.project.expires(i18n.date(current.expiresAt)) }}</p>
-      }
+      <div manage-models>
+        @if (files().length) {
+          <app-model-import [compact]="true" [disabled]="saving()" (imported)="addModels($event)" />
+        }
+        @if (project(); as current) {
+          <app-project-settings
+            [name]="current.name"
+            [busy]="saving()"
+            (renamed)="rename($event)"
+            (deleted)="delete()"
+          />
+          <p class="expires">{{ text.project.expires(i18n.date(current.expiresAt)) }}</p>
+        }
+      </div>
     </app-model-workspace>
   </main>
 }

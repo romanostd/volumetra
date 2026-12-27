@@ -1,0 +1,35 @@
+summary {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+details[open] {
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 2.5fr;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.fields label:first-child {
+  grid-column: 1 / -1;
+}
+
+select {
+  display: block;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 0;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+}

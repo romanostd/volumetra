@@ -19,7 +19,7 @@
 
 .state {
   margin: 0;
-  padding: 1rem 0;
+  padding: 0 0 1rem;
 }
 
 .state p {
@@ -28,7 +28,7 @@
 
 .problems {
   padding-left: 1.5rem;
-  background: var(--hatch) left center / 0.75rem calc(100% - 1.5rem) no-repeat;
+  background: var(--hatch) left top / 0.75rem calc(100% - 1rem) no-repeat;
 }
 
 progress {
@@ -39,8 +39,8 @@ progress {
   accent-color: var(--ink);
 }
 
-[credit] {
-  margin: 1.5rem 0 0;
+.expires {
+  margin: 1rem 0 0;
   font-size: 0.8125rem;
   color: var(--ink-soft);
 }
@@ -66,18 +66,4 @@ progress {
 
 .state label {
   width: 100%;
-}
-
-.state > button {
-  padding: 0.45rem 0.9rem;
-  border: 1.5px solid var(--ink);
-  background: transparent;
-  color: var(--ink);
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.state > button:hover {
-  background: var(--ink);
-  color: #fff;
 }

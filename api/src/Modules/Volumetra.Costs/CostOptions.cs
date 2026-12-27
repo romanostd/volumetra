@@ -12,5 +12,9 @@ internal sealed class CostOptions
 
     public TimeSpan RetentionInUse { get; init; } = TimeSpan.FromDays(90);
 
+    public string SinapiUrl { get; init; } = "";
+
+    public TimeSpan SinapiCheckInterval { get; init; } = TimeSpan.FromHours(6);
+
     public TimeSpan CleanupInterval { get; init; } = TimeSpan.FromHours(1);
 }

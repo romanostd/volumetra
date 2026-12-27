@@ -38,6 +38,8 @@ import { similarElements } from '../takeoff/similar-elements';
 import { ProjectTakeoff, isMeasured } from '../takeoff/takeoff';
 import { ElementChoice, TakeoffTable } from '../takeoff/takeoff-table';
 
+type Tab = 'budget' | 'materials' | 'takeoff' | 'models';
+
 @Component({
   selector: 'app-model-workspace',
   imports: [
@@ -69,12 +71,11 @@ export class ModelWorkspace {
   readonly itemAdded = output<BudgetChoice>();
   readonly itemRemoved = output<BudgetItem>();
   readonly countRepetitionsChange = output<boolean>();
+  readonly modelRemoved = output<string>();
   readonly previewed = output<Blob>();
 
   protected readonly i18n = inject(I18n);
   protected readonly selection = inject(ElementSelection);
-  protected readonly tables = ['budget', 'materials', 'takeoff'] as const;
-  protected readonly table = signal<(typeof this.tables)[number]>('budget');
   protected readonly selectedLine = signal<string | undefined>(undefined);
   protected readonly markMissing = signal(false);
   protected readonly hideRoof = linkedSignal(() => this.startsWithoutRoof());
@@ -92,6 +93,19 @@ export class ModelWorkspace {
   protected readonly hasTakeoffs = computed(
     () => this.models().length > 0 && this.models().every(({ takeoff }) => takeoff !== undefined),
   );
+
+  protected readonly tabs = computed<readonly Tab[]>(
+    () => [
+      ...(this.hasTakeoffs() ? (['budget', 'materials', 'takeoff'] as const) : []),
+      ...(this.editable() || this.isFederated() ? (['models'] as const) : []),
+    ],
+    { equal: (a, b) => a.join() === b.join() },
+  );
+  protected readonly chosenTab = linkedSignal<readonly Tab[], Tab | undefined>({
+    source: this.tabs,
+    computation: (tabs, previous) => tabs.find((tab) => tab === previous?.value),
+  });
+  protected readonly tab = computed<Tab | undefined>(() => this.chosenTab() ?? this.tabs()[0]);
 
   protected readonly elements = computed(() => elementsOf(this.models()));
   private readonly elsewhere = computed(() => countedElsewhere(this.project()));
@@ -193,7 +207,7 @@ export class ModelWorkspace {
   }
 
   protected showInBudget(line: string): void {
-    this.table.set('budget');
+    this.chosenTab.set('budget');
     afterNextRender(() => this.budgetTable()?.focusLine(line), { injector: this.injector });
   }
 

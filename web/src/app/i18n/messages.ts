@@ -48,11 +48,11 @@ const pt = {
     limitReached: 'Você atingiu o limite de projetos. Apague um para criar outro.',
     kept: 'Não precisa de cadastro. O projeto fica guardado enquanto você o abrir ao menos uma vez a cada 90 dias, e só aparece neste navegador. Limpar os dados do navegador faz você perder o acesso a ele.',
     empty: 'Importe o primeiro modelo para ver as quantidades e montar o orçamento.',
-    import: 'Importar modelo',
     no3d: 'Nenhum modelo deste projeto tem o 3D guardado neste navegador.',
     noElements: 'Os modelos não têm elementos de construção.',
     tooManyModels: (max: string) => `Um projeto aceita até ${max} modelos.`,
-    manage: 'Gerenciar o projeto',
+    manage: 'Projeto',
+    removeModel: 'Remover',
     rename: 'Renomear',
     remove: (name: string) => `Remover ${name}`,
     removeQuestion:
@@ -103,6 +103,7 @@ const pt = {
     useSampleSet: 'Enviar três modelos da mesma casa',
     downloadSample: 'baixar o exemplo (142 KB)',
     sampleCredit: '© buildingSMART International Ltd., CC BY 4.0',
+    terms: 'Limites e privacidade',
     limits: (size: string, count: string, total: string, hours: string) =>
       `Até ${size} por arquivo e ${count} arquivos a cada ${hours} horas, somando no máximo ${total}.`,
     remaining: (count: number) =>
@@ -156,14 +157,14 @@ const pt = {
   explore: {
     unknown: 'Este exemplo não existe.',
     back: 'Ver os exemplos',
-    markMissing: 'Pintar o que não tem quantidade confiável',
+    markMissing: 'Pintar os que não têm',
     hideRoof: 'Esconder o telhado',
     model: 'Modelo',
     converted: 'convertido para exibição no navegador',
   },
   element: {
-    title: 'Elemento',
-    empty: 'Clique num elemento do modelo ou escolha um na lista abaixo.',
+    title: 'Seleção',
+    clear: 'Limpar seleção',
     notFound: 'Este item não é um elemento da construção.',
     type: 'Tipo',
     name: 'Nome',
@@ -232,6 +233,8 @@ const pt = {
     coverage: (costed: string, total: string) => `${costed} de ${total} elementos com custo`,
     reference: 'Tabela de preços',
     chooseReference: 'Escolha outra tabela',
+    changeReference: 'Mudar a tabela de preços',
+    priceFields: { state: 'Estado', basis: 'Encargos sociais' },
     pricesGone:
       'A tabela de preços deste orçamento não está mais guardada. Envie-a de novo ou escolha outra: as composições que você escolheu continuam aqui.',
     service: 'Serviço',
@@ -246,7 +249,7 @@ const pt = {
       `Cobre só ${measured} de ${total}: os outros não têm esta quantidade no arquivo.`,
     exampleNote:
       'Os preços deste exemplo são inventados e as composições já vieram escolhidas. Para usar o SINAPI e escolher as suas, crie um projeto.',
-    add: 'Adicionar composição',
+    add: 'Adicionar',
     addTo: (line: string) => `Adicionar composição a ${line}`,
     remove: 'Remover',
     removeItem: (item: string) => `Remover ${item}`,
@@ -283,7 +286,7 @@ const pt = {
       'A tabela de preços não traz os insumos destas composições, e eles faltam na lista:',
   },
   sinapi: {
-    title: 'Usar os preços do SINAPI',
+    title: 'Enviar uma planilha do SINAPI',
     intro:
       'Baixe da Caixa o relatório mensal em formato XLSX e envie o arquivo .zip como veio. Este site não distribui os preços do SINAPI.',
     page: 'Abrir a página do SINAPI',
@@ -310,6 +313,7 @@ const pt = {
     } as Record<string, string>,
   },
   federation: {
+    tab: 'Modelos',
     models: 'Modelos no 3D',
     only: 'só este',
     onlyThis: (name: string) => `Mostrar só ${name}`,
@@ -455,11 +459,11 @@ const en: Messages = {
     limitReached: 'You have reached the limit of projects. Delete one to create another.',
     kept: 'No sign-up needed. The project is kept as long as you open it at least once every 90 days, and it only shows in this browser. Clearing the browser data makes you lose access to it.',
     empty: 'Import the first model to see the quantities and build the budget.',
-    import: 'Import a model',
     no3d: 'No model in this project has its 3D kept in this browser.',
     noElements: 'The models have no building elements.',
     tooManyModels: (max) => `A project takes up to ${max} models.`,
-    manage: 'Manage the project',
+    manage: 'Project',
+    removeModel: 'Remove',
     rename: 'Rename',
     remove: (name) => `Remove ${name}`,
     removeQuestion:
@@ -509,6 +513,7 @@ const en: Messages = {
     useSampleSet: 'Send three models of the same house',
     downloadSample: 'download the sample (142 KB)',
     sampleCredit: '© buildingSMART International Ltd., CC BY 4.0',
+    terms: 'Limits and privacy',
     limits: (size, count, total, hours) =>
       `Up to ${size} per file and ${count} files every ${hours} hours, ${total} in all.`,
     remaining: (count) =>
@@ -563,14 +568,14 @@ const en: Messages = {
   explore: {
     unknown: 'This example does not exist.',
     back: 'See the examples',
-    markMissing: 'Paint what has no reliable quantity',
+    markMissing: 'Paint the ones without',
     hideRoof: 'Hide the roof',
     model: 'Model',
     converted: 'converted for display in the browser',
   },
   element: {
-    title: 'Element',
-    empty: 'Click an element in the model or pick one from the list below.',
+    title: 'Selection',
+    clear: 'Clear selection',
     notFound: 'This item is not a building element.',
     type: 'Type',
     name: 'Name',
@@ -638,6 +643,8 @@ const en: Messages = {
     coverage: (costed, total) => `${costed} of ${total} elements with a cost`,
     reference: 'Price table',
     chooseReference: 'Choose another table',
+    changeReference: 'Change the price table',
+    priceFields: { state: 'State', basis: 'Payroll charges' },
     pricesGone:
       'The price table of this budget is no longer kept. Send it again or choose another: the compositions you chose are still here.',
     service: 'Work item',
@@ -652,7 +659,7 @@ const en: Messages = {
       `Covers only ${measured} of ${total}: the others do not have this quantity in the file.`,
     exampleNote:
       'The prices in this example are made up and the cost items were chosen beforehand. To use SINAPI and choose your own, create a project.',
-    add: 'Add cost item',
+    add: 'Add',
     addTo: (line) => `Add cost item to ${line}`,
     remove: 'Remove',
     removeItem: (item) => `Remove ${item}`,
@@ -688,7 +695,7 @@ const en: Messages = {
     withoutInputs: 'The price table has no inputs for these compositions, so the list lacks them:',
   },
   sinapi: {
-    title: 'Use SINAPI prices',
+    title: 'Send a SINAPI spreadsheet',
     intro:
       'SINAPI is the official Brazilian table of construction costs. Download the monthly XLSX report from Caixa and send the .zip file as it came. This site does not distribute SINAPI prices.',
     page: 'Open the SINAPI page',
@@ -715,6 +722,7 @@ const en: Messages = {
     },
   },
   federation: {
+    tab: 'Models',
     models: 'Models in 3D',
     only: 'only this',
     onlyThis: (name) => `Show only ${name}`,

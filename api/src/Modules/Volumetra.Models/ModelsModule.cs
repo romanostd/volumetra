@@ -27,6 +27,7 @@ public static class ModelsModule
             provider.GetRequiredService<NpgsqlDataSource>(),
             postgres => postgres.MigrationsHistoryTable("migrations", ModelsDbContext.Schema)));
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<HeavyWork>();
         services.AddSingleton<DatabaseSchema<ModelsDbContext>>();
         services.AddSingleton<ImportUpdates>();
         services.AddSingleton<ImportTelemetry>();

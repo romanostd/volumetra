@@ -9,6 +9,7 @@ import { I18n } from '../i18n/i18n';
 })
 export class ConfirmButton {
   readonly label = input.required<string>();
+  readonly name = input<string>();
   readonly question = input.required<string>();
   readonly disabled = input(false);
   readonly confirmed = output();

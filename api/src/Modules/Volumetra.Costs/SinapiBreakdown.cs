@@ -21,7 +21,7 @@ internal static class SinapiBreakdown
 
         var kinds = Table(workbook, inputsSheet, InputHeaders)
             .Where(row => row[1].Text.Length > 0)
-            .GroupBy(row => SinapiWorkbook.Code(row[1]), row => Kind(row[0].Text), StringComparer.Ordinal)
+            .GroupBy(row => SinapiCells.Code(row[1]), row => Kind(row[0].Text), StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         var inputs = new Dictionary<string, Input>(StringComparer.Ordinal);
         var parts = new Dictionary<string, List<CompositionPart>>(StringComparer.Ordinal);
@@ -29,7 +29,7 @@ internal static class SinapiBreakdown
         var count = 0;
         foreach (var row in Table(workbook, Sheet, PartHeaders))
         {
-            composition = row[0].Text.Length > 0 ? SinapiWorkbook.Code(row[0]) : composition;
+            composition = row[0].Text.Length > 0 ? SinapiCells.Code(row[0]) : composition;
             var type = row[1].Text;
             if (type.Length == 0 || composition.Length == 0)
             {
@@ -42,12 +42,12 @@ internal static class SinapiBreakdown
                 return null;
             }
 
-            var code = SinapiWorkbook.Code(row[2]);
+            var code = SinapiCells.Code(row[2]);
             var isComposition = type.StartsWith("COMP", StringComparison.OrdinalIgnoreCase);
             if (!isComposition)
             {
                 inputs.TryAdd(code, new(
-                    code, row[3].Text, SinapiWorkbook.Unit(row[4].Text), kinds.GetValueOrDefault(code, InputKind.Unclassified)));
+                    code, row[3].Text, SinapiCells.Unit(row[4].Text), kinds.GetValueOrDefault(code, InputKind.Unclassified)));
             }
 
             if (!parts.TryGetValue(composition, out var list))
@@ -77,7 +77,7 @@ internal static class SinapiBreakdown
                 continue;
             }
 
-            yield return [.. columns.Select(column => new Cell(SinapiWorkbook.Text(row, column), row.GetValueOrDefault(column).Formula))];
+            yield return [.. columns.Select(column => new Cell(SinapiCells.Text(row, column), row.GetValueOrDefault(column).Formula))];
         }
     }
 

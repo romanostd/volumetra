@@ -13,14 +13,13 @@ import {
   signal,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { FederatedLine, WorkspaceModel, lineKey, linesOf } from '../federation/workspace-model';
 import { I18n } from '../i18n/i18n';
-import { ModelTakeoff, TakeoffLine } from '../takeoff/takeoff';
 import { Budget, BudgetChoice, BudgetItem } from './budget';
 import { CompositionPicker } from './composition-picker';
 
 interface Row {
-  id: string;
-  line: TakeoffLine;
+  line: FederatedLine;
   items: BudgetItem[];
 }
 
@@ -32,7 +31,7 @@ interface Row {
   templateUrl: './budget-table.html',
 })
 export class BudgetTable {
-  readonly takeoff = input.required<ModelTakeoff>();
+  readonly models = input.required<readonly WorkspaceModel[]>();
   readonly budget = input.required<Budget>();
   readonly currentLine = input.required<string | undefined>();
   readonly selectedLine = input.required<string | undefined>();
@@ -48,12 +47,12 @@ export class BudgetTable {
   private readonly injector = inject(Injector);
 
   private readonly rows = computed<Row[]>(() => {
-    const items = Map.groupBy(this.budget().items, (item) => item.line);
-    return this.takeoff().lines.map((line) => {
-      const id = line.elementIds[0];
-      return { id, line, items: items.get(id) ?? [] };
-    });
+    const items = Map.groupBy(this.budget().items, (item) => lineKey(item.model, item.line));
+    return linesOf(this.models()).map((line) => ({ line, items: items.get(line.key) ?? [] }));
   });
+  protected readonly withoutLine = computed(() =>
+    this.budget().items.filter(({ issue }) => issue === 'LineGone'),
+  );
   protected readonly priced = computed(() => this.rows().filter((row) => row.items.length));
   protected readonly unpriced = computed(() => this.rows().filter((row) => !row.items.length));
   protected readonly showsUnpriced = linkedSignal<boolean, boolean>({
@@ -66,13 +65,13 @@ export class BudgetTable {
   constructor() {
     effect(() => {
       this.budget();
-      if (this.changedLine) this.focusLine(this.changedLine);
+      if (this.changedLine) this.returnFocus(this.changedLine);
       this.changedLine = undefined;
     });
   }
 
   focusLine(line: string): void {
-    if (this.unpriced().some((row) => row.id === line)) this.showsUnpriced.set(true);
+    if (this.unpriced().some((row) => row.line.key === line)) this.showsUnpriced.set(true);
     this.focus(`[data-line="${CSS.escape(line)}"]`);
   }
 
@@ -81,19 +80,24 @@ export class BudgetTable {
   }
 
   protected confirm(choice: BudgetChoice): void {
-    this.changedLine = choice.line;
+    this.changedLine = lineKey(choice.model, choice.line);
     this.added.emit(choice);
-    this.stopAdding(choice.line);
+    this.stopAdding(this.changedLine);
   }
 
   protected remove(item: BudgetItem): void {
-    this.changedLine = item.line;
+    this.changedLine = lineKey(item.model, item.line);
     this.removed.emit(item);
   }
 
   protected stopAdding(line: string): void {
     this.adding.set(undefined);
     this.focus(`[data-line="${CSS.escape(line)}"]`);
+  }
+
+  private returnFocus(line: string): void {
+    if (this.rows().some((row) => row.line.key === line)) this.focusLine(line);
+    else this.focus('h2');
   }
 
   private focus(selector: string): void {

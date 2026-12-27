@@ -144,6 +144,7 @@ test('a missing file shows an error instead of an endless wait', async ({ page }
 test('budget and 3D select each other', async ({ page }) => {
   await openExample(page, 'missing-data');
   const wall = '0OfZwWc8j9QP5uX8xPTxDH';
+  const line = '[data-line="model/ba33aded90ed7721"]';
   const points = await pointsByGlobalId(page);
   if (!points[wall]) throw new Error('A vista inicial precisa mostrar a parede.');
 
@@ -153,9 +154,9 @@ test('budget and 3D select each other', async ({ page }) => {
   await expect(page.locator('tbody.current')).toContainText('house left');
 
   await page.getByRole('button', { name: 'Ver a linha no orçamento' }).click();
-  await expect(page.locator(`[data-line="${wall}"]`)).toBeFocused();
+  await expect(page.locator(line)).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.locator(`[data-line="${wall}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator(line)).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => highlightedCount(page)).toBe(1);
 });
 
@@ -198,6 +199,22 @@ test('several models open together, and what repeats counts once', async ({ page
   await expect.poll(() => highlightedCount(page)).toBeGreaterThan(0);
 });
 
+test('one budget covers several models, and a selection may cross them', async ({ page }) => {
+  await openExample(page, 'federated');
+  await expect(page.getByTestId('budget-total')).toHaveText(/R\$\s37\.602,24/);
+  await expect(page.getByTestId('budget-coverage')).toHaveText('11 de 32 elementos com custo');
+
+  const innerWall = page.getByRole('button', { name: /house - inner wall/ });
+  await expect(innerWall).toContainText('Estrutura');
+  await innerWall.click();
+  await expect(page.getByTestId('model')).toBeHidden();
+  await expect.poll(() => highlightedCount(page)).toBe(1);
+
+  await page.getByRole('radio', { name: 'Materiais' }).check();
+  await page.getByRole('radio', { name: 'Só a seleção (1)' }).check();
+  await expect(page.getByTestId('estimate-total')).toHaveText(/R\$\s2\.856,04/);
+});
+
 test('a hidden model leaves the 3D and stays in the totals', async ({ page }) => {
   await openExample(page, 'federated');
   const before = (await clickableGlobalIds(page)).length;
@@ -220,6 +237,7 @@ test('a hidden model leaves the 3D and stays in the totals', async ({ page }) =>
 
 test('Ctrl adds elements to the selection', async ({ page }) => {
   await openExample(page, 'federated');
+  await page.getByRole('radio', { name: 'Quantitativos' }).check();
   await page.locator('summary', { hasText: 'Parede' }).click();
   await page.locator('.line').first().click();
   await page.locator('.element').first().click();

@@ -1,0 +1,7 @@
+@let text = i18n.messages();
+@if (budget().error()) {
+  <p role="alert">{{ text.budget.error }}</p>
+  <button type="button" (click)="budget().reload()">{{ text.viewer.retry }}</button>
+} @else if (!budget().hasValue()) {
+  <p role="status">{{ text.budget.loading }}</p>
+}

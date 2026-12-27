@@ -193,4 +193,16 @@ public sealed class TakeoffCalculatorTests
         Assert.Equal(
             [new Total("GrossVolume", 3, "m³", 1), new Total("NetVolume", 1, "m³", 1)], takeoff.Lines[0].Totals);
     }
+
+    [Fact]
+    public void Line_keeps_its_id_when_its_elements_change()
+    {
+        static BuildingElement Wall(string id, string type) => new(id, "IfcWall", null, type, null, [], []);
+
+        var before = TakeoffCalculator.Calculate([Wall("a", "15 cm"), Wall("b", "20 cm")]).Lines;
+        var after = TakeoffCalculator.Calculate([Wall("c", "20 cm")]).Lines;
+
+        Assert.NotEqual(before[0].Id, before[1].Id);
+        Assert.Equal(before.Single(line => line.TypeName == "20 cm").Id, Assert.Single(after).Id);
+    }
 }

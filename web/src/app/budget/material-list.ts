@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { I18n } from '../i18n/i18n';
+import { ElementRef } from '../selection/element-ref';
 import { Budget } from './budget';
 import { InputNeed, estimateAll, estimateSelection } from './estimate';
 
@@ -22,11 +23,11 @@ type Scope = 'all' | 'selection';
 })
 export class MaterialList {
   readonly budget = input.required<Budget>();
-  readonly selectedIds = input.required<readonly string[]>();
+  readonly selection = input.required<readonly ElementRef[]>();
 
   protected readonly i18n = inject(I18n);
   protected readonly scopes: readonly Scope[] = ['all', 'selection'];
-  private readonly hasSelection = computed(() => this.selectedIds().length > 0);
+  private readonly hasSelection = computed(() => this.selection().length > 0);
   protected readonly scope = linkedSignal<boolean, Scope>({
     source: this.hasSelection,
     computation: (hasSelection, previous) => (hasSelection ? (previous?.value ?? 'all') : 'all'),
@@ -34,7 +35,7 @@ export class MaterialList {
   protected readonly estimate = computed(() =>
     this.scope() === 'all'
       ? estimateAll(this.budget())
-      : estimateSelection(this.budget(), this.selectedIds()),
+      : estimateSelection(this.budget(), this.selection()),
   );
 
   protected asInputs(inputs: unknown): InputNeed[] {

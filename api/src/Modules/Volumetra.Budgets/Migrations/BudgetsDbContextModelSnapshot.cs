@@ -16,7 +16,7 @@ partial class BudgetsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226235848_CreateBudgets";
+    public override string LastMigrationId => "20261227005725_BudgetProjects";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -30,7 +30,13 @@ partial class BudgetsDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Volumetra.Budgets.SavedBudget", b =>
             {
-                b.Property<Guid>("ImportId")
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ImportId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ProjectId")
                     .HasColumnType("uuid");
 
                 b.Property<string>("Reference")
@@ -38,15 +44,28 @@ partial class BudgetsDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
-                b.HasKey("ImportId");
+                b.HasKey("Id");
 
-                b.ToTable("budgets", "budgets");
+                b.HasIndex("ImportId")
+                    .IsUnique();
+
+                b.HasIndex("ProjectId")
+                    .IsUnique();
+
+                b.ToTable("budgets", "budgets", t =>
+                    {
+                        t.HasCheckConstraint("CK_budgets_owner", "num_nonnulls(\"ImportId\", \"ProjectId\") = 1");
+                    });
             });
 
         modelBuilder.Entity("Volumetra.Budgets.SavedItem", b =>
             {
-                b.Property<Guid>("ImportId")
+                b.Property<Guid>("BudgetId")
                     .HasColumnType("uuid");
+
+                b.Property<string>("Model")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
 
                 b.Property<string>("Line")
                     .HasColumnType("text");
@@ -70,7 +89,7 @@ partial class BudgetsDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(order);
 
-                b.HasKey("ImportId", "Line", "Composition");
+                b.HasKey("BudgetId", "Model", "Line", "Composition");
 
                 b.ToTable("items", "budgets");
             });
@@ -79,7 +98,7 @@ partial class BudgetsDbContextModelSnapshot : ModelSnapshot
             {
                 b.HasOne("Volumetra.Budgets.SavedBudget", null)
                     .WithMany()
-                    .HasForeignKey("ImportId")
+                    .HasForeignKey("BudgetId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

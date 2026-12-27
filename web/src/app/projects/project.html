@@ -11,9 +11,11 @@
       [heading]="project()?.name ?? text.project.opening"
       [models]="models()"
       [project]="measured()"
-      [hasBudget]="false"
+      [budget]="costs.current()"
       [editable]="true"
-      [busy]="saving()"
+      [busy]="saving() || costs.saving()"
+      (itemAdded)="costs.add($event)"
+      (itemRemoved)="costs.remove($event)"
       (countRepetitionsChange)="countRepetitions($event)"
     >
       <div instead-of-model class="instead">
@@ -73,6 +75,8 @@
       @if (saveFailed()) {
         <p class="state" role="alert">{{ text.project.changeFailed }}</p>
       }
+      <app-budget-prices budget-note [editor]="costs" />
+      <app-budget-status instead-of-budget [budget]="costs.budget" />
       @if (project(); as current) {
         <p credit>{{ text.imported.expires(i18n.dateTime(current.expiresAt)) }}</p>
       }

@@ -8,7 +8,6 @@ export interface Example {
   elements: number;
   withQuantity: number;
   models: readonly string[];
-  hasBudget: boolean;
   credit: string;
   license: { name: string; url: string };
   viewFrom: ViewDirection;
@@ -20,7 +19,7 @@ export interface Example {
 const TERRAIN_THAT_CUTS_THE_FLOOR = '3UdjywU2L4v9tTcFvuqwGp';
 const SIGN_IN_SWEDISH = '1kRPPrPK119PBys6QizW2g';
 
-const SINGLE_MODEL = { models: ['model'], hasBudget: true };
+const SINGLE_MODEL = { models: ['model'] };
 
 const buildingSmart = {
   credit: '© buildingSMART International Ltd.',
@@ -61,7 +60,6 @@ export const EXAMPLES: readonly Example[] = [
     ...summary.federated,
     ...buildingSmart,
     models: ['architecture', 'structural', 'hvac', 'landscaping'],
-    hasBudget: false,
     viewFrom: [0.7, 0.45, 0.85],
     roof: [],
     startsWithoutRoof: false,

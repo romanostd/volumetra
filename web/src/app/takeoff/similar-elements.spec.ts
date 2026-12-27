@@ -5,6 +5,7 @@ const brick = [{ name: 'brick', thickness: 0.14 }];
 
 function line(elementIds: string[], change: Partial<TakeoffLine> = {}): TakeoffLine {
   return {
+    id: 'line',
     type: 'IfcWall',
     typeName: 'Outer',
     materials: brick,

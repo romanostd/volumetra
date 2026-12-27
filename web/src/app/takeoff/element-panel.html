@@ -52,7 +52,7 @@
             <span>{{ cost.value }}</span>
           </li>
         } @empty {
-          <li>{{ hasItems() ? text.noCost : text.noComposition }}</li>
+          <li>{{ items().length ? text.noCost : text.noComposition }}</li>
         }
       </ul>
       <button type="button" (click)="budgetRequested.emit(lineId)">

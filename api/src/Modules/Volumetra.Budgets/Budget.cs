@@ -3,11 +3,13 @@ using Volumetra.Costs;
 
 namespace Volumetra.Budgets;
 
-public sealed record BudgetChoice(string Line, string Composition, string Measure, decimal Factor);
+public sealed record BudgetChoice(string Model, string Line, string Composition, string Measure, decimal Factor);
 
 [JsonConverter(typeof(JsonStringEnumConverter<CostIssue>))]
 public enum CostIssue
 {
+    LineGone,
+
     NoQuantity,
 
     NoPrice,
@@ -18,6 +20,7 @@ public enum CostIssue
 }
 
 public sealed record BudgetItem(
+    string Model,
     string Line,
     string Code,
     string? Description,

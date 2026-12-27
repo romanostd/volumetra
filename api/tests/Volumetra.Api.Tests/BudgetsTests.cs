@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Volumetra.Budgets;
 using Volumetra.Costs;
+using Volumetra.Models.Projects;
+using Volumetra.Takeoff;
 using Xunit;
 using static Volumetra.Api.Tests.ApiFixture;
 
@@ -26,24 +28,25 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
         var database = await api.CreateDatabaseAsync();
         var visitor = Guid.NewGuid();
         Publish(October, wall: 100);
-        string path;
+        ImportedWall wall;
         await using (var app = Start(database))
         {
             using var client = ClientFor(app, visitor);
-            path = await Import(client);
-            var empty = await client.GetFromJsonAsync<Budget>(path, Cancellation);
+            wall = await Import(client);
+            var empty = await client.GetFromJsonAsync<Budget>(wall.Path, Cancellation);
             Assert.Equal((0, 0m, 12), (empty!.Items.Count, empty.Total, empty.Elements));
 
-            await Put(client, path, new(Ifcs.WallId, "PAREDE", "NetSideArea", 1));
-            await Put(client, path, new(Ifcs.WallId, "PAREDE", "NetSideArea", 2));
+            await Put(client, wall.Path, wall.With("PAREDE", "NetSideArea", 1));
+            await Put(client, wall.Path, wall.With("PAREDE", "NetSideArea", 2));
         }
 
         await using var restarted = Start(database);
         using var again = ClientFor(restarted, visitor);
-        var item = Assert.Single((await again.GetFromJsonAsync<Budget>(path, Cancellation))!.Items);
+        var item = Assert.Single((await again.GetFromJsonAsync<Budget>(wall.Path, Cancellation))!.Items);
         Assert.Equal((2m, 12.69m, 1269m), (item.Factor, item.Quantity, item.Total));
 
-        using var removed = await again.DeleteAsync($"{path}/items?line={Ifcs.WallId}&composition=PAREDE", Cancellation);
+        using var removed = await again.DeleteAsync(
+            $"{wall.Path}/items?model={wall.Model}&line={wall.Line}&composition=PAREDE", Cancellation);
         Assert.Empty((await removed.Content.ReadFromJsonAsync<Budget>(Cancellation))!.Items);
     }
 
@@ -53,20 +56,20 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
         var database = await api.CreateDatabaseAsync();
         var visitor = Guid.NewGuid();
         Publish(October, wall: 100);
-        string path;
+        ImportedWall wall;
         await using (var app = Start(database))
         {
             using var client = ClientFor(app, visitor);
-            path = await Import(client);
-            await Put(client, path, new(Ifcs.WallId, "PAREDE", "NetSideArea", 1));
+            wall = await Import(client);
+            await Put(client, wall.Path, wall.With("PAREDE", "NetSideArea", 1));
         }
 
         Publish(November, wall: 200);
         await using var updated = Start(database);
         using var again = ClientFor(updated, visitor);
         var references = await again.GetFromJsonAsync<List<CostReference>>("/api/cost-references", Cancellation);
-        var before = await again.GetFromJsonAsync<Budget>(path, Cancellation);
-        using var response = await again.PutAsJsonAsync($"{path}/reference", new ReferenceChoice(November), Cancellation);
+        var before = await again.GetFromJsonAsync<Budget>(wall.Path, Cancellation);
+        using var response = await again.PutAsJsonAsync($"{wall.Path}/reference", new ReferenceChoice(November), Cancellation);
         var after = await response.Content.ReadFromJsonAsync<Budget>(Cancellation);
 
         Assert.Equal([November, October], references!.Select(reference => reference.Id));
@@ -80,18 +83,18 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
         Publish(October, wall: 100);
         await using var app = Start(await api.CreateDatabaseAsync());
         using var client = ClientFor(app, Guid.NewGuid());
-        var path = await Import(client);
+        var wall = await Import(client);
 
-        await Refused("unknown-composition", new(Ifcs.WallId, "OUTRA", "NetSideArea", 1));
-        await Refused("unknown-line", new("outra", "PAREDE", "NetSideArea", 1));
-        await Refused("wrong-measure", new(Ifcs.WallId, "PAREDE", "NetVolume", 1));
-        await Refused("wrong-factor", new(Ifcs.WallId, "PAREDE", "NetSideArea", 0));
-        using var reference = await client.PutAsJsonAsync($"{path}/reference", new ReferenceChoice("outra"), Cancellation);
+        await Refused("unknown-composition", wall.With("OUTRA", "NetSideArea", 1));
+        await Refused("unknown-line", wall.With("PAREDE", "NetSideArea", 1) with { Line = "outra" });
+        await Refused("wrong-measure", wall.With("PAREDE", "NetVolume", 1));
+        await Refused("wrong-factor", wall.With("PAREDE", "NetSideArea", 0));
+        using var reference = await client.PutAsJsonAsync($"{wall.Path}/reference", new ReferenceChoice("outra"), Cancellation);
         Assert.Equal("unknown-reference", await Code(reference));
 
         async Task Refused(string code, BudgetChoice choice)
         {
-            using var response = await client.PutAsJsonAsync($"{path}/items", choice, Cancellation);
+            using var response = await client.PutAsJsonAsync($"{wall.Path}/items", choice, Cancellation);
             Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
             Assert.Equal(code, await Code(response));
         }
@@ -105,16 +108,54 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
         await using var app = Start(database);
         using var owner = ClientFor(app, Guid.NewGuid());
         using var other = ClientFor(app, Guid.NewGuid());
-        var path = await Import(owner);
-        await Put(owner, path, new(Ifcs.WallId, "PAREDE", "NetSideArea", 1));
+        var wall = await Import(owner);
+        await Put(owner, wall.Path, wall.With("PAREDE", "NetSideArea", 1));
 
-        using var read = await other.GetAsync(path, Cancellation);
+        using var read = await other.GetAsync(wall.Path, Cancellation);
         using var written = await other.PutAsJsonAsync(
-            $"{path}/items", new BudgetChoice(Ifcs.WallId, "PAREDE", "NetSideArea", 5), Cancellation);
+            $"{wall.Path}/items", wall.With("PAREDE", "NetSideArea", 5), Cancellation);
         await ExecuteAsync(database, "DELETE FROM models.imports");
 
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (read.StatusCode, written.StatusCode));
         Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM budgets.items"));
+    }
+
+    [Fact]
+    public async Task Project_has_its_own_budget_and_warns_when_a_model_leaves()
+    {
+        Publish(October, wall: 100);
+        var database = await api.CreateDatabaseAsync();
+        await using var app = Start(database);
+        using var client = ClientFor(app, Guid.NewGuid());
+        using var other = ClientFor(app, Guid.NewGuid());
+        var wall = await Import(client);
+        var second = await Import(client, Ifcs.Structure, Ifcs.InnerWallId);
+        var project = $"/api/projects/{Guid.NewGuid()}";
+        await Save(wall.Model, second.Model);
+
+        await Put(client, $"{project}/budget", wall.With("PAREDE", "NetSideArea", 1));
+        await Put(client, $"{project}/budget", second.With("PAREDE", "NetSideArea", 1));
+        var both = await client.GetFromJsonAsync<Budget>($"{project}/budget", Cancellation);
+        var alone = await client.GetFromJsonAsync<Budget>(wall.Path, Cancellation);
+        await Save(wall.Model);
+        var left = await client.GetFromJsonAsync<Budget>($"{project}/budget", Cancellation);
+        using var hidden = await other.GetAsync($"{project}/budget", Cancellation);
+
+        Assert.Equal(635m + 1522m, both!.Total);
+        Assert.Empty(alone!.Items);
+        Assert.Equal([null, CostIssue.LineGone], left!.Items.Select(item => item.Issue));
+        Assert.Equal(635m, left.Total);
+        Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
+
+        await ExecuteAsync(database, "DELETE FROM models.projects");
+        Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM budgets.items"));
+
+        async Task Save(params Guid[] models)
+        {
+            using var response = await client.PutAsJsonAsync(
+                project, new ProjectDefinition("Casa", models, false), Cancellation);
+            response.EnsureSuccessStatusCode();
+        }
     }
 
     [Fact]
@@ -124,12 +165,12 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
         await using var app = Start(await api.CreateDatabaseAsync());
         using var owner = ClientFor(app, Guid.NewGuid());
         using var other = ClientFor(app, Guid.NewGuid());
-        var path = await Import(owner);
+        var wall = await Import(owner);
 
         var first = await SendPrices(owner, Sinapi.Workbook(firstCost: "100"));
         var again = await SendPrices(owner, Sinapi.Monthly(Sinapi.Workbook(firstCost: "200")));
-        await Put(owner, path, new(Ifcs.WallId, "101", "NetSideArea", 1));
-        var budget = await owner.GetFromJsonAsync<Budget>(path, Cancellation);
+        await Put(owner, wall.Path, wall.With("101", "NetSideArea", 1));
+        var budget = await owner.GetFromJsonAsync<Budget>(wall.Path, Cancellation);
         using var hidden = await other.GetAsync($"/api/cost-references/{first.Id}/compositions", Cancellation);
 
         Assert.Equal(first, again);
@@ -191,11 +232,20 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
                 [new("PAREDE", "Parede pronta", "m²", wall), new("CONCRETO", "Parede de concreto", "m³", 1)]),
             JsonSerializerOptions.Web));
 
-    private static async Task<string> Import(HttpClient client)
+    private static Task<ImportedWall> Import(HttpClient client) => Import(client, Ifcs.Sample, Ifcs.WallId);
+
+    private static async Task<ImportedWall> Import(HttpClient client, byte[] ifc, string wall)
     {
-        var import = await Send(client, Ifcs.Sample);
+        var import = await Send(client, ifc);
         await Finished(client, import.Id);
-        return $"/api/imports/{import.Id}/budget";
+        var takeoff = await client.GetFromJsonAsync<ModelTakeoff>($"/api/imports/{import.Id}/takeoff", Cancellation);
+        return new($"/api/imports/{import.Id}/budget", import.Id, takeoff!.Lines.Single(line => line.ElementIds.Contains(wall)).Id);
+    }
+
+    private sealed record ImportedWall(string Path, Guid Model, string Line)
+    {
+        public BudgetChoice With(string composition, string measure, decimal factor) =>
+            new(Model.ToString(), Line, composition, measure, factor);
     }
 
     private static async Task Put(HttpClient client, string path, BudgetChoice choice)

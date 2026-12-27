@@ -40,7 +40,8 @@ internal static class Sinapi
             $"""<row r="11">{S("A", 11, "Paredes")}<c r="B11"><v>101</v></c>{S("E", 11, "PAREDE INVENTADA")}{S("F", 11, "M2")}{S("H", 11, "COM CUSTO")}</row>""",
             PartRow(12, 101, "INSUMO", 1, "BLOCO INVENTADO", "UN", "13"),
             PartRow(13, 101, "COMPOSICAO", 103, "PEDREIRO COM ENCARGOS", "H", coefficient),
-            PartRow(14, 103, "INSUMO", 2, "PEDREIRO INVENTADO", "H", "1.2"));
+            PartRow(14, 103, "INSUMO", 2, "PEDREIRO INVENTADO", "H", "1.2"),
+            PartRow(15, 102, "INSUMO", 3, "PORTA SEM PREÇO INVENTADA", "UN", "1"));
 
         const string main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         return Zip(

@@ -1470,7 +1470,8 @@
           "Material",
           "Labor",
           "Equipment",
-          "Other"
+          "Other",
+          "Unclassified"
         ]
       },
       "InputPerUnit": {

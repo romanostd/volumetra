@@ -54,6 +54,13 @@ describe('estimate', () => {
     expect(estimateSelection(budget(item('x')), ['a', 'b']).total).toBe(0.3);
   });
 
+  it('keeps an input without classification among the materials', () => {
+    const door = { code: 'I3', description: 'Porta', unit: 'un', kind: 'Unclassified' } as const;
+    const estimate = estimateAll(budget(item('x', { inputs: [{ input: door, quantity: 1 }] })));
+
+    expect(estimate.materials).toEqual([{ ...door, quantity: 3 }]);
+  });
+
   it('tells which compositions have no inputs', () => {
     const unknown = item('z', { inputs: null });
 

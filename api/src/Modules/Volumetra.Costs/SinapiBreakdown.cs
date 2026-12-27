@@ -47,7 +47,7 @@ internal static class SinapiBreakdown
             if (!isComposition)
             {
                 inputs.TryAdd(code, new(
-                    code, row[3].Text, SinapiWorkbook.Unit(row[4].Text), kinds.GetValueOrDefault(code, InputKind.Other)));
+                    code, row[3].Text, SinapiWorkbook.Unit(row[4].Text), kinds.GetValueOrDefault(code, InputKind.Unclassified)));
             }
 
             if (!parts.TryGetValue(composition, out var list))

@@ -12,6 +12,8 @@ public enum InputKind
     Equipment,
 
     Other,
+
+    Unclassified,
 }
 
 public sealed record Input(string Code, string Description, string Unit, InputKind Kind);

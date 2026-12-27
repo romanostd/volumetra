@@ -1,0 +1,21 @@
+@let text = i18n.messages().tools;
+@if (tools.measuring() || distances().length) {
+  <section [attr.aria-label]="text.measure">
+    @if (tools.measuring()) {
+      <p role="status">{{ tools.pendingPoint() ? text.secondPoint : text.firstPoint }}</p>
+    }
+    <ol aria-live="polite">
+      @for (distance of distances(); track $index) {
+        <li>
+          <strong>{{ distance.total }}</strong>
+          <small>{{ text.components(distance.horizontal, distance.vertical) }}</small>
+        </li>
+      }
+    </ol>
+    @if (distances().length) {
+      <button type="button" (click)="tools.clearMeasurements()">
+        {{ text.clearMeasurements }}
+      </button>
+    }
+  </section>
+}

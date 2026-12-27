@@ -1,19 +1,27 @@
-import { Injectable } from '@angular/core';
-import { Box3 } from 'three';
+import { Injectable, computed, signal } from '@angular/core';
+import { Box3, Vector3 } from 'three';
 import type { ElementRef } from '../selection/element-ref';
 import type { Appearance } from './appearance';
 import { isFar } from './engine/model-distance';
 import { hideSpaces } from './engine/model-items';
 import { OpenModel } from './engine/open-model';
 import { ViewerScene } from './engine/viewer-scene';
+import type { Projection } from './projection';
+import { Section, sectionBounds } from './tools/section';
 import type { ViewDirection } from './view-direction';
-import type { ModelPlacement, ViewerFile } from './viewer-model';
+import type { ModelPlacement, Point, ViewerFile } from './viewer-model';
 
 @Injectable()
 export class IfcViewer {
   private scene?: ViewerScene;
   private opened: readonly OpenModel[] = [];
+  private building = new Box3();
   private readonly aborter = new AbortController();
+  private readonly currentProjection = signal<Projection>(() => null);
+  private readonly sectionable = signal(new Box3());
+
+  readonly projection = this.currentProjection.asReadonly();
+  readonly sectionSize = computed<Point>(() => this.sectionable().getSize(new Vector3()).toArray());
 
   get visibleModels(): readonly OpenModel[] {
     return this.opened.filter((model) => model.isVisible);
@@ -30,7 +38,9 @@ export class IfcViewer {
   ): Promise<void> {
     const { signal } = this.aborter;
     if (signal.aborted) return;
-    const scene = new ViewerScene(container);
+    const scene = new ViewerScene(container, (projection) =>
+      this.currentProjection.set(projection),
+    );
     this.scene = scene;
 
     const opened: OpenModel[] = [];
@@ -43,9 +53,10 @@ export class IfcViewer {
     }
     this.opened = opened;
 
-    const bounds = await this.framedBounds();
+    this.building = await this.framedBounds();
     if (signal.aborted) return;
-    await scene.lookAt(bounds, from);
+    this.updateSectionable();
+    await scene.lookAt(this.building, from);
     await scene.refresh();
   }
 
@@ -60,6 +71,26 @@ export class IfcViewer {
 
   async pick(clientX: number, clientY: number): Promise<ElementRef | null> {
     return this.scene?.pick(this.visibleModels, clientX, clientY) ?? null;
+  }
+
+  async measurablePoint(clientX: number, clientY: number): Promise<Point | null> {
+    return this.scene?.measurablePoint(this.visibleModels, clientX, clientY) ?? null;
+  }
+
+  async cut(section: Section | null): Promise<void> {
+    await this.scene?.cut(this.sectionable(), section);
+  }
+
+  async lookFrom(direction: ViewDirection): Promise<void> {
+    await this.scene?.lookAt(this.building, direction);
+  }
+
+  async orbit(azimuth: number, polar: number): Promise<void> {
+    await this.scene?.orbit(azimuth, polar);
+  }
+
+  async zoom(amount: number): Promise<void> {
+    await this.scene?.zoom(amount);
   }
 
   async show(appearance: Appearance): Promise<void> {
@@ -82,6 +113,7 @@ export class IfcViewer {
 
   async hideModels(ids: readonly string[]): Promise<void> {
     for (const model of this.opened) model.isVisible = !ids.includes(model.id);
+    this.updateSectionable();
     await this.scene?.refresh();
   }
 
@@ -95,6 +127,10 @@ export class IfcViewer {
     this.scene?.dispose();
     this.scene = undefined;
     this.opened = [];
+  }
+
+  private updateSectionable(): void {
+    this.sectionable.set(sectionBounds(this.building, this.visibleBounds));
   }
 
   private farFromFirst(): OpenModel[] {

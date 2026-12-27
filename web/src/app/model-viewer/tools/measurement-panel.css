@@ -1,0 +1,37 @@
+section {
+  padding: 0.5rem 0.75rem;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  font-size: 0.875rem;
+}
+
+p {
+  margin: 0;
+}
+
+ol {
+  max-height: 9rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+ol:empty {
+  display: none;
+}
+
+small {
+  display: block;
+  color: var(--ink-soft);
+}
+
+button {
+  margin-top: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

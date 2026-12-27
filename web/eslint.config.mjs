@@ -34,13 +34,6 @@ export default defineConfig(
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
   },
   {
-    files: ['src/app/model-viewer/model-viewer.html'],
-    rules: {
-      '@angular-eslint/template/click-events-have-key-events': 'off',
-      '@angular-eslint/template/interactive-supports-focus': 'off',
-    },
-  },
-  {
     files: ['**/*.css'],
     plugins: { css },
     language: 'css/css',

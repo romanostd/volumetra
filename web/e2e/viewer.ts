@@ -52,6 +52,7 @@ export async function pointsByGlobalId(
       for (let column = 1; column < steps; column++) {
         const x = Math.round(left + (width * column) / steps);
         const y = Math.round(top + (height * row) / steps);
+        if (!document.elementFromPoint(x, y)?.closest('.canvas')) continue;
         const picked = await viewer.pick(x, y);
         if (picked) points[picked.globalId] ??= [x, y];
       }

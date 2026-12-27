@@ -9,7 +9,6 @@ internal sealed class CostsDbContext(DbContextOptions<CostsDbContext> options) :
     public DbSet<UploadedReference> References => Set<UploadedReference>();
     public DbSet<StoredSinapiMonth> SinapiMonths => Set<StoredSinapiMonth>();
     public DbSet<StoredSinapiPrices> SinapiPrices => Set<StoredSinapiPrices>();
-    public DbSet<StoredSinapiCheck> SinapiChecks => Set<StoredSinapiCheck>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -37,11 +36,6 @@ internal sealed class CostsDbContext(DbContextOptions<CostsDbContext> options) :
             prices.Property(p => p.Basis).HasConversion<string>().HasMaxLength(20);
             prices.HasOne<StoredSinapiMonth>().WithMany().HasForeignKey(p => p.Month);
         });
-        modelBuilder.Entity<StoredSinapiCheck>(check =>
-        {
-            check.ToTable("sinapi_checks");
-            check.Property(c => c.Id).ValueGeneratedNever();
-        });
     }
 }
 
@@ -52,5 +46,3 @@ internal sealed record StoredSinapiMonth(string Month, string? Issued, byte[] Ca
 
 internal sealed record StoredSinapiPrices(
     string ReferenceId, string Month, string State, SinapiBasis Basis, byte[] Costs);
-
-internal sealed record StoredSinapiCheck(int Id, DateTimeOffset At);

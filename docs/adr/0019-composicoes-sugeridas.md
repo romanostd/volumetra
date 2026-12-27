@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Com os preços do SINAPI prontos na API ([ADR 0018](0018-sinapi-mensal.md)), ainda faltava ligar cada
+Com os preços do SINAPI prontos na API ([ADR 0018](0018-sinapi-do-mes.md)), ainda faltava ligar cada
 linha do modelo a uma composição. São mais de 10 mil, e escolher uma a uma afasta quem só quer ver
 quanto custa a obra.
 

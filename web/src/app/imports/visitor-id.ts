@@ -13,3 +13,8 @@ export function visitorId(): string {
   savePreference(STORAGE_KEY, anonymousId);
   return anonymousId;
 }
+
+export async function browserCode(): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(visitorId()));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}

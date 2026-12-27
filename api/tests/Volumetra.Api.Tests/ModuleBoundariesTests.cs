@@ -6,13 +6,12 @@ namespace Volumetra.Api.Tests;
 
 public sealed class ModuleBoundariesTests
 {
-    // Quem pode usar quem. Uma seta nova é uma decisão de arquitetura, não um detalhe de build.
     private static readonly Dictionary<string, string[]> Allowed = new()
     {
-        ["Volumetra.Models"] = [],
+        ["Volumetra.Models"] = ["Volumetra.Common"],
         ["Volumetra.Takeoff"] = ["Volumetra.Models"],
-        ["Volumetra.Costs"] = [],
-        ["Volumetra.Budgets"] = ["Volumetra.Costs", "Volumetra.Takeoff"],
+        ["Volumetra.Costs"] = ["Volumetra.Common"],
+        ["Volumetra.Budgets"] = ["Volumetra.Common", "Volumetra.Costs", "Volumetra.Takeoff"],
     };
 
     [Fact]
@@ -26,7 +25,6 @@ public sealed class ModuleBoundariesTests
         Assert.All(actual, module => Assert.Equal(Allowed[module.Key], module.Value));
     }
 
-    // Lê o projeto, e não o assembly: o compilador omite do assembly a referência ainda não usada.
     private static string[] ReferencedProjects(string projectPath) =>
         [.. XDocument.Load(projectPath)
             .Descendants("ProjectReference")

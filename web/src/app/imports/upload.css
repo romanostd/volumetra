@@ -24,7 +24,6 @@ p {
   font-size: 1.125rem;
 }
 
-/* Quatro cantos, como a marca de corte de uma prancha: a folha é o que se solta aqui. */
 .drop {
   --corner: linear-gradient(var(--ink) 0 0);
   min-height: 12rem;
@@ -67,7 +66,6 @@ p {
   outline-offset: 2px;
 }
 
-/* Continua acessível por teclado e leitor de tela, só não aparece. */
 .choose input {
   position: absolute;
   inset: 0;

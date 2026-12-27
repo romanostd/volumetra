@@ -1,24 +1,25 @@
 import { expect as base, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { clickableGlobalIds, modelReady } from './viewer';
+import { clickableGlobalIds, modelReady, showTakeoff } from './viewer';
 
 test.use({ locale: 'pt-BR' });
 
 const sample = 'public/sample.ifc';
 
-// Cada passo depende da API recém-iniciada, e a máquina do CI ainda desenha o 3D por software.
-const expect = base.configure({ timeout: 20_000 });
+const COLD_API_TIMEOUT_MS = 20_000;
+const expect = base.configure({ timeout: COLD_API_TIMEOUT_MS });
 
 test('an uploaded file opens in 3D with the quantities the API read', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Testar com o meu IFC' }).click();
-  await expect(page.getByText('Restam 3 envios.')).toBeVisible();
+  await expect(page.getByText('Restam 10 envios.')).toBeVisible();
   await page.getByLabel('Escolher um arquivo IFC').setInputFiles(sample);
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('sample.ifc');
   await expect(page.getByText('8 de 13 elementos com quantidade confiável')).toBeVisible();
   await modelReady(page);
 
+  await showTakeoff(page);
   await page.locator('summary', { hasText: 'Parede' }).click();
   await page.locator('.line').first().click();
   await page.locator('.element').first().click();
@@ -41,7 +42,7 @@ test('reloading keeps the upload, and sending it again does not use another one'
   await expect(page.getByText('8 de 13 elementos com quantidade confiável')).toBeVisible();
 
   await page.goto('/upload');
-  await expect(page.getByText('Restam 2 envios.')).toBeVisible();
+  await expect(page.getByText('Restam 9 envios.')).toBeVisible();
   await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
   await expect(page).toHaveURL(address);
 });
@@ -85,7 +86,7 @@ test('a refused file says why and lets the person choose another', async ({ page
   await expect(page.getByRole('alert')).toContainText('está incompleto');
   await send(ifc.replace('DATA;', 'DATA;\n#99999=IFCWALL((1;'));
   await expect(page.getByRole('alert')).toContainText('erro de escrita na linha');
-  await expect(page.getByText('Restam 3 envios.')).toBeVisible();
+  await expect(page.getByText('Restam 10 envios.')).toBeVisible();
 });
 
 test('while the API does not answer, the page says it is waking up and then recovers', async ({
@@ -98,5 +99,31 @@ test('while the API does not answer, the page says it is waking up and then reco
 
   asleep = false;
 
-  await expect(page.getByText('Restam 3 envios.')).toBeVisible();
+  await expect(page.getByText('Restam 10 envios.')).toBeVisible();
+});
+
+test('a budget is built by confirming compositions, and it survives a reload', async ({ page }) => {
+  await page.goto('/upload');
+  await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
+  const total = page.getByTestId('budget-total');
+  await expect(total).toHaveText(/R\$\s0,00/);
+
+  await page
+    .getByRole('button', { name: 'Adicionar composição a house - outer wall - house left' })
+    .click();
+  await page.getByLabel('Procurar composição por nome ou código').fill('alvenaria');
+  await page
+    .getByRole('radio', { name: /alvenaria/i })
+    .first()
+    .check();
+  await expect(total).toHaveText(/R\$\s0,00/);
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(total).not.toHaveText(/R\$\s0,00/);
+  await expect(page.getByTestId('budget-coverage')).toHaveText('1 de 12 elementos com custo');
+  const saved = await total.textContent();
+
+  await page.reload();
+  await expect(total).toHaveText(saved!);
+  await page.getByRole('button', { name: /^Remover/ }).click();
+  await expect(total).toHaveText(/R\$\s0,00/);
 });

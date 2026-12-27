@@ -20,6 +20,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/projects/{id}/takeoff': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetProjectTakeoff'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/imports': {
     parameters: {
       query?: never;
@@ -68,10 +84,166 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/projects': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListProjects'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/projects/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetProject'];
+    put: operations['PutProject'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cost-references': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListCostReferences'];
+    put?: never;
+    post: operations['UploadSinapi'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cost-references/{reference}/compositions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SearchCompositions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/imports/{id}/budget': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetBudget'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/imports/{id}/budget/reference': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['SetBudgetReference'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/imports/{id}/budget/items': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['SetBudgetItem'];
+    post?: never;
+    delete: operations['RemoveBudgetItem'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    Budget: {
+      reference: components['schemas']['CostReference'];
+      items: components['schemas']['BudgetItem'][];
+      /** Format: double */
+      total: number;
+      /** Format: int32 */
+      costedElements: number;
+      /** Format: int32 */
+      elements: number;
+    };
+    BudgetChoice: {
+      line: string;
+      composition: string;
+      measure: string;
+      /** Format: double */
+      factor: number;
+    };
+    BudgetItem: {
+      line: string;
+      code: string;
+      description: null | string;
+      unit: null | string;
+      /** Format: double */
+      unitCost: null | number;
+      measure: string;
+      /** Format: double */
+      factor: number;
+      /** Format: double */
+      quantity: null | number;
+      /** Format: double */
+      total: null | number;
+      issue: null | components['schemas']['CostIssue'];
+      /** Format: int32 */
+      elements: number;
+      /** Format: int32 */
+      measuredElements: number;
+      elementCosts: {
+        [key: string]: number;
+      };
+      elementQuantities: {
+        [key: string]: number;
+      };
+      inputs: null | components['schemas']['InputPerUnit'][];
+    };
     CheckedQuantity: {
       set: string;
       name: string;
@@ -81,6 +253,36 @@ export interface components {
       /** @description Entra nos totais. Sem isto e sem Issue, o valor só é mostrado, sem conferência. */
       used: boolean;
       issue: null | components['schemas']['QuantityIssue'];
+    };
+    Composition: {
+      code: string;
+      description: string;
+      unit: string;
+      /** Format: double */
+      unitCost: null | number;
+    };
+    /** @enum {unknown} */
+    CostIssue: 'NoQuantity' | 'NoPrice' | 'NotInReference' | 'OutOfRange' | null;
+    CostReference: {
+      id: string;
+      source: string;
+      state: string;
+      month: string;
+      basis: string;
+      credit: string;
+      url: string;
+      isFictional: boolean;
+    };
+    HttpValidationProblemDetails: {
+      type?: null | string;
+      title?: null | string;
+      /** Format: int32 */
+      status?: null | number;
+      detail?: null | string;
+      instance?: null | string;
+      errors?: {
+        [key: string]: string[];
+      };
     };
     /** Format: binary */
     IFormFile: string;
@@ -93,6 +295,8 @@ export interface components {
       maxCompressedBytes: number;
       /** Format: int32 */
       perVisitor: number;
+      /** Format: int64 */
+      perVisitorBytes: number;
       /** Format: int32 */
       retentionHours: number;
     };
@@ -103,6 +307,11 @@ export interface components {
        * @description Envios que este visitante ainda pode fazer agora.
        */
       remaining: number;
+      /**
+       * Format: int64
+       * @description Bytes, já descompactados, que ele ainda pode enviar agora.
+       */
+      remainingBytes: number;
       imports: components['schemas']['ImportView'][];
     };
     /** @enum {unknown} */
@@ -132,6 +341,19 @@ export interface components {
       /** Format: date-time */
       expiresAt: string;
     };
+    Input: {
+      code: string;
+      description: string;
+      unit: string;
+      kind: components['schemas']['InputKind'];
+    };
+    /** @enum {unknown} */
+    InputKind: 'Material' | 'Labor' | 'Equipment' | 'Other' | 'Unclassified';
+    InputPerUnit: {
+      input: components['schemas']['Input'];
+      /** Format: double */
+      quantity: number;
+    };
     Material: {
       name: string;
       /**
@@ -144,6 +366,11 @@ export interface components {
       elements: components['schemas']['TakeoffElement'][];
       lines: components['schemas']['TakeoffLine'][];
     };
+    ModelTakeoffEntry: {
+      modelId: string;
+      name: string;
+      takeoff: components['schemas']['ModelTakeoff'];
+    };
     ProblemDetails: {
       type?: null | string;
       title?: null | string;
@@ -151,6 +378,25 @@ export interface components {
       status?: null | number;
       detail?: null | string;
       instance?: null | string;
+    };
+    ProjectDefinition: {
+      name: string;
+      modelIds: string[];
+      countRepetitions: boolean;
+    };
+    ProjectTakeoff: {
+      models: components['schemas']['ModelTakeoffEntry'][];
+      repetitions: components['schemas']['Repetition'][];
+      countRepetitions: boolean;
+    };
+    ProjectView: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      models: components['schemas']['ImportView'][];
+      countRepetitions: boolean;
+      /** Format: date-time */
+      expiresAt: string;
     };
     /** @enum {unknown} */
     QuantityIssue:
@@ -161,7 +407,21 @@ export interface components {
       | 'Ambiguous'
       | 'RepeatedInParts'
       | 'CountedInParts'
+      | 'CountedInAnotherModel'
       | null;
+    ReferenceChoice: {
+      reference: string;
+    };
+    Repetition: {
+      globalId: string;
+      type: string;
+      name: null | string;
+      countedIn: string;
+      repeatedIn: string[];
+      hasDifferentQuantities: boolean;
+    };
+    /** @enum {unknown} */
+    SinapiBasis: 'WithoutRelief' | 'WithRelief' | 'WithoutCharges';
     TakeoffElement: {
       globalId: string;
       type: string;
@@ -224,6 +484,39 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ModelTakeoff'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetProjectTakeoff: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectTakeoff'];
         };
       };
       /** @description Not Found */
@@ -385,6 +678,385 @@ export interface operations {
         };
         content: {
           'text/event-stream': unknown;
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListProjects: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectView'][];
+        };
+      };
+    };
+  };
+  GetProject: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectView'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  PutProject: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProjectDefinition'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectView'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['HttpValidationProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListCostReferences: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CostReference'][];
+        };
+      };
+    };
+  };
+  UploadSinapi: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          file: components['schemas']['IFormFile'];
+        } & {
+          state: string;
+        } & {
+          basis: components['schemas']['SinapiBasis'];
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CostReference'];
+        };
+      };
+      /** @description Payload Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SearchCompositions: {
+    parameters: {
+      query?: {
+        search?: string;
+        unit?: string[];
+      };
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        reference: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Composition'][];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetBudget: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Budget'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SetBudgetReference: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReferenceChoice'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Budget'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SetBudgetItem: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BudgetChoice'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Budget'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RemoveBudgetItem: {
+    parameters: {
+      query: {
+        line: string;
+        composition: string;
+      };
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Budget'];
         };
       };
       /** @description Not Found */

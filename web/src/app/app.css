@@ -4,7 +4,6 @@
   min-height: 100dvh;
 }
 
-/* O Angular põe a página ao lado do outlet, que sem isto ocuparia a linha dela. */
 router-outlet {
   display: none;
 }

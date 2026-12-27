@@ -1,0 +1,78 @@
+@let text = i18n.messages().materials;
+@let current = estimate();
+<h2>{{ text.title }}</h2>
+<fieldset>
+  <legend>{{ text.scope }}</legend>
+  @for (option of scopes; track option) {
+    <label>
+      <input
+        type="radio"
+        name="scope"
+        [checked]="scope() === option"
+        [disabled]="option === 'selection' && !selectedIds().length"
+        (change)="scope.set(option)"
+      />
+      {{ option === 'all' ? text.all : text.selection(i18n.number(selectedIds().length)) }}
+    </label>
+  }
+</fieldset>
+@if (!selectedIds().length) {
+  <p class="hint">{{ text.howToSelect }}</p>
+}
+<p class="total">
+  <strong data-testid="estimate-total">{{ i18n.money(current.total) }}</strong>
+  <span>{{ i18n.messages().budget.directCost }}</span>
+</p>
+@if (budget().reference.isFictional) {
+  <p class="fictional">{{ budget().reference.credit }}</p>
+}
+@if (current.materials.length) {
+  <ng-container
+    [ngTemplateOutlet]="table"
+    [ngTemplateOutletContext]="{ inputs: current.materials, name: text.material }"
+  />
+} @else {
+  <p class="empty">{{ text.empty }}</p>
+}
+@if (current.otherInputs.length) {
+  <details>
+    <summary>{{ text.others(i18n.number(current.otherInputs.length)) }}</summary>
+    <ng-container
+      [ngTemplateOutlet]="table"
+      [ngTemplateOutletContext]="{ inputs: current.otherInputs, name: text.input }"
+    />
+  </details>
+}
+@if (current.withoutInputs.length) {
+  <p class="missing">{{ text.withoutInputs }}</p>
+  <ul class="missing">
+    @for (item of current.withoutInputs; track $index) {
+      <li>{{ item.description ?? item.code }}</li>
+    }
+  </ul>
+}
+
+<ng-template #table let-inputs="inputs" let-name="name">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">{{ name }}</th>
+        <th scope="col">{{ text.quantity }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (input of asInputs(inputs); track input.code) {
+        <tr>
+          <th scope="row">
+            {{ input.description }}
+            <small>{{ input.code }}</small>
+            @if (input.kind === 'Unclassified') {
+              <small class="missing">{{ text.unclassified }}</small>
+            }
+          </th>
+          <td>{{ i18n.number(input.quantity) }} {{ input.unit }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</ng-template>

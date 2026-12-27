@@ -1,4 +1,3 @@
-/// <reference lib="webworker" />
 import { IfcImporter } from '@thatopen/fragments';
 
 addEventListener('message', async ({ data }: MessageEvent<{ ifc: Uint8Array; wasm: string }>) => {

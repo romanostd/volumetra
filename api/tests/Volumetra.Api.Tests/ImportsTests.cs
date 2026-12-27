@@ -1,6 +1,4 @@
 using System.Net;
-using System.Net.ServerSentEvents;
-using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Volumetra.Models.Importing;
 using Volumetra.Takeoff;
@@ -44,7 +42,8 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Single(answers.Select(answer => answer.Id).Distinct());
         var list = await List(client);
         Assert.Single(list.Imports);
-        Assert.Equal(2, list.Remaining);
+        Assert.Equal(9, list.Remaining);
+        Assert.Equal(list.Limits.PerVisitorBytes - Ifcs.Sample.Length, list.RemainingBytes);
     }
 
     [Fact]
@@ -64,7 +63,7 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         var renewed = await Send(client, Ifcs.Sample);
         Assert.False((await Finished(client, renewed.Id)).Outdated);
         Assert.NotNull(await client.GetFromJsonAsync<ModelTakeoff>($"/api/imports/{renewed.Id}/takeoff", Cancellation));
-        Assert.Equal(2, (await List(client)).Remaining);
+        Assert.Equal(9, (await List(client)).Remaining);
     }
 
     [Fact]
@@ -88,7 +87,8 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
     [Fact]
     public async Task Limits_hold_even_for_simultaneous_uploads()
     {
-        await using var app = api.Start(await api.CreateDatabaseAsync(), ("Imports:PerDay", "5"));
+        await using var app = api.Start(
+            await api.CreateDatabaseAsync(), ("Imports:PerVisitor", "3"), ("Imports:PerDay", "5"));
         using var first = ClientFor(app, Guid.NewGuid());
         using var second = ClientFor(app, Guid.NewGuid());
 
@@ -102,6 +102,21 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Visitor_may_send_many_small_files_but_not_too_much_in_total()
+    {
+        var size = Numbered(0).Length;
+        await using var app = api.Start(await api.CreateDatabaseAsync(), ("Imports:PerVisitorBytes", $"{size * 2}"));
+        using var client = ClientFor(app, Guid.NewGuid());
+
+        await Send(client, Numbered(0));
+        await Send(client, Numbered(1));
+        using var refused = await Post(client, Numbered(2));
+
+        Assert.Equal(["visitor-limit"], await Codes([refused]));
+        Assert.Equal(0, (await List(client)).RemainingBytes);
+    }
+
+    [Fact]
     public async Task Invalid_content_is_refused_without_using_an_upload()
     {
         await using var app = api.Start(
@@ -112,10 +127,9 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         await Refused(HttpStatusCode.UnprocessableEntity, "truncated", Ifcs.Gzip(Ifcs.Sample[..^100]));
         await Refused(HttpStatusCode.UnprocessableEntity, "malformed", Ifcs.Gzip(Ifcs.With("#1=IFCWALL(;")));
         await Refused(HttpStatusCode.BadRequest, "not-gzip", Ifcs.With(""));
-        // Poucos KB que descompactados passariam do limite.
         await Refused(HttpStatusCode.RequestEntityTooLarge, "too-large", Ifcs.Gzip([.. Ifcs.With(""), .. new byte[5_000_000]]));
         await Refused(HttpStatusCode.RequestEntityTooLarge, "too-large", new byte[60_000]);
-        Assert.Equal(3, (await List(client)).Remaining);
+        Assert.Equal(10, (await List(client)).Remaining);
 
         async Task Refused(HttpStatusCode status, string code, byte[] body)
         {
@@ -182,26 +196,15 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         using var client = ClientFor(app, Guid.NewGuid());
         var import = await Send(client, Ifcs.Sample);
 
-        // Sem nenhum pedido novo: a própria API acorda na hora de apagar.
         await Eventually(async () => await ScalarAsync<long>(database, "SELECT count(*) FROM models.imports") == 0);
 
         using var response = await client.GetAsync($"/api/imports/{import.Id}", Cancellation);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(3, (await List(client)).Remaining);
+        Assert.Equal(10, (await List(client)).Remaining);
     }
 
     private static byte[] Numbered(int number) =>
         Ifcs.With($"#1=IFCWALL('1AQAupaRP1txwK1AGiN61V',$,'Parede {number}',$,$,$,$,$,$);");
-
-    private static Task<HttpResponseMessage> Post(HttpClient client, byte[] ifc) =>
-        client.PostAsync("/api/imports", Form(Ifcs.Gzip(ifc)), Cancellation);
-
-    private static async Task<ImportView> Send(HttpClient client, byte[] ifc)
-    {
-        using var response = await Post(client, ifc);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<ImportView>(Cancellation))!;
-    }
 
     private static async Task<ImportList> List(HttpClient client) =>
         (await client.GetFromJsonAsync<ImportList>("/api/imports", Cancellation))!;
@@ -214,21 +217,6 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         return [.. problems.Select(problem => problem!.Extensions["code"]!.ToString()!).Distinct()];
     }
 
-    private static async Task<ImportView> Finished(HttpClient client, Guid id)
-    {
-        await using var stream = await client.GetStreamAsync($"/api/imports/{id}/events", Cancellation);
-        var events = SseParser.Create(stream, (_, data) => JsonSerializer.Deserialize<ImportView>(data, JsonSerializerOptions.Web)!);
-        ImportView? last = null;
-        await foreach (var item in events.EnumerateAsync(Cancellation))
-        {
-            last = item.Data;
-        }
-
-        Assert.NotNull(last);
-        return last;
-    }
-
-    /// <summary>Deixa no banco o que restaria se a API caísse no meio do processamento.</summary>
     private async Task<Guid> Interrupted(string database, Guid visitor, int attempts, int leaseSeconds)
     {
         Guid id;

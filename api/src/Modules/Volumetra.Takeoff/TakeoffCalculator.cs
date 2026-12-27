@@ -2,10 +2,14 @@ using Volumetra.Models;
 
 namespace Volumetra.Takeoff;
 
-/// <summary>Confere as quantidades de cada elemento e soma as que valem.</summary>
 public static class TakeoffCalculator
 {
-    public static ModelTakeoff Calculate(IReadOnlyList<BuildingElement> elements)
+    private static readonly IReadOnlySet<string> Nothing = new HashSet<string>();
+
+    public static ModelTakeoff Calculate(IReadOnlyList<BuildingElement> elements) => Calculate(elements, Nothing);
+
+    internal static ModelTakeoff Calculate(
+        IReadOnlyList<BuildingElement> elements, IReadOnlySet<string> countedInAnotherModel)
     {
         var checks = elements.Select(element => new ElementCheck(element)).ToList();
         WithdrawRepeatedVolumes(elements, checks);
@@ -22,6 +26,12 @@ public static class TakeoffCalculator
                 check.Withdraw(q, QuantityIssue.CountedInParts);
             }
 
+            var isRepeated = countedInAnotherModel.Contains(element.GlobalId);
+            if (isRepeated)
+            {
+                check.Used.ToList().ForEach(q => check.Withdraw(q, QuantityIssue.CountedInAnotherModel));
+            }
+
             checkedElements.Add(new(
                 element.GlobalId,
                 element.Type,
@@ -34,8 +44,16 @@ public static class TakeoffCalculator
                     quantity.Value,
                     quantity.Unit,
                     check.Used.Contains(q),
-                    check.IssueOf(q)))],
+                    check.IssueOf(q))
+                {
+                    SiValue = quantity.SiValue,
+                })],
                 partMeasures.Count > 0));
+
+            if (isRepeated)
+            {
+                continue;
+            }
 
             var type = ElementCheck.Canonical(element.Type);
             var key = new LineKey(type, element.TypeName, string.Join('\n', element.Materials));
@@ -56,10 +74,6 @@ public static class TakeoffCalculator
                 .Select(line => line.Value.ToTakeoffLine())]);
     }
 
-    /// <summary>
-    /// Em escada de vários andares, o Revit grava em cada peça o volume da escada inteira. Peças iguais têm
-    /// volumes iguais; um lance e uma longarina com o mesmo volume até a última casa, não.
-    /// </summary>
     private static void WithdrawRepeatedVolumes(IReadOnlyList<BuildingElement> elements, List<ElementCheck> checks)
     {
         var repeated =
@@ -78,7 +92,6 @@ public static class TakeoffCalculator
         }
     }
 
-    /// <summary>Para cada conjunto, as medidas que alguma parte dele, em qualquer nível, já traz.</summary>
     private static Dictionary<string, HashSet<Measure>> MeasuredInParts(
         IReadOnlyList<BuildingElement> elements, List<ElementCheck> checks)
     {
@@ -87,7 +100,6 @@ public static class TakeoffCalculator
         for (var i = 0; i < elements.Count; i++)
         {
             var measures = checks[i].Used.Select(q => elements[i].Quantities[q].Measure).ToList();
-            // Um arquivo malfeito pode ter um conjunto dentro de si mesmo.
             var visited = new HashSet<string>(StringComparer.Ordinal) { elements[i].GlobalId };
             for (var parent = elements[i].PartOf;
                 measures.Count > 0 && parent is not null && visited.Add(parent);

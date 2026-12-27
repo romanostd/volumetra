@@ -1,0 +1,16 @@
+{
+  "reference": "demo-sp-2026-12",
+  "items": [
+    {"line": "2DedXznHnDaeAWsrTB_qBp", "composition": "D001", "measure": "NetVolume", "factor": 1},
+    {"line": "2DedXznHnDaeAWsrTB_qBj", "composition": "D001", "measure": "NetVolume", "factor": 1},
+    {"line": "2DedXznHnDaeAWsrTB_qBj", "composition": "D007", "measure": "NetSideArea", "factor": 2},
+    {"line": "1kRPPrPK119PBys6QizWFs", "composition": "D004", "measure": "NetVolume", "factor": 1},
+    {"line": "1kRPPrPK119PBys6QizWFs", "composition": "D005", "measure": "GrossArea", "factor": 1},
+    {"line": "2DedXznHnDaeAWsrTB_qBb", "composition": "D009", "measure": "Count", "factor": 1},
+    {"line": "2DedXznHnDaeAWsrTB_q8y", "composition": "D010", "measure": "Count", "factor": 1},
+    {"line": "2DedXznHnDaeAWsrTB_q8F", "composition": "D011", "measure": "Count", "factor": 1},
+    {"line": "2DedXznHnDaeAWsrTB_rra", "composition": "D011", "measure": "Count", "factor": 1},
+    {"line": "2DedXznHnDaeAWsrTB_q9I", "composition": "D014", "measure": "Count", "factor": 1},
+    {"line": "2DedXznHnDaeAWsrTB_q9H", "composition": "D015", "measure": "Count", "factor": 1}
+  ]
+}

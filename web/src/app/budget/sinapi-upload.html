@@ -1,0 +1,38 @@
+@let text = i18n.messages().sinapi;
+<details>
+  <summary>{{ text.title }}</summary>
+  <p>
+    {{ text.intro }}
+    <a [href]="page" target="_blank" rel="noopener">{{ text.page }}</a>
+  </p>
+  <form novalidate (submit)="send($event)">
+    <label>
+      {{ text.file }}
+      <input type="file" accept=".zip,.xlsx" (change)="file.set($any($event.target).files[0])" />
+    </label>
+    <label>
+      {{ text.state }}
+      <select [formField]="fields.state">
+        @for (state of states; track state) {
+          <option [value]="state">{{ state }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      {{ text.basis }}
+      <select [formField]="fields.basis">
+        @for (basis of bases; track basis) {
+          <option [value]="basis">{{ text.bases[basis] }}</option>
+        }
+      </select>
+    </label>
+    <button type="submit" [disabled]="!file() || sending()">{{ text.send }}</button>
+  </form>
+  @if (sending()) {
+    <p role="status">{{ text.sending }}</p>
+  }
+  @if (failure(); as code) {
+    <p role="alert">{{ text.errors[code] ?? text.errors['unavailable'] }}</p>
+  }
+  <p class="note">{{ text.privacy }}</p>
+</details>

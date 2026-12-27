@@ -6,7 +6,6 @@ import { routes } from './app.routes';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    // O fetch ainda não informa o progresso de um envio.
     provideHttpClient(withXhr()),
     provideRouter(routes, withComponentInputBinding()),
   ],

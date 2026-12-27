@@ -4,7 +4,7 @@ const pt = {
     link: 'Volumetra, página inicial',
     title: 'Clique numa parede e veja quanto ela mede.',
     intro:
-      'O Volumetra abre modelos BIM no navegador e liga cada elemento do 3D às quantidades gravadas no arquivo IFC.',
+      'O Volumetra abre modelos BIM no navegador e liga cada elemento do 3D à quantidade gravada no arquivo IFC e ao custo dela no orçamento.',
     open: 'Explorar exemplo',
     upload: 'Testar com o meu IFC',
     examples: 'Escolha um modelo',
@@ -41,8 +41,8 @@ const pt = {
     useSample: 'Enviar o arquivo de exemplo',
     downloadSample: 'baixar o exemplo (142 KB)',
     sampleCredit: '© buildingSMART International Ltd., CC BY 4.0',
-    limits: (size: string, count: string, hours: string) =>
-      `Até ${size} por arquivo e ${count} envios a cada ${hours} horas.`,
+    limits: (size: string, count: string, total: string, hours: string) =>
+      `Até ${size} por arquivo e ${count} arquivos a cada ${hours} horas, somando no máximo ${total}.`,
     remaining: (count: number) =>
       count === 0
         ? 'Você já usou todos os envios.'
@@ -69,7 +69,7 @@ const pt = {
       'too-large': 'O arquivo passa do limite de tamanho.',
       'unsupported-schema': 'Esta versão do IFC não é aceita. Exporte como IFC2x3, IFC4 ou IFC4.3.',
       truncated: 'O arquivo está incompleto. Exporte ou baixe de novo.',
-      'visitor-limit': 'Você já usou os envios das últimas 24 horas.',
+      'visitor-limit': 'Este arquivo passa do que você ainda pode enviar em 24 horas.',
       'daily-limit': 'O site atingiu o limite de envios de hoje. Tente amanhã.',
       unavailable: 'Não foi possível enviar. Tente de novo em alguns minutos.',
     } as Record<string, string>,
@@ -125,6 +125,11 @@ const pt = {
     noReliable: 'nenhuma quantidade confiável',
     inParts: 'As quantidades deste conjunto estão nas partes dele.',
     used: 'entra no total',
+    cost: 'Custo',
+    noCost: 'sem custo: este elemento não tem a quantidade usada',
+    noComposition: 'sem composição de custo',
+    seeBudget: 'Ver a linha no orçamento',
+    lineSelected: (count: string) => `Linha destacada no 3D: ${count} un.`,
     issues: {
       NoUnit: 'recusado: o arquivo não declara a unidade',
       NotPositive: 'recusado: não é maior que zero',
@@ -133,6 +138,7 @@ const pt = {
       Ambiguous: 'recusado: o arquivo traz valores diferentes para a mesma medida',
       RepeatedInParts: 'recusado: é o volume do conjunto, repetido em cada peça',
       CountedInParts: 'não somado: já está contado nas partes',
+      CountedInAnotherModel: 'não somado: já está contado em outro modelo do projeto',
     },
   },
   takeoff: {
@@ -155,6 +161,84 @@ const pt = {
       'Se sobram valores diferentes para a mesma medida, nenhum entra.',
       'Um conjunto, como o telhado, não é somado às partes dele.',
     ],
+  },
+  budget: {
+    show: 'Mostrar',
+    title: 'Orçamento',
+    loading: 'Carregando o orçamento…',
+    error: 'Não foi possível carregar o orçamento.',
+    changeFailed: 'A mudança não foi gravada. Tente de novo.',
+    directCost: 'custo direto, sem BDI',
+    coverage: (costed: string, total: string) => `${costed} de ${total} elementos com custo`,
+    reference: 'Tabela de preços',
+    service: 'Serviço',
+    cost: 'Custo',
+    empty: 'Nenhuma composição escolhida.',
+    emptyEditable: 'Escolha uma linha abaixo e adicione a primeira composição de custo.',
+    unpriced: (count: string) => `Linhas sem composição: ${count}`,
+    containsSelected: 'Contém o elemento escolhido.',
+    partial: (measured: string, total: string) =>
+      `Cobre só ${measured} de ${total}: os outros não têm esta quantidade no arquivo.`,
+    exampleNote:
+      'Os preços deste exemplo são inventados e as composições já vieram escolhidas. Para usar o SINAPI e escolher as suas, envie um IFC.',
+    add: 'Adicionar composição',
+    addTo: (line: string) => `Adicionar composição a ${line}`,
+    remove: 'Remover',
+    removeItem: (item: string) => `Remover ${item}`,
+    search: 'Procurar composição por nome ou código',
+    searchFailed: 'Não foi possível procurar.',
+    noneFound: (units: string) => `Nenhuma composição com estas palavras em ${units}.`,
+    choose: 'Escolha uma composição',
+    measure: 'Quantidade usada',
+    factor: 'Multiplicador',
+    factorHint: 'Maior que 0 e até 100. Use 2 para as duas faces de uma parede.',
+    confirm: 'Confirmar',
+    cancel: 'Cancelar',
+    issues: {
+      NoQuantity: 'sem quantidade',
+      NoPrice: 'sem preço nesta tabela',
+      NotInReference: 'não existe nesta tabela de preços',
+      OutOfRange: 'quantidade absurda no arquivo',
+    },
+  },
+  materials: {
+    title: 'Materiais',
+    scope: 'Gerar para',
+    all: 'Toda a construção',
+    selection: (count: string) => `Só a seleção (${count})`,
+    howToSelect: 'Para gerar só de uma parte, escolha elementos no 3D ou uma linha do orçamento.',
+    material: 'Material',
+    input: 'Insumo',
+    quantity: 'Quantidade',
+    empty: 'Nenhum material: falta escolher composições de custo para estes elementos.',
+    others: (count: string) => `Mão de obra, equipamentos e outros: ${count}`,
+    unclassified: 'sem preço nem classificação na tabela',
+    withoutInputs:
+      'A tabela de preços não traz os insumos destas composições, e eles faltam na lista:',
+  },
+  sinapi: {
+    title: 'Usar os preços do SINAPI',
+    intro:
+      'Baixe da Caixa o relatório mensal em formato XLSX e envie o arquivo .zip como veio. Este site não distribui os preços do SINAPI.',
+    page: 'Abrir a página do SINAPI',
+    file: 'Arquivo da Caixa (.zip ou SINAPI_Referência.xlsx)',
+    state: 'Estado',
+    basis: 'Encargos sociais',
+    bases: {
+      WithoutRelief: 'Sem desoneração',
+      WithRelief: 'Com desoneração',
+      WithoutCharges: 'Sem encargos',
+    },
+    send: 'Ler os preços',
+    sending: 'Enviando e lendo a planilha. Pode levar um minuto…',
+    privacy: 'Os preços ficam visíveis só neste navegador e saem do servidor em 24 horas.',
+    errors: {
+      'not-sinapi':
+        'Este arquivo não é a planilha mensal do SINAPI, na forma que a Caixa usa desde 2025.',
+      'too-large': 'O arquivo passa de 25 MB. Envie o relatório em formato XLSX, e não o de PDF.',
+      'reference-limit': 'O limite de tabelas foi atingido. Tente de novo amanhã.',
+      unavailable: 'Não foi possível ler os preços. Tente de novo em alguns minutos.',
+    } as Record<string, string>,
   },
   coverage: (withQuantity: string, total: string) =>
     `${withQuantity} de ${total} elementos com quantidade confiável`,
@@ -180,6 +264,7 @@ const pt = {
   } as Record<string, string>,
   quantities: {
     Area: 'Área',
+    Count: 'Unidades',
     CrossSectionArea: 'Área da seção',
     GrossArea: 'Área bruta',
     Depth: 'Profundidade',
@@ -209,7 +294,7 @@ const en: Messages = {
     link: 'Volumetra, home page',
     title: 'Click a wall and see how much it measures.',
     intro:
-      'Volumetra opens BIM models in the browser and links each 3D element to the quantities recorded in the IFC file.',
+      'Volumetra opens BIM models in the browser and links each 3D element to the quantity recorded in the IFC file and to its cost in the budget.',
     open: 'Explore an example',
     upload: 'Try my own IFC',
     examples: 'Choose a model',
@@ -246,8 +331,8 @@ const en: Messages = {
     useSample: 'Send the sample file',
     downloadSample: 'download the sample (142 KB)',
     sampleCredit: '© buildingSMART International Ltd., CC BY 4.0',
-    limits: (size, count, hours) =>
-      `Up to ${size} per file and ${count} uploads every ${hours} hours.`,
+    limits: (size, count, total, hours) =>
+      `Up to ${size} per file and ${count} files every ${hours} hours, ${total} in all.`,
     remaining: (count) =>
       count === 0
         ? 'You have used all your uploads.'
@@ -275,7 +360,7 @@ const en: Messages = {
       'unsupported-schema':
         'This IFC version is not accepted. Export it as IFC2x3, IFC4 or IFC4.3.',
       truncated: 'The file is incomplete. Export or download it again.',
-      'visitor-limit': 'You have used your uploads for the last 24 hours.',
+      'visitor-limit': 'This file is over what you can still send within 24 hours.',
       'daily-limit': 'The site has reached its upload limit for today. Try again tomorrow.',
       unavailable: 'The file could not be sent. Try again in a few minutes.',
     },
@@ -331,6 +416,11 @@ const en: Messages = {
     noReliable: 'no reliable quantity',
     inParts: 'The quantities of this assembly are in its parts.',
     used: 'counts in the total',
+    cost: 'Cost',
+    noCost: 'no cost: this element does not have the quantity used',
+    noComposition: 'no cost item',
+    seeBudget: 'See the line in the budget',
+    lineSelected: (count) => `Line highlighted in 3D: ${count} pcs.`,
     issues: {
       NoUnit: 'refused: the file does not declare the unit',
       NotPositive: 'refused: not greater than zero',
@@ -339,6 +429,7 @@ const en: Messages = {
       Ambiguous: 'refused: the file has different values for the same measure',
       RepeatedInParts: 'refused: it is the volume of the assembly, repeated in each part',
       CountedInParts: 'not added: already counted in the parts',
+      CountedInAnotherModel: 'not added: already counted in another model of the project',
     },
   },
   takeoff: {
@@ -361,6 +452,83 @@ const en: Messages = {
       'If different values remain for the same measure, none counts.',
       'An assembly, such as a roof, is not added to its parts.',
     ],
+  },
+  budget: {
+    show: 'Show',
+    title: 'Budget',
+    loading: 'Loading the budget…',
+    error: 'The budget could not be loaded.',
+    changeFailed: 'The change was not saved. Try again.',
+    directCost: 'direct cost, without overhead and profit',
+    coverage: (costed, total) => `${costed} of ${total} elements with a cost`,
+    reference: 'Price table',
+    service: 'Work item',
+    cost: 'Cost',
+    empty: 'No cost item chosen.',
+    emptyEditable: 'Pick a line below and add its first cost item.',
+    unpriced: (count) => `Lines without a cost item: ${count}`,
+    containsSelected: 'Contains the selected element.',
+    partial: (measured, total) =>
+      `Covers only ${measured} of ${total}: the others do not have this quantity in the file.`,
+    exampleNote:
+      'The prices in this example are made up and the cost items were chosen beforehand. To use SINAPI and choose your own, upload an IFC.',
+    add: 'Add cost item',
+    addTo: (line) => `Add cost item to ${line}`,
+    remove: 'Remove',
+    removeItem: (item) => `Remove ${item}`,
+    search: 'Search cost items by name or code (in Portuguese)',
+    searchFailed: 'The search failed.',
+    noneFound: (units) => `No cost item with these words in ${units}.`,
+    choose: 'Choose a cost item',
+    measure: 'Quantity used',
+    factor: 'Multiplier',
+    factorHint: 'Greater than 0 and up to 100. Use 2 for both faces of a wall.',
+    confirm: 'Confirm',
+    cancel: 'Cancel',
+    issues: {
+      NoQuantity: 'no quantity',
+      NoPrice: 'no price in this table',
+      NotInReference: 'not in this price table',
+      OutOfRange: 'absurd quantity in the file',
+    },
+  },
+  materials: {
+    title: 'Materials',
+    scope: 'Generate for',
+    all: 'The whole building',
+    selection: (count: string) => `Selection only (${count})`,
+    howToSelect: 'To cover only a part, choose elements in 3D or a budget line.',
+    material: 'Material',
+    input: 'Input',
+    quantity: 'Quantity',
+    empty: 'No materials: these elements have no cost compositions yet.',
+    others: (count: string) => `Labor, equipment and others: ${count}`,
+    unclassified: 'no price or classification in the table',
+    withoutInputs: 'The price table has no inputs for these compositions, so the list lacks them:',
+  },
+  sinapi: {
+    title: 'Use SINAPI prices',
+    intro:
+      'SINAPI is the official Brazilian table of construction costs. Download the monthly XLSX report from Caixa and send the .zip file as it came. This site does not distribute SINAPI prices.',
+    page: 'Open the SINAPI page',
+    file: 'File from Caixa (.zip or SINAPI_Referência.xlsx)',
+    state: 'State',
+    basis: 'Payroll charges',
+    bases: {
+      WithoutRelief: 'Without tax relief',
+      WithRelief: 'With tax relief',
+      WithoutCharges: 'Without charges',
+    },
+    send: 'Read the prices',
+    sending: 'Sending and reading the spreadsheet. It may take a minute…',
+    privacy: 'The prices are visible only in this browser and leave the server within 24 hours.',
+    errors: {
+      'not-sinapi':
+        'This file is not the monthly SINAPI spreadsheet, in the form Caixa has used since 2025.',
+      'too-large': 'The file is over 25 MB. Send the XLSX report, not the PDF one.',
+      'reference-limit': 'The limit of price tables has been reached. Try again tomorrow.',
+      unavailable: 'The prices could not be read. Try again in a few minutes.',
+    },
   },
   coverage: (withQuantity, total) =>
     `${withQuantity} of ${total} elements with reliable quantities`,
@@ -386,6 +554,7 @@ const en: Messages = {
   },
   quantities: {
     Area: 'Area',
+    Count: 'Units',
     CrossSectionArea: 'Cross-section area',
     GrossArea: 'Gross area',
     Depth: 'Depth',

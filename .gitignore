@@ -9,5 +9,4 @@ playwright-report/
 .idea/
 *.user
 .env
-# Modelos usados só em medições locais, sem licença para redistribuir
 samples/local/

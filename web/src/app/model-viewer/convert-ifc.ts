@@ -1,9 +1,5 @@
 type Reply = { fragments: Uint8Array } | { error: string };
 
-/**
- * O web-ifc não devolve a memória nativa depois de converter. Num worker descartável
- * ela some junto com o worker, e a conversão não trava a tela.
- */
 export async function convertIfc(ifc: Uint8Array, signal: AbortSignal): Promise<Uint8Array> {
   signal.throwIfAborted();
   const worker = new Worker(new URL('./ifc-conversion.worker', import.meta.url), {

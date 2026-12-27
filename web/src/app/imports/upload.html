@@ -1,0 +1,92 @@
+@let text = i18n.messages().upload;
+<main>
+  <section class="intro">
+    <h1>{{ text.title }}</h1>
+    <p>{{ text.intro }}</p>
+  </section>
+
+  <section
+    class="drop"
+    [class.over]="dragging()"
+    (dragover)="$event.preventDefault(); dragging.set(true)"
+    (dragleave)="dragging.set(false)"
+    (drop)="drop($event)"
+  >
+    @if (uploader.step(); as current) {
+      <div role="status">
+        @switch (current) {
+          @case ('compressing') {
+            <p>{{ text.compressing }}</p>
+          }
+          @case ('sending') {
+            <label for="sent">{{ text.sending }}</label>
+            <progress id="sent" max="1" [value]="uploader.sent()"></progress>
+          }
+          @case ('checking') {
+            <p>{{ text.checking }}</p>
+          }
+        }
+        @if (list.isLoading()) {
+          <p class="note">{{ text.waking }}</p>
+        }
+      </div>
+    } @else {
+      <label class="choose">
+        <input #file type="file" accept=".ifc" (change)="send(file.files?.[0]); file.value = ''" />
+        {{ text.choose }}
+      </label>
+      <span>{{ text.drop }}</span>
+      <p class="note">
+        {{ text.noFile }}
+        <button type="button" (click)="sendSample()">{{ text.useSample }}</button>
+        <a [href]="sampleUrl" [download]="sampleName">{{ text.downloadSample }}</a>
+        <small>{{ text.sampleCredit }}</small>
+      </p>
+    }
+    @if (problemMessage(); as message) {
+      <p class="problem" role="alert">{{ message }}</p>
+    }
+  </section>
+
+  <section class="terms">
+    @if (list.hasValue()) {
+      @let limits = list.value().limits;
+      <p>
+        {{
+          text.limits(
+            i18n.megabytes(limits.maxFileBytes),
+            i18n.number(limits.perVisitor),
+            i18n.megabytes(limits.perVisitorBytes),
+            i18n.number(limits.retentionHours)
+          )
+        }}
+        <strong>{{ text.remaining(list.value().remaining) }}</strong>
+      </p>
+    } @else if (list.error()) {
+      <p role="alert">
+        {{ text.unavailable }}
+        <button type="button" (click)="list.reload()">
+          {{ i18n.messages().viewer.retry }}
+        </button>
+      </p>
+    } @else {
+      <p role="status">{{ text.waking }}</p>
+    }
+    <p>{{ text.privacy }}</p>
+  </section>
+
+  @if (imports().length) {
+    <section class="yours">
+      <h2>{{ text.yours }}</h2>
+      <ul>
+        @for (item of imports(); track item.id) {
+          <li>
+            <a [routerLink]="['/models', item.id]">{{ item.fileName }}</a>
+            <span>{{ i18n.megabytes(item.sizeBytes) }}</span>
+            <span>{{ text.status[item.status] }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</main>

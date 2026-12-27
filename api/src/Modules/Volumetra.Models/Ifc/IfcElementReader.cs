@@ -6,14 +6,11 @@ using Xbim.IO.Memory;
 
 namespace Volumetra.Models.Ifc;
 
-/// <param name="Problems">Trechos do arquivo que não puderam ser lidos: pode faltar elemento ou quantidade.</param>
 internal sealed record IfcContent(IReadOnlyList<BuildingElement> Elements, int Problems);
 
 internal static class IfcElementReader
 {
-    // A geometria é mais de 80% das entidades do arquivo, e aqui ninguém a usa. Sem ela, um IFC
-    // de 53 MB vai de 1 milhão de entidades para 8 mil, o que cabe na memória da hospedagem.
-    private static readonly string[] Geometry =
+    private static readonly string[] SkippedGeometryTypes =
     [
         .. new[] { typeof(Xbim.Ifc2x3.EntityFactoryIfc2x3), typeof(Xbim.Ifc4.EntityFactoryIfc4), typeof(Xbim.Ifc4x3.EntityFactoryIfc4x3Add2) }
             .SelectMany(factory => factory.Assembly.GetTypes())
@@ -24,25 +21,21 @@ internal static class IfcElementReader
 
     public static bool Supports(string schema) => FactoryFor(schema) is not null;
 
-    /// <param name="ifc">Conteúdo descompactado, com o cabeçalho já conferido.</param>
     public static IfcContent Read(Stream ifc, string schema, long size)
     {
         RequireCultureData();
         var factory = FactoryFor(schema) ?? throw new NotSupportedException($"Schema {schema}.");
         using var model = new MemoryModel(factory, NullLoggerFactory.Instance) { AllowMissingReferences = true };
-        var problems = model.LoadStep21(ifc, size, null, Geometry);
+        var problems = model.LoadStep21(ifc, size, null, SkippedGeometryTypes);
 
-        // Sem o cache, cada element.IsDefinedBy percorre todas as relações do arquivo.
         using var inverses = model.BeginInverseCaching();
         var units = new IfcUnits(model);
 
         var elements = model.Instances.OfType<IIfcElement>()
-            // Aberturas são recortes em outro elemento, não algo que se orce.
-            .Where(element => element is not IIfcFeatureElement)
+            .Where(element => !IsCutoutOfAnotherElement(element))
             .ToList();
         var unique = elements
             .Where(element => !string.IsNullOrEmpty(element.GlobalId.ToString()))
-            // GlobalId diferencia maiúsculas de minúsculas. Repetido, não dá para saber a quem o 3D se refere.
             .DistinctBy(element => element.GlobalId.ToString(), StringComparer.Ordinal)
             .Select(element => ToBuildingElement(element, units))
             .ToList();
@@ -58,8 +51,6 @@ internal static class IfcElementReader
         _ => null,
     };
 
-    // Sem dados de cultura (modo invariante, padrão nas imagens mínimas do .NET), o xBIM lê todo
-    // número do IFC como 0 e não avisa. Quantidade errada em silêncio é pior do que não subir.
     public static void RequireCultureData()
     {
         try
@@ -73,6 +64,8 @@ internal static class IfcElementReader
                 exception);
         }
     }
+
+    private static bool IsCutoutOfAnotherElement(IIfcElement element) => element is IIfcFeatureElement;
 
     private static BuildingElement ToBuildingElement(IIfcElement element, IfcUnits units)
     {

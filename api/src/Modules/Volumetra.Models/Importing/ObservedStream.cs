@@ -1,9 +1,5 @@
 namespace Volumetra.Models.Importing;
 
-/// <summary>
-/// Avisa quantos bytes já foram lidos. É daqui que sai o progresso, porque o xBIM só avisa no fim, e
-/// é aqui que a leitura pode ser interrompida: basta o aviso lançar uma exceção.
-/// </summary>
 internal sealed class ObservedStream(Stream inner, Action<long> onRead) : Stream
 {
     private long _read;

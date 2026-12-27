@@ -11,8 +11,10 @@ import { CheckedQuantity, TakeoffElement } from './takeoff';
 })
 export class ElementPanel {
   readonly globalId = input.required<string | null>();
+  readonly selectedCount = input(1);
   readonly element = input.required<TakeoffElement | undefined>();
-
+  readonly modelName = input<string>();
+  readonly countedIn = input<string>();
   readonly line = input<string>();
   readonly items = input<readonly BudgetItem[]>([]);
   readonly selectedLine = input<number>();

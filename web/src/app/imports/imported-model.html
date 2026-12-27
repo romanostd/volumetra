@@ -9,8 +9,7 @@
   <main>
     <app-model-workspace
       [heading]="view()?.fileName ?? text.imported.opening"
-      [modelUrl]="modelUrl()"
-      [takeoff]="takeoff.hasValue() ? takeoff.value() : undefined"
+      [models]="models()"
       [budget]="budget.hasValue() ? budget.value() : undefined"
       [editable]="true"
       [busy]="saving()"

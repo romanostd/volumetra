@@ -8,14 +8,6 @@ using Volumetra.Costs;
 using Volumetra.Models;
 using Volumetra.Takeoff;
 
-if (args is ["takeoff", var ifcPath])
-{
-    await using var output = Console.OpenStandardOutput();
-    var takeoff = TakeoffCalculator.Calculate(await ModelsModule.ReadFileAsync(ifcPath));
-    await JsonSerializer.SerializeAsync(output, takeoff, JsonSerializerOptions.Web);
-    return;
-}
-
 if (args is ["budget", var budgetIfcPath, var choicesPath])
 {
     await using var output = Console.OpenStandardOutput();
@@ -27,7 +19,7 @@ if (args is ["budget", var budgetIfcPath, var choicesPath])
     return;
 }
 
-if (args is ["project-takeoff", .. { Length: > 0 } files])
+if (args is ["takeoff", .. { Length: > 0 } files])
 {
     await using var output = Console.OpenStandardOutput();
     var models = new List<ModelElements>();

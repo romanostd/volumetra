@@ -1,16 +1,53 @@
 [
   {
     "id": "house",
-    "url": "https://raw.githubusercontent.com/andrewisen/bim-whale-ifc-samples/595fa90e3af7120d004fcb37a79d8657f1d1c9c2/BasicHouse/IFC/BasicHouse.ifc",
-    "sha256": "540d75a15923ce7ef7821ee7a744298b99a6b8cdeb9afc92a1a6723b3ea2c923"
+    "models": [
+      {
+        "id": "model",
+        "url": "https://raw.githubusercontent.com/andrewisen/bim-whale-ifc-samples/595fa90e3af7120d004fcb37a79d8657f1d1c9c2/BasicHouse/IFC/BasicHouse.ifc",
+        "sha256": "540d75a15923ce7ef7821ee7a744298b99a6b8cdeb9afc92a1a6723b3ea2c923"
+      }
+    ]
   },
   {
     "id": "building",
-    "url": "https://raw.githubusercontent.com/andrewisen/bim-whale-ifc-samples/595fa90e3af7120d004fcb37a79d8657f1d1c9c2/AdvancedProject/IFC/AdvancedProject.ifc",
-    "sha256": "86b068a7ca6947e398c1daaa8bede9d31048c3990adc308429faeb56ee01db94"
+    "models": [
+      {
+        "id": "model",
+        "url": "https://raw.githubusercontent.com/andrewisen/bim-whale-ifc-samples/595fa90e3af7120d004fcb37a79d8657f1d1c9c2/AdvancedProject/IFC/AdvancedProject.ifc",
+        "sha256": "86b068a7ca6947e398c1daaa8bede9d31048c3990adc308429faeb56ee01db94"
+      }
+    ]
   },
   {
     "id": "missing-data",
-    "file": "building-architecture.ifc"
+    "models": [
+      {
+        "id": "model",
+        "file": "building-architecture.ifc"
+      }
+    ]
+  },
+  {
+    "id": "federated",
+    "models": [
+      {
+        "id": "architecture",
+        "file": "building-architecture.ifc"
+      },
+      {
+        "id": "structural",
+        "file": "building-structural.ifc"
+      },
+      {
+        "id": "hvac",
+        "file": "building-hvac.ifc"
+      },
+      {
+        "id": "landscaping",
+        "url": "https://raw.githubusercontent.com/buildingSMART/Sample-Test-Files/5030f652e85d3e679b392fcb38bfa3328d6d9f79/IFC%204.0.2.1%20(IFC%204%20ADD2%20TC1)/Simple-Scene/Building-Landscaping.ifc",
+        "sha256": "937dc9c0e013b0dbbf56dc0fa0dc435efe16a2234cd364af820d2cf1deaa3d7f"
+      }
+    ]
   }
 ]

@@ -1,7 +1,7 @@
 import { expect, Page } from '@playwright/test';
 import type { ExampleId } from '../src/app/examples/examples';
 import type { IfcViewer } from '../src/app/model-viewer/ifc-viewer';
-import type { ModelTakeoff, TakeoffElement } from '../src/app/takeoff/takeoff';
+import type { ProjectTakeoff, TakeoffElement } from '../src/app/takeoff/takeoff';
 
 type AngularDebug = { getComponent(element: Element): { viewer: IfcViewer } };
 
@@ -9,7 +9,8 @@ export async function openExample(page: Page, id: ExampleId): Promise<TakeoffEle
   const takeoff = page.waitForResponse(`**/examples/${id}/takeoff.json`);
   await page.goto(`/explore/${id}`);
   await modelReady(page);
-  return ((await (await takeoff).json()) as ModelTakeoff).elements;
+  const { models } = (await (await takeoff).json()) as ProjectTakeoff;
+  return models.flatMap((model) => model.takeoff.elements);
 }
 
 export async function modelReady(page: Page): Promise<void> {
@@ -18,10 +19,11 @@ export async function modelReady(page: Page): Promise<void> {
   });
 }
 
-export function clickableGlobalIds(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+export async function clickableGlobalIds(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
     const { ng } = window as unknown as { ng: AngularDebug };
-    return ng.getComponent(document.querySelector('app-model-viewer')!).viewer.clickableGlobalIds();
+    const { viewer } = ng.getComponent(document.querySelector('app-model-viewer')!);
+    return (await viewer.clickableElements()).map(({ globalId }) => globalId);
   });
 }
 
@@ -29,7 +31,10 @@ export function highlightedCount(page: Page): Promise<number> {
   return page.evaluate(async () => {
     const { ng } = window as unknown as { ng: AngularDebug };
     const { viewer } = ng.getComponent(document.querySelector('app-model-viewer')!);
-    return (await viewer['opened']!.model.getHighlightItemIds()).length;
+    const highlighted = await Promise.all(
+      viewer.visibleModels.map(({ model }) => model.getHighlightItemIds()),
+    );
+    return highlighted.flat().length;
   });
 }
 
@@ -47,8 +52,8 @@ export async function pointsByGlobalId(
       for (let column = 1; column < steps; column++) {
         const x = Math.round(left + (width * column) / steps);
         const y = Math.round(top + (height * row) / steps);
-        const id = await viewer.pick(x, y);
-        if (id) points[id] ??= [x, y];
+        const picked = await viewer.pick(x, y);
+        if (picked) points[picked.globalId] ??= [x, y];
       }
     }
     return points;

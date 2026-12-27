@@ -1,6 +1,8 @@
+import type { ElementRef } from '../selection/element-ref';
+
 export interface Appearance {
-  selected: readonly string[];
+  selected: readonly ElementRef[];
   isolate: boolean;
-  marked: readonly string[];
-  hidden: readonly string[];
+  marked: readonly ElementRef[];
+  hidden: readonly ElementRef[];
 }

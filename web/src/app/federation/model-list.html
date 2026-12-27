@@ -1,0 +1,39 @@
+@let text = i18n.messages().federation;
+<fieldset>
+  <legend>{{ text.models }}</legend>
+  @for (model of models(); track model.id) {
+    <div>
+      <label>
+        <input
+          type="checkbox"
+          [checked]="!hidden().includes(model.id)"
+          [disabled]="!model.url"
+          (change)="toggle(model.id)"
+        />
+        {{ model.name }}
+      </label>
+      @if (model.url) {
+        <button
+          type="button"
+          [attr.aria-label]="text.onlyThis(model.name)"
+          (click)="showOnly(model.id)"
+        >
+          {{ text.only }}
+        </button>
+      } @else {
+        <small>{{ text.withoutModel }}</small>
+      }
+    </div>
+  }
+  @if (hidden().length) {
+    <button type="button" (click)="hiddenChange.emit([])">{{ text.showAll }}</button>
+  }
+</fieldset>
+<div aria-live="polite">
+  @if (hiddenNames(); as names) {
+    <p data-testid="hidden-models">{{ text.stillCounted(names) }}</p>
+  }
+  @if (farNames(); as names) {
+    <p>{{ text.far(names) }}</p>
+  }
+</div>

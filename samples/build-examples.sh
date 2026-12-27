@@ -20,32 +20,52 @@ if [ "$mode" = --check ]; then
 else
   cp samples/building-architecture.ifc web/public/sample.ifc
 fi
+fetch() {
+  local model=$1 path=$2
+  if [ "$(jq 'has("file")' <<<"$model")" = true ]; then
+    cp "samples/$(jq -r '.file' <<<"$model")" "$path"
+    return
+  fi
+  curl -sSf --retry 3 "$(jq -r '.url' <<<"$model")" -o "$path"
+  echo "$(jq -r '.sha256' <<<"$model")  $path" | sha256sum --check --quiet
+}
+
+read_with_api() {
+  dotnet "$work/api/Volumetra.Api.dll" "$@" 2>"$work/api.log" | jq -c '.' ||
+    { cat "$work/api.log" >&2; exit 1; }
+}
+
 while read -r example; do
   id=$(jq -r '.id' <<<"$example")
-  if file=$(jq -er '.file' <<<"$example"); then
-    ifc=$PWD/samples/$file
-  else
-    ifc=$work/$id.ifc
-    curl -sSf --retry 3 "$(jq -r '.url' <<<"$example")" -o "$ifc"
-    echo "$(jq -r '.sha256' <<<"$example")  $ifc" | sha256sum --check --quiet
-  fi
+  budget=samples/budgets/$id.json
+  mkdir -p "$output/$id" "$work/$id"
 
-  mkdir -p "$output/$id"
-  dotnet "$work/api/Volumetra.Api.dll" takeoff "$ifc" 2>"$work/api.log" | jq -c '.' >"$output/$id/takeoff.json" ||
-    { cat "$work/api.log" >&2; exit 1; }
-  jq --arg id "$id" --slurpfile takeoff "$output/$id/takeoff.json" \
-    '.[$id] = ($takeoff[0].elements | {elements: length, withQuantity: map(select(.measuredInParts or any(.quantities[]; .used))) | length})' \
+  models=()
+  while read -r model; do
+    model_id=$(jq -r '.id' <<<"$model")
+    ifc=$work/$id/$model_id.ifc
+    fetch "$model" "$ifc"
+    models+=("$model_id=$ifc")
+  done < <(jq -c '.models[]' <<<"$example")
+
+  read_with_api takeoff "${models[@]}" >"$output/$id/takeoff.json"
+  jq --arg id "$id" --slurpfile takeoff "$output/$id/takeoff.json" -f samples/summary.jq \
     "$work/summary.json" >"$work/next.json"
   mv "$work/next.json" "$work/summary.json"
-
-  dotnet "$work/api/Volumetra.Api.dll" budget "$ifc" "samples/budgets/$id.json" 2>"$work/api.log" | jq -c '.' >"$output/$id/budget.json" ||
-    { cat "$work/api.log" >&2; exit 1; }
+  if [ -f "$budget" ]; then
+    read_with_api budget "${models[0]#*=}" "$budget" >"$output/$id/budget.json"
+  fi
 
   if [ "$mode" = --check ]; then
     cmp "$output/$id/takeoff.json" "web/public/examples/$id/takeoff.json"
-    cmp "$output/$id/budget.json" "web/public/examples/$id/budget.json"
-  elif [ ! -f "$output/$id/model.frag" ]; then
-    node web/scripts/convert-ifc.mjs "$ifc" "$output/$id/model.frag"
+    if [ -f "$budget" ]; then
+      cmp "$output/$id/budget.json" "web/public/examples/$id/budget.json"
+    fi
+  else
+    for model in "${models[@]}"; do
+      fragments=$output/$id/${model%%=*}.frag
+      [ -f "$fragments" ] || node web/scripts/convert-ifc.mjs "${model#*=}" "$fragments"
+    done
   fi
   echo "$id: ok"
 done < <(jq -c '.[]' samples/examples.json)

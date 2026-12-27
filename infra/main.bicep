@@ -9,7 +9,6 @@ param databaseConnectionString string
 
 param location string = resourceGroup().location
 
-// Sem Log Analytics, que é cobrado por GB: os logs ficam só na transmissão ao vivo do portal.
 resource environment 'Microsoft.App/managedEnvironments@2025-07-01' = {
   name: 'volumetra'
   location: location
@@ -62,7 +61,6 @@ resource api 'Microsoft.App/containerApps@2025-07-01' = {
               value: webOrigin
             }
           ]
-          // Nenhuma sonda usa /health/ready: ela consulta o banco e o impediria de dormir.
           probes: [
             for type in ['Startup', 'Liveness', 'Readiness']: {
               type: type
@@ -76,7 +74,6 @@ resource api 'Microsoft.App/containerApps@2025-07-01' = {
           ]
         }
       ]
-      // Zero réplicas sem uso e no máximo uma: o teto de custo é este.
       scale: {
         minReplicas: 0
         maxReplicas: 1

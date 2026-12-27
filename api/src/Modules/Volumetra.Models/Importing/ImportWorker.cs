@@ -10,6 +10,7 @@ internal sealed partial class ImportWorker(
     ImportQueue queue,
     DatabaseSchema<ModelsDbContext> schema,
     ImportUpdates updates,
+    ImportTelemetry telemetry,
     TimeProvider clock,
     ILogger<ImportWorker> logger) : BackgroundService
 {
@@ -66,11 +67,14 @@ internal sealed partial class ImportWorker(
 
     private async Task ProcessAsync(ImportJob job, CancellationToken stopping)
     {
+        using var reading = telemetry.StartReading(job, clock.GetUtcNow());
+        var started = clock.GetTimestamp();
         using var ownership = CancellationTokenSource.CreateLinkedTokenSource(stopping);
         var renewal = KeepLeaseAsync(job, ownership);
         var outcome = await Task.Run(() => Read(job, ownership.Token), CancellationToken.None);
         await ownership.CancelAsync();
         await renewal;
+        telemetry.FinishedReading(reading, outcome, clock.GetElapsedTime(started));
 
         if (outcome is not null)
         {

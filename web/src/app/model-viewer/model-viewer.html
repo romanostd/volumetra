@@ -26,6 +26,9 @@
       <app-section-panel [size]="viewer.sectionSize()" />
       <app-measurement-panel />
     </div>
+    <a class="credit" href="https://thatopen.com" target="_blank" rel="noopener">{{
+      text.credit
+    }}</a>
     <p class="hint">{{ text.hint }}</p>
   }
   @case ('error') {

@@ -12,6 +12,9 @@ internal static class ImportProblems
     public static ProblemHttpResult VisitorLimitReached() =>
         Problem(StatusCodes.Status429TooManyRequests, "visitor-limit", "Você já usou os envios das últimas 24 horas");
 
+    public static ProblemHttpResult NetworkLimitReached() =>
+        Problem(StatusCodes.Status429TooManyRequests, "network-limit", "Sua rede já usou os envios das últimas 24 horas");
+
     public static ProblemHttpResult DailyLimitReached() =>
         Problem(StatusCodes.Status429TooManyRequests, "daily-limit", "O site atingiu o limite diário de envios");
 

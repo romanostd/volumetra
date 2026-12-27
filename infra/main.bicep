@@ -60,6 +60,10 @@ resource api 'Microsoft.App/containerApps@2025-07-01' = {
               name: 'Cors__AllowedOrigins__0'
               value: webOrigin
             }
+            {
+              name: 'ClientAddress__Header'
+              value: 'X-Forwarded-For'
+            }
           ]
           probes: [
             for type in ['Startup', 'Liveness', 'Readiness']: {

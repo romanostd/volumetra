@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
@@ -45,7 +46,7 @@ export class Upload {
     () => this.together().size >= 2 && this.together().size <= MAX_MODELS_IN_PROJECT,
   );
   protected readonly joining = signal(false);
-  protected readonly joinFailed = signal(false);
+  protected readonly joinProblem = signal<'joinFailed' | 'projectLimit' | null>(null);
   private readonly maxFileBytes = computed(() =>
     this.list.hasValue() ? this.list.value().limits.maxFileBytes : undefined,
   );
@@ -108,7 +109,7 @@ export class Upload {
 
   private async join(models: readonly ImportView[]): Promise<void> {
     this.joining.set(true);
-    this.joinFailed.set(false);
+    this.joinProblem.set(null);
     try {
       const project = await firstValueFrom(
         this.projectsApi.save(crypto.randomUUID(), {
@@ -118,8 +119,10 @@ export class Upload {
         }),
       );
       await this.router.navigate(['/projects', project.id]);
-    } catch {
-      this.joinFailed.set(true);
+    } catch (error) {
+      const wasRefused =
+        error instanceof HttpErrorResponse && error.error?.code === 'project-limit';
+      this.joinProblem.set(wasRefused ? 'projectLimit' : 'joinFailed');
       this.list.reload();
     } finally {
       this.joining.set(false);

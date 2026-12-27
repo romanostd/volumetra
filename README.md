@@ -37,6 +37,15 @@ na primeira vez.
 
 `http://localhost:5080/health/ready` responde `Healthy` quando a API alcança o banco.
 
+Para ver traces, métricas e logs, suba o painel e aponte a API para ele. O painel abre em
+`http://localhost:18888`.
+
+```sh
+docker compose --profile telemetry up -d --wait
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
+  dotnet run --project api/src/Volumetra.Api --launch-profile http
+```
+
 ## Testar
 
 ```sh
@@ -95,9 +104,13 @@ docker build -f api/Dockerfile -t volumetra-api . && api/smoke-test.sh volumetra
 - [ADR 0011: código sem comentários e um arquivo por papel](docs/adr/0011-codigo-sem-comentarios.md)
 - [ADR 0012: modelos federados](docs/adr/0012-modelos-federados.md)
 - [ADR 0013: ferramentas do viewer](docs/adr/0013-ferramentas-do-viewer.md)
+- [ADR 0014: limites de uso em duas camadas](docs/adr/0014-limites-de-uso.md)
+- [ADR 0015: OpenTelemetry que só liga quando há destino](docs/adr/0015-observabilidade.md)
+- [ADR 0016: o viewer desenha só quando algo muda](docs/adr/0016-viewer-desenha-so-quando-muda.md)
 - [Por que a configuração é assim](docs/configuracao.md)
 - [Publicação](docs/publicacao.md)
 - [Medições da etapa 0](docs/medicoes-etapa-0.md)
 - [Medições da etapa 2](docs/medicoes-etapa-2.md)
 - [Medições da etapa 3](docs/medicoes-etapa-3.md)
+- [Medições da etapa 6](docs/medicoes-etapa-6.md)
 - [Origem e licença dos modelos](samples/README.md)

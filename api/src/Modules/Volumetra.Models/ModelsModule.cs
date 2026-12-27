@@ -21,12 +21,15 @@ public static class ModelsModule
         IfcElementReader.RequireCultureData();
 
         services.Configure<ImportOptions>(configuration.GetSection("Imports"));
+        services.Configure<ProjectOptions>(configuration.GetSection("Projects"));
+        services.AddSingleton(new NetworkPseudonym(configuration.GetConnectionString("Database") ?? ""));
         services.AddDbContextFactory<ModelsDbContext>((provider, options) => options.UseNpgsql(
             provider.GetRequiredService<NpgsqlDataSource>(),
             postgres => postgres.MigrationsHistoryTable("migrations", ModelsDbContext.Schema)));
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<DatabaseSchema<ModelsDbContext>>();
         services.AddSingleton<ImportUpdates>();
+        services.AddSingleton<ImportTelemetry>();
         services.AddSingleton(provider => new ImportedModels(
             provider.GetRequiredService<IDbContextFactory<ModelsDbContext>>(),
             provider.GetRequiredService<DatabaseSchema<ModelsDbContext>>(),

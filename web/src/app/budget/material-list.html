@@ -66,6 +66,9 @@
           <th scope="row">
             {{ input.description }}
             <small>{{ input.code }}</small>
+            @if (input.kind === 'Unclassified') {
+              <small class="missing">{{ text.unclassified }}</small>
+            }
           </th>
           <td>{{ i18n.number(input.quantity) }} {{ input.unit }}</td>
         </tr>

@@ -33,6 +33,14 @@ public sealed class SinapiWorkbookTests
     }
 
     [Fact]
+    public void Input_without_price_is_not_in_the_price_sheet_and_has_no_classification()
+    {
+        var input = Assert.Single(new PriceTable(Read(Sinapi.Workbook())).InputsOf("102")!);
+
+        Assert.Equal(new("3", "PORTA SEM PREÇO INVENTADA", "un", InputKind.Unclassified), input.Input);
+    }
+
+    [Fact]
     public void Costs_are_still_read_when_the_breakdown_is_not_understood()
     {
         var file = Read(Sinapi.Workbook(coefficient: "abc"));

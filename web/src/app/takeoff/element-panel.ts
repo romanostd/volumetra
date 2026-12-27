@@ -13,10 +13,8 @@ export class ElementPanel {
   readonly globalId = input.required<string | null>();
   readonly element = input.required<TakeoffElement | undefined>();
 
-  /** Linha do orçamento a que o elemento pertence. Sem orçamento carregado, não há o que mostrar. */
   readonly line = input<string>();
   readonly items = input<readonly BudgetItem[]>([]);
-  /** Quantos elementos tem a linha escolhida, quando a escolha é uma linha e não um elemento. */
   readonly selectedLine = input<number>();
   readonly budgetRequested = output<string>();
 
@@ -37,10 +35,11 @@ export class ElementPanel {
       }));
   });
 
-  /** Primeiro o que entra nos totais, depois o que foi recusado e por fim o que só é mostrado. */
   protected readonly rows = computed(() => {
-    const order = ({ used, issue }: CheckedQuantity) => (used ? 0 : issue ? 1 : 2);
-    return [...(this.element()?.quantities ?? [])].sort((a, b) => order(a) - order(b));
+    const usedThenRefused = ({ used, issue }: CheckedQuantity) => (used ? 0 : issue ? 1 : 2);
+    return [...(this.element()?.quantities ?? [])].sort(
+      (a, b) => usedThenRefused(a) - usedThenRefused(b),
+    );
   });
   protected readonly hasUsed = computed(() => this.rows().some((row) => row.used));
 }

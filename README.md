@@ -84,6 +84,8 @@ docker build -f api/Dockerfile -t volumetra-api . && api/smoke-test.sh volumetra
 - [ADR 0008: sem serviço de armazenamento de arquivos](docs/adr/0008-sem-armazenamento-de-arquivos.md)
 - [ADR 0009: qual quantidade do IFC vale](docs/adr/0009-quantidades-do-ifc.md)
 - [ADR 0010: preços enviados pela pessoa e orçamento preso à referência](docs/adr/0010-custos-e-orcamento.md)
+- [ADR 0011: código sem comentários e um arquivo por papel](docs/adr/0011-codigo-sem-comentarios.md)
+- [Por que a configuração é assim](docs/configuracao.md)
 - [Publicação](docs/publicacao.md)
 - [Medições da etapa 0](docs/medicoes-etapa-0.md)
 - [Medições da etapa 2](docs/medicoes-etapa-2.md)

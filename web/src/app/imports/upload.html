@@ -12,7 +12,7 @@
     (dragleave)="dragging.set(false)"
     (drop)="drop($event)"
   >
-    @if (step(); as current) {
+    @if (uploader.step(); as current) {
       <div role="status">
         @switch (current) {
           @case ('compressing') {
@@ -20,7 +20,7 @@
           }
           @case ('sending') {
             <label for="sent">{{ text.sending }}</label>
-            <progress id="sent" max="1" [value]="sent()"></progress>
+            <progress id="sent" max="1" [value]="uploader.sent()"></progress>
           }
           @case ('checking') {
             <p>{{ text.checking }}</p>
@@ -39,11 +39,11 @@
       <p class="note">
         {{ text.noFile }}
         <button type="button" (click)="sendSample()">{{ text.useSample }}</button>
-        <a href="sample.ifc" download="casa-exemplo.ifc">{{ text.downloadSample }}</a>
+        <a [href]="sampleUrl" [download]="sampleName">{{ text.downloadSample }}</a>
         <small>{{ text.sampleCredit }}</small>
       </p>
     }
-    @if (problem(); as message) {
+    @if (problemMessage(); as message) {
       <p class="problem" role="alert">{{ message }}</p>
     }
   </section>

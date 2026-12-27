@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Sobe a imagem e confere uma quantidade conhecida: o ambiente da imagem muda o que o xBIM lê.
 set -euo pipefail
 image=$1
 container=$(docker run --rm -d -p 127.0.0.1::8080 -e ConnectionStrings__Database='Host=localhost' "$image")

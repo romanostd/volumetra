@@ -10,6 +10,7 @@ using Npgsql;
 using Volumetra.Common;
 using Volumetra.Models.Ifc;
 using Volumetra.Models.Importing;
+using Volumetra.Models.Projects;
 
 namespace Volumetra.Models;
 
@@ -32,6 +33,7 @@ public static class ModelsModule
             provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<ImportQueue>();
         services.AddScoped<ImportAdmission>();
+        services.AddScoped<ProjectStore>();
         services.AddHostedService<ImportWorker>();
         return services.AddRateLimiter(limiter => limiter.AddConcurrencyLimiter(ImportEndpoints.UploadPolicy, options =>
         {
@@ -43,6 +45,7 @@ public static class ModelsModule
     public static IEndpointRouteBuilder MapModelsModule(this IEndpointRouteBuilder routes)
     {
         ImportEndpoints.Map(routes, routes.ServiceProvider.GetRequiredService<IOptions<ImportOptions>>().Value);
+        ProjectEndpoints.Map(routes);
         return routes;
     }
 

@@ -19,6 +19,10 @@ public static class TakeoffModule
             .WithName("GetTakeoff")
             .WithTags("Takeoff")
             .ProducesProblem(StatusCodes.Status404NotFound);
+        routes.MapGet("/api/projects/{id:guid}/takeoff", GetProject)
+            .WithName("GetProjectTakeoff")
+            .WithTags("Takeoff")
+            .ProducesProblem(StatusCodes.Status404NotFound);
         return routes;
     }
 
@@ -30,4 +34,13 @@ public static class TakeoffModule
         await models.ElementsAsync(id, visitor, cancellation) is { } elements
             ? TypedResults.Ok(TakeoffCalculator.Calculate(elements))
             : ImportedModels.NotFound();
+
+    private static async Task<Results<Ok<ProjectTakeoff>, ProblemHttpResult>> GetProject(
+        Guid id,
+        [FromHeader(Name = Visitor.Header)] Guid visitor,
+        ImportedModels models,
+        CancellationToken cancellation) =>
+        await models.ProjectAsync(id, visitor, cancellation) is { } project
+            ? TypedResults.Ok(ProjectTakeoffCalculator.Calculate(project.Models, project.CountRepetitions))
+            : ImportedModels.ProjectNotFound();
 }

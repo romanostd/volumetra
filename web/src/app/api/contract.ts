@@ -20,6 +20,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/projects/{id}/takeoff': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetProjectTakeoff'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/imports': {
     parameters: {
       query?: never;
@@ -61,6 +77,38 @@ export interface paths {
     };
     get: operations['FollowImport'];
     put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/projects': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListProjects'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/projects/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetProject'];
+    put: operations['PutProject'];
     post?: never;
     delete?: never;
     options?: never;
@@ -221,6 +269,17 @@ export interface components {
       url: string;
       isFictional: boolean;
     };
+    HttpValidationProblemDetails: {
+      type?: null | string;
+      title?: null | string;
+      /** Format: int32 */
+      status?: null | number;
+      detail?: null | string;
+      instance?: null | string;
+      errors?: {
+        [key: string]: string[];
+      };
+    };
     /** Format: binary */
     IFormFile: string;
     /** @enum {unknown} */
@@ -232,6 +291,8 @@ export interface components {
       maxCompressedBytes: number;
       /** Format: int32 */
       perVisitor: number;
+      /** Format: int64 */
+      perVisitorBytes: number;
       /** Format: int32 */
       retentionHours: number;
     };
@@ -242,6 +303,11 @@ export interface components {
        * @description Envios que este visitante ainda pode fazer agora.
        */
       remaining: number;
+      /**
+       * Format: int64
+       * @description Bytes, já descompactados, que ele ainda pode enviar agora.
+       */
+      remainingBytes: number;
       imports: components['schemas']['ImportView'][];
     };
     /** @enum {unknown} */
@@ -283,6 +349,11 @@ export interface components {
       elements: components['schemas']['TakeoffElement'][];
       lines: components['schemas']['TakeoffLine'][];
     };
+    ModelTakeoffEntry: {
+      modelId: string;
+      name: string;
+      takeoff: components['schemas']['ModelTakeoff'];
+    };
     ProblemDetails: {
       type?: null | string;
       title?: null | string;
@@ -290,6 +361,25 @@ export interface components {
       status?: null | number;
       detail?: null | string;
       instance?: null | string;
+    };
+    ProjectDefinition: {
+      name: string;
+      modelIds: string[];
+      countRepetitions: boolean;
+    };
+    ProjectTakeoff: {
+      models: components['schemas']['ModelTakeoffEntry'][];
+      repetitions: components['schemas']['Repetition'][];
+      countRepetitions: boolean;
+    };
+    ProjectView: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      models: components['schemas']['ImportView'][];
+      countRepetitions: boolean;
+      /** Format: date-time */
+      expiresAt: string;
     };
     /** @enum {unknown} */
     QuantityIssue:
@@ -300,9 +390,18 @@ export interface components {
       | 'Ambiguous'
       | 'RepeatedInParts'
       | 'CountedInParts'
+      | 'CountedInAnotherModel'
       | null;
     ReferenceChoice: {
       reference: string;
+    };
+    Repetition: {
+      globalId: string;
+      type: string;
+      name: null | string;
+      countedIn: string;
+      repeatedIn: string[];
+      hasDifferentQuantities: boolean;
     };
     /** @enum {unknown} */
     SinapiBasis: 'WithoutRelief' | 'WithRelief' | 'WithoutCharges';
@@ -368,6 +467,39 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ModelTakeoff'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetProjectTakeoff: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectTakeoff'];
         };
       };
       /** @description Not Found */
@@ -529,6 +661,107 @@ export interface operations {
         };
         content: {
           'text/event-stream': unknown;
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListProjects: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectView'][];
+        };
+      };
+    };
+  };
+  GetProject: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectView'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  PutProject: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProjectDefinition'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectView'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['HttpValidationProblemDetails'];
         };
       };
       /** @description Not Found */

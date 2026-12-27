@@ -960,6 +960,56 @@
           }
         }
       }
+    },
+    "/api/projects/{id}/budget/suggestions/confirmation": {
+      "post": {
+        "tags": [
+          "Budgets"
+        ],
+        "operationId": "ConfirmProjectBudgetSuggestions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Visitor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Budget"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1042,7 +1092,8 @@
           "measuredElements",
           "elementCosts",
           "elementQuantities",
-          "inputs"
+          "inputs",
+          "suggestedFrom"
         ],
         "type": "object",
         "properties": {
@@ -1135,6 +1186,13 @@
             "items": {
               "$ref": "#/components/schemas/InputPerUnit"
             }
+          },
+          "suggestedFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Texto do modelo que levou à sugestão. Nulo quando a pessoa escolheu ou confirmou a composição."
           }
         }
       },

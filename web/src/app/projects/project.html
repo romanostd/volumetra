@@ -16,6 +16,7 @@
       [busy]="saving() || costs.saving()"
       (itemAdded)="costs.add($event)"
       (itemRemoved)="costs.remove($event)"
+      (suggestionsConfirmed)="costs.confirmSuggestions()"
       (countRepetitionsChange)="countRepetitions($event)"
       (modelRemoved)="removeModel($event)"
       (previewed)="savePreview($event)"

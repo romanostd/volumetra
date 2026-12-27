@@ -50,5 +50,12 @@ internal static class BudgetEndpoints
                 CancellationToken cancellation) =>
                 editor.RemoveItemAsync(id, visitor, model, line, composition, cancellation))
             .WithName("RemoveProjectBudgetItem");
+        budget.MapPost("/suggestions/confirmation", (
+                Guid id,
+                [FromHeader(Name = Visitor.Header)] Guid visitor,
+                BudgetEditor editor,
+                CancellationToken cancellation) =>
+                editor.ConfirmSuggestionsAsync(id, visitor, cancellation))
+            .WithName("ConfirmProjectBudgetSuggestions");
     }
 }

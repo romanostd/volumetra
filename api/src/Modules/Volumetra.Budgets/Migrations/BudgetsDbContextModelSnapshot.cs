@@ -16,7 +16,7 @@ partial class BudgetsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227053551_BudgetsOnlyForProjects";
+    public override string LastMigrationId => "20261227062810_AddDismissals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,27 @@ partial class BudgetsDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Volumetra.Budgets.Dismissal", b =>
+            {
+                b.Property<Guid>("BudgetId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Model")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<string>("Line")
+                    .HasColumnType("text");
+
+                b.Property<string>("Composition")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.HasKey("BudgetId", "Model", "Line", "Composition");
+
+                b.ToTable("dismissals", "budgets");
+            });
 
         modelBuilder.Entity("Volumetra.Budgets.SavedBudget", b =>
             {
@@ -83,6 +104,15 @@ partial class BudgetsDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("BudgetId", "Model", "Line", "Composition");
 
                 b.ToTable("items", "budgets");
+            });
+
+        modelBuilder.Entity("Volumetra.Budgets.Dismissal", b =>
+            {
+                b.HasOne("Volumetra.Budgets.SavedBudget", null)
+                    .WithMany()
+                    .HasForeignKey("BudgetId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Volumetra.Budgets.SavedItem", b =>

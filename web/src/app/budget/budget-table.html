@@ -15,6 +15,22 @@
 </p>
 <ng-content />
 
+@if (suggestions().length) {
+  <section class="suggestions" data-testid="suggestions">
+    <p>
+      <strong>{{
+        text.suggested(i18n.number(suggestions().length), i18n.money(suggestedCost()))
+      }}</strong>
+      {{ text.suggestedNote }}
+    </p>
+    @if (editable()) {
+      <button type="button" class="small" [disabled]="busy()" (click)="confirmSuggestions()">
+        {{ text.confirmAll }}
+      </button>
+    }
+  </section>
+}
+
 @if (withoutLine().length) {
   <section class="without-line" data-testid="without-line">
     <p>{{ text.withoutLine }}</p>
@@ -125,7 +141,21 @@
                 text.partial(i18n.number(item.measuredElements), i18n.number(item.elements))
               }}</small>
             }
+            @if (item.suggestedFrom !== null) {
+              <small class="to-check">{{ text.suggestedFrom(item.suggestedFrom) }}</small>
+            }
             @if (editable()) {
+              @if (item.suggestedFrom !== null) {
+                <button
+                  type="button"
+                  class="small"
+                  [disabled]="busy()"
+                  [attr.aria-label]="text.confirmItem(item.description ?? item.code)"
+                  (click)="confirmSuggestion(item)"
+                >
+                  {{ text.confirm }}
+                </button>
+              }
               <button
                 type="button"
                 class="small"

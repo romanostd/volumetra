@@ -34,6 +34,10 @@ export class BudgetEditor {
     this.save((project) => this.api.removeItem(project, item));
   }
 
+  confirmSuggestions(): void {
+    this.save((project) => this.api.confirmSuggestions(project));
+  }
+
   changeReference(reference: string): void {
     this.save((project) => this.api.setReference(project, reference));
   }

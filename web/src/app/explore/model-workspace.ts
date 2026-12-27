@@ -70,6 +70,7 @@ export class ModelWorkspace {
   readonly shownOnlyWhenChosen = input<readonly string[]>([]);
   readonly itemAdded = output<BudgetChoice>();
   readonly itemRemoved = output<BudgetItem>();
+  readonly suggestionsConfirmed = output();
   readonly countRepetitionsChange = output<boolean>();
   readonly modelRemoved = output<string>();
   readonly previewed = output<Blob>();

@@ -20,6 +20,7 @@ const item = (code: string, changes: Partial<BudgetItem> = {}): BudgetItem => ({
   measuredElements: 2,
   elementCosts: { a: 0.1, b: 0.2 },
   elementQuantities: { a: 1, b: 2 },
+  suggestedFrom: null,
   inputs: [
     { input: cement, quantity: 10 },
     { input: mason, quantity: 0.5 },

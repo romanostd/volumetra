@@ -10,7 +10,14 @@ public static class BudgetCalculator
     private const double Largest = 1e12;
 
     public static Budget Calculate(
-        IReadOnlyList<ModelTakeoffEntry> models, PriceTable prices, IEnumerable<BudgetChoice> choices)
+        IReadOnlyList<ModelTakeoffEntry> models, PriceTable prices, IEnumerable<BudgetChoice> choices) =>
+        Calculate(models, prices, choices, []);
+
+    public static Budget Calculate(
+        IReadOnlyList<ModelTakeoffEntry> models,
+        PriceTable prices,
+        IEnumerable<BudgetChoice> choices,
+        IEnumerable<Suggestion> suggestions)
     {
         var lines = models
             .SelectMany(model => model.Takeoff.Lines, (model, line) => (Key: (model.ModelId, line.Id), Line: line))
@@ -20,10 +27,8 @@ public static class BudgetCalculator
             model => model.Takeoff.Elements.ToDictionary(element => element.GlobalId, StringComparer.Ordinal),
             StringComparer.Ordinal);
         var items = choices
-            .Select(choice => lines.TryGetValue((choice.Model, choice.Line), out var line)
-                ? Price(
-                    choice, line, elements[choice.Model], prices.Find(choice.Composition), prices.InputsOf(choice.Composition))
-                : WithoutLine(choice, prices.Find(choice.Composition)))
+            .Select(ItemOf)
+            .Concat(suggestions.Select(suggestion => ItemOf(suggestion.Choice) with { SuggestedFrom = suggestion.From }))
             .ToList();
         return new(
             prices.Reference,
@@ -31,6 +36,10 @@ public static class BudgetCalculator
             items.Sum(item => item.Total ?? 0),
             items.SelectMany(item => item.ElementCosts.Keys, (item, element) => (item.Model, element)).Distinct().Count(),
             lines.Sum(line => line.Value.ElementIds.Count(id => !elements[line.Key.ModelId][id].MeasuredInParts)));
+
+        BudgetItem ItemOf(BudgetChoice choice) => lines.TryGetValue((choice.Model, choice.Line), out var line)
+            ? Price(choice, line, elements[choice.Model], prices.Find(choice.Composition), prices.InputsOf(choice.Composition))
+            : WithoutLine(choice, prices.Find(choice.Composition));
     }
 
     public static IEnumerable<string> MeasuresFor(TakeoffLine line, string unit) =>
@@ -52,6 +61,7 @@ public static class BudgetCalculator
         0,
         new Dictionary<string, decimal>(),
         new Dictionary<string, decimal>(),
+        null,
         null);
 
     private static BudgetItem Price(
@@ -104,7 +114,8 @@ public static class BudgetCalculator
                     element => decimal.Round((decimal)element.Value * choice.Factor, 4, MidpointRounding.AwayFromZero),
                     StringComparer.Ordinal)
                 : new Dictionary<string, decimal>(),
-            inputs);
+            inputs,
+            null);
     }
 
     private static List<(string Id, double Value)> Measured(

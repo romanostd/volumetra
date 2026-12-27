@@ -261,6 +261,12 @@ const pt = {
     factor: 'Multiplicador',
     factorHint: 'Maior que 0 e até 100. Use 2 para as duas faces de uma parede.',
     confirm: 'Confirmar',
+    confirmItem: (item: string) => `Confirmar ${item}`,
+    confirmAll: 'Confirmar todas',
+    suggested: (count: string, cost: string) => `Sugestões a conferir: ${count}, somando ${cost}.`,
+    suggestedNote:
+      'O Volumetra as escolheu pelo material e pela espessura do arquivo, e elas já estão no total. O orçamento cobre só o que está modelado: concreto, por exemplo, vem sem fôrma nem aço.',
+    suggestedFrom: (text: string) => `A conferir: sugerida por “${text}”`,
     cancel: 'Cancelar',
     issues: {
       LineGone: 'a linha não existe mais',
@@ -671,6 +677,12 @@ const en: Messages = {
     factor: 'Multiplier',
     factorHint: 'Greater than 0 and up to 100. Use 2 for both faces of a wall.',
     confirm: 'Confirm',
+    confirmItem: (item) => `Confirm ${item}`,
+    confirmAll: 'Confirm all',
+    suggested: (count, cost) => `Suggestions to check: ${count}, adding up to ${cost}.`,
+    suggestedNote:
+      'Volumetra picked them by the material and thickness in the file, and they are already in the total. The budget covers only what is modelled: concrete, for instance, comes without formwork or steel.',
+    suggestedFrom: (text) => `To check: suggested by “${text}”`,
     cancel: 'Cancel',
     issues: {
       LineGone: 'the line no longer exists',

@@ -34,7 +34,10 @@ public static class TakeoffCalculator
                     quantity.Value,
                     quantity.Unit,
                     check.Used.Contains(q),
-                    check.IssueOf(q)))],
+                    check.IssueOf(q))
+                {
+                    SiValue = quantity.SiValue,
+                })],
                 partMeasures.Count > 0));
 
             var type = ElementCheck.Canonical(element.Type);

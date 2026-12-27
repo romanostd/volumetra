@@ -8,12 +8,23 @@ using Volumetra.Costs;
 using Volumetra.Models;
 using Volumetra.Takeoff;
 
-// Usado para gerar os exemplos do site e para conferir a imagem, sem servidor nem banco.
+// Usados para gerar os exemplos do site e para conferir a imagem, sem servidor nem banco.
 if (args is ["takeoff", var ifcPath])
 {
     await using var output = Console.OpenStandardOutput();
     var takeoff = TakeoffCalculator.Calculate(await ModelsModule.ReadFileAsync(ifcPath));
     await JsonSerializer.SerializeAsync(output, takeoff, JsonSerializerOptions.Web);
+    return;
+}
+
+if (args is ["budget", var budgetIfcPath, var choicesPath])
+{
+    await using var output = Console.OpenStandardOutput();
+    var budget = BudgetsModule.CalculateFile(
+        TakeoffCalculator.Calculate(await ModelsModule.ReadFileAsync(budgetIfcPath)),
+        await File.ReadAllTextAsync(choicesPath),
+        PublishedReferences.Load(PublishedReferences.DefaultDirectory));
+    await JsonSerializer.SerializeAsync(output, budget, JsonSerializerOptions.Web);
     return;
 }
 
@@ -34,7 +45,7 @@ builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy => policy
     .WithOrigins(allowedOrigins)
-    .WithMethods("GET", "POST")
+    .WithMethods("GET", "POST", "PUT", "DELETE")
     .WithHeaders("X-Visitor", "Content-Type")
     .SetPreflightMaxAge(TimeSpan.FromHours(1))));
 
@@ -58,5 +69,6 @@ app.MapOpenApi();
 app.MapModelsModule();
 app.MapTakeoffModule();
 app.MapCostsModule();
+app.MapBudgetsModule();
 
 app.Run();

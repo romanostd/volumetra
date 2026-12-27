@@ -24,13 +24,16 @@ A permissão do livro não menciona a planilha. Publicar os preços seria supor 
    com a API uma tabela que não seja fictícia.
 3. **Referência é fonte, UF, mês e regime.** O orçamento guarda qual usa desde a primeira
    composição. Tabela mais nova não muda um orçamento existente; trocar é escolha da pessoa.
-4. **Dinheiro é `decimal`, e só a API calcula.** A quantidade é arredondada em duas casas, com o meio
+4. **Dinheiro é `decimal`, e só a API multiplica preço.** A quantidade é arredondada em duas casas, com o meio
    para cima, e multiplicada pelo custo unitário. O que está na tela refaz a conta.
 5. **Só as escolhas são gravadas.** Quantidades e custos são recalculados a cada pedido.
 6. **O que não tem custo diz por quê:** sem quantidade, sem preço ou fora da tabela. A Caixa grava 0
    quando falta preço, e esse 0 é lido como ausência.
 7. **Composição só entra com confirmação.** Uma sugestão por IA preencheria a busca e passaria pela
    mesma confirmação. Ficou de fora porque exige chave paga.
+8. **Os materiais saem dos insumos de cada composição.** A API abre as composições auxiliares até
+   chegar aos insumos. O site multiplica pelas quantidades do todo ou da seleção e soma em centavos
+   os custos que a API já calculou, então a troca é imediata e funciona sem a API nos exemplos.
 
 ## Consequências
 
@@ -39,6 +42,9 @@ A permissão do livro não menciona a planilha. Publicar os preços seria supor 
 - A soma dos custos por elemento pode diferir do total da linha por centavos.
 - O orçamento aponta para a importação com chave estrangeira entre schemas. Apagar o envio apaga o
   orçamento, mas separar os módulos em bancos diferentes exigiria outra forma de limpeza.
+- O custo da seleção soma elementos já arredondados. Por isso, escolher tudo pode dar centavos de
+  diferença do total.
+- Se a aba Analítico da planilha mudar, os custos continuam e só a lista de materiais falta.
 - O total é custo direto, sem BDI.
 
 ## Alternativas descartadas

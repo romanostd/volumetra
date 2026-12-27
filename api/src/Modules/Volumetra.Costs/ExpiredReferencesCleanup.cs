@@ -19,7 +19,7 @@ internal sealed partial class ExpiredReferencesCleanup(
             {
                 await references.DeleteExpiredAsync(stoppingToken);
             }
-            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+            catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
             {
                 LogFailure(exception);
             }

@@ -21,6 +21,8 @@ public static class ModelsModule
         IfcElementReader.RequireCultureData();
 
         services.Configure<ImportOptions>(configuration.GetSection("Imports"));
+        services.Configure<ProjectOptions>(configuration.GetSection("Projects"));
+        services.AddSingleton(new NetworkPseudonym(configuration.GetConnectionString("Database") ?? ""));
         services.AddDbContextFactory<ModelsDbContext>((provider, options) => options.UseNpgsql(
             provider.GetRequiredService<NpgsqlDataSource>(),
             postgres => postgres.MigrationsHistoryTable("migrations", ModelsDbContext.Schema)));

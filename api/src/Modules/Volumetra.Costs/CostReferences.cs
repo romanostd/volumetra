@@ -2,20 +2,17 @@ using System.IO.Compression;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 using Volumetra.Common;
 
 namespace Volumetra.Costs;
 
 public sealed class CostReferences : IDisposable
 {
-    private static readonly TimeSpan Retention = TimeSpan.FromHours(24);
-
-    private const int PerVisitor = 3;
-    private const int Total = 100;
-
     private readonly IDbContextFactory<CostsDbContext> _contexts;
     private readonly DatabaseSchema<CostsDbContext> _schema;
     private readonly PublishedReferences _published;
+    private readonly CostOptions _options;
     private readonly TimeProvider _clock;
 
     private readonly MemoryCache _opened = new(new MemoryCacheOptions { SizeLimit = 3 });
@@ -24,7 +21,9 @@ public sealed class CostReferences : IDisposable
         IDbContextFactory<CostsDbContext> contexts,
         DatabaseSchema<CostsDbContext> schema,
         PublishedReferences published,
-        TimeProvider clock) => (_contexts, _schema, _published, _clock) = (contexts, schema, published, clock);
+        IOptions<CostOptions> options,
+        TimeProvider clock) =>
+        (_contexts, _schema, _published, _options, _clock) = (contexts, schema, published, options.Value, clock);
 
     public void Dispose() => _opened.Dispose();
 
@@ -82,7 +81,7 @@ public sealed class CostReferences : IDisposable
 
     public async Task KeepAsync(Guid visitor, string id, CancellationToken cancellation)
     {
-        var until = _clock.GetUtcNow() + Retention;
+        var until = _clock.GetUtcNow() + _options.Retention;
         await using var context = await _contexts.CreateDbContextAsync(cancellation);
         await Visible(context, visitor)
             .Where(reference => reference.ReferenceId == id)
@@ -97,14 +96,13 @@ public sealed class CostReferences : IDisposable
             await JsonSerializer.SerializeAsync(gzip, file, JsonSerializerOptions.Web, cancellation);
         }
 
-        await _schema.EnsureAsync(cancellation);
+        await DeleteExpiredAsync(cancellation);
         await using var context = await _contexts.CreateDbContextAsync(cancellation);
         var now = _clock.GetUtcNow();
-        await context.References.Where(reference => reference.ExpiresAt <= now).ExecuteDeleteAsync(cancellation);
         var id = file.Reference.Id;
         var others = context.References.Where(reference => reference.VisitorId != visitor || reference.ReferenceId != id);
-        if (await others.CountAsync(cancellation) >= Total
-            || await others.CountAsync(reference => reference.VisitorId == visitor, cancellation) >= PerVisitor)
+        if (await others.CountAsync(cancellation) >= _options.Total
+            || await others.CountAsync(reference => reference.VisitorId == visitor, cancellation) >= _options.PerVisitor)
         {
             return false;
         }
@@ -112,9 +110,17 @@ public sealed class CostReferences : IDisposable
         await context.References
             .Where(reference => reference.VisitorId == visitor && reference.ReferenceId == id)
             .ExecuteDeleteAsync(cancellation);
-        context.Add(new UploadedReference(visitor, id, content.ToArray(), now, now + Retention));
+        context.Add(new UploadedReference(visitor, id, content.ToArray(), now, now + _options.Retention));
         await context.SaveChangesAsync(cancellation);
         return true;
+    }
+
+    internal async Task DeleteExpiredAsync(CancellationToken cancellation)
+    {
+        await _schema.EnsureAsync(cancellation);
+        await using var context = await _contexts.CreateDbContextAsync(cancellation);
+        var now = _clock.GetUtcNow();
+        await context.References.Where(reference => reference.ExpiresAt <= now).ExecuteDeleteAsync(cancellation);
     }
 
     private IQueryable<UploadedReference> Visible(CostsDbContext context, Guid visitor)

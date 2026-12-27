@@ -25,7 +25,7 @@ internal sealed class ProjectStore(ModelsDbContext context, TimeProvider clock)
             : null;
 
     public async Task<ProjectSaving> SaveAsync(
-        Guid id, Guid visitor, ProjectDefinition definition, CancellationToken cancellation)
+        Guid id, Guid visitor, ProjectDefinition definition, int mostPerVisitor, CancellationToken cancellation)
     {
         if (await ModelsAsync(definition.ModelIds, visitor, cancellation) is not { } models)
         {
@@ -35,6 +35,11 @@ internal sealed class ProjectStore(ModelsDbContext context, TimeProvider clock)
         var project = await context.Projects.SingleOrDefaultAsync(project => project.Id == id, cancellation);
         if (project is null)
         {
+            if (await Visible(visitor).CountAsync(cancellation) >= mostPerVisitor)
+            {
+                return new(ProjectRefusal.LimitReached);
+            }
+
             project = new Project(id, visitor);
             context.Add(project);
         }
@@ -68,6 +73,7 @@ internal enum ProjectRefusal
 {
     NotFound,
     UnknownModel,
+    LimitReached,
 }
 
 internal sealed record ProjectSaving(ProjectView? Project, ProjectRefusal? Refusal)

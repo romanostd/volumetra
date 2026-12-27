@@ -10,14 +10,18 @@ internal enum AdmissionOutcome
     Created,
     AlreadySent,
     VisitorLimitReached,
+    NetworkLimitReached,
     DailyLimitReached,
 }
 
 internal sealed record Admission(AdmissionOutcome Outcome, ImportView? Import = null);
 
+internal sealed record Sender(Guid Visitor, string? Network);
+
 internal sealed class ImportAdmission(
     ModelsDbContext context,
     ImportUpdates updates,
+    NetworkPseudonym pseudonym,
     IOptions<ImportOptions> options,
     TimeProvider clock)
 {
@@ -25,24 +29,25 @@ internal sealed class ImportAdmission(
     private const int LongestFileName = 200;
 
     public async Task<Admission> AdmitAsync(
-        Guid visitor, IFormFile file, IfcInspection inspection, CancellationToken cancellation)
+        Sender sender, IFormFile file, IfcInspection inspection, CancellationToken cancellation)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellation);
         await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({SingleAdmissionLock})", cancellation);
+        var networkHash = pseudonym.Of(sender.Network);
         var now = clock.GetUtcNow();
         await context.DeleteExpiredAsync(now, cancellation);
 
-        if (await FindReusableAsync(visitor, inspection.Hash, cancellation) is { } existing)
+        if (await FindReusableAsync(sender.Visitor, inspection.Hash, cancellation) is { } existing)
         {
             return new(AdmissionOutcome.AlreadySent, ImportView.From(existing));
         }
 
-        if (await ReachedLimitAsync(visitor, inspection.Size, cancellation) is { } limit)
+        if (await ReachedLimitAsync(sender.Visitor, networkHash, inspection.Size, cancellation) is { } limit)
         {
             return new(limit);
         }
 
-        var created = await SaveAsync(visitor, file, inspection, now, cancellation);
+        var created = await SaveAsync(sender.Visitor, networkHash, file, inspection, now, cancellation);
         await transaction.CommitAsync(cancellation);
         updates.SignalWork();
         return new(AdmissionOutcome.Created, ImportView.From(created));
@@ -62,7 +67,7 @@ internal sealed class ImportAdmission(
     }
 
     private async Task<AdmissionOutcome?> ReachedLimitAsync(
-        Guid visitor, long size, CancellationToken cancellation)
+        Guid visitor, string? networkHash, long size, CancellationToken cancellation)
     {
         var sizes = await context.Imports
             .Where(import => import.VisitorId == visitor)
@@ -73,15 +78,27 @@ internal sealed class ImportAdmission(
             return AdmissionOutcome.VisitorLimitReached;
         }
 
+        if (networkHash is not null
+            && await context.Imports.CountAsync(import => import.NetworkHash == networkHash, cancellation) >= options.Value.PerNetwork)
+        {
+            return AdmissionOutcome.NetworkLimitReached;
+        }
+
         var ofEveryone = await context.Imports.CountAsync(cancellation);
         return ofEveryone >= options.Value.PerDay ? AdmissionOutcome.DailyLimitReached : null;
     }
 
     private async Task<Import> SaveAsync(
-        Guid visitor, IFormFile file, IfcInspection inspection, DateTimeOffset now, CancellationToken cancellation)
+        Guid visitor,
+        string? networkHash,
+        IFormFile file,
+        IfcInspection inspection,
+        DateTimeOffset now,
+        CancellationToken cancellation)
     {
         var import = new Import(
             visitor,
+            networkHash,
             ShortName(file.FileName),
             inspection.Hash,
             inspection.Schema,

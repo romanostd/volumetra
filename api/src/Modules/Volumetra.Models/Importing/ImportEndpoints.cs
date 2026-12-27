@@ -48,6 +48,7 @@ internal static class ImportEndpoints
         IFormFile file,
         ImportAdmission admission,
         IOptions<ImportOptions> options,
+        HttpContext http,
         CancellationToken cancellation)
     {
         if (file.Length > options.Value.MaxCompressedBytes)
@@ -71,12 +72,13 @@ internal static class ImportEndpoints
             return ImportProblems.Rejected(rejection, inspection.Line);
         }
 
-        var (outcome, import) = await admission.AdmitAsync(visitor, file, inspection, cancellation);
+        var (outcome, import) = await admission.AdmitAsync(new(visitor, ClientNetwork.Of(http)), file, inspection, cancellation);
         return outcome switch
         {
             AdmissionOutcome.Created => TypedResults.Accepted($"/api/imports/{import!.Id}", import),
             AdmissionOutcome.AlreadySent => TypedResults.Ok(import),
             AdmissionOutcome.VisitorLimitReached => ImportProblems.VisitorLimitReached(),
+            AdmissionOutcome.NetworkLimitReached => ImportProblems.NetworkLimitReached(),
             AdmissionOutcome.DailyLimitReached => ImportProblems.DailyLimitReached(),
             _ => throw new InvalidOperationException($"Resultado de admissão desconhecido: {outcome}."),
         };

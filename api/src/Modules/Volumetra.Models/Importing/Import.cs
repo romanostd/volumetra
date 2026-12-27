@@ -31,9 +31,11 @@ internal sealed class Import
     {
     }
 
-    public Import(Guid visitorId, string fileName, string hash, string schema, long size, DateTimeOffset now, TimeSpan retention)
+    public Import(
+        Guid visitorId, string? networkHash, string fileName, string hash, string schema, long size, DateTimeOffset now, TimeSpan retention)
     {
         VisitorId = visitorId;
+        NetworkHash = networkHash;
         FileName = fileName;
         ContentHash = hash;
         Schema = schema;
@@ -44,6 +46,7 @@ internal sealed class Import
 
     public Guid Id { get; private set; } = Guid.NewGuid();
     public Guid VisitorId { get; private set; }
+    public string? NetworkHash { get; private set; }
     public string FileName { get; private set; } = "";
     public string ContentHash { get; private set; } = "";
     public string Schema { get; private set; } = "";

@@ -86,7 +86,7 @@ const pt = {
           ? 'Resta 1 envio.'
           : `Restam ${count} envios.`,
     privacy:
-      'O arquivo sai do servidor assim que é lido. As quantidades são apagadas em 24 horas, e o 3D fica só neste navegador.',
+      'O arquivo sai do servidor assim que é lido. As quantidades são apagadas em 24 horas, e o 3D fica só neste navegador. Para contar os envios, um código gerado do endereço da sua rede é guardado pelo mesmo prazo.',
     waking: 'Acordando o servidor. Depois de um tempo parado, leva cerca de um minuto.',
     unavailable: 'O servidor não respondeu.',
     compressing: 'Compactando o arquivo…',
@@ -98,6 +98,7 @@ const pt = {
     chooseTogether: (max: string) => `Marque de 2 a ${max} envios para abrir no mesmo projeto.`,
     joinFile: (name: string) => `Juntar ${name}`,
     joinFailed: 'Não foi possível criar o projeto. Tente de novo.',
+    projectLimit: 'Você atingiu o limite de projetos em 24 horas. Abra um dos que já criou.',
     projects: 'Seus projetos',
     models: (count: string) => `${count} modelos`,
     yours: 'Seus envios',
@@ -114,6 +115,9 @@ const pt = {
       'unsupported-schema': 'Esta versão do IFC não é aceita. Exporte como IFC2x3, IFC4 ou IFC4.3.',
       truncated: 'O arquivo está incompleto. Exporte ou baixe de novo.',
       'visitor-limit': 'Este arquivo passa do que você ainda pode enviar em 24 horas.',
+      'network-limit':
+        'A sua rede atingiu o limite de envios em 24 horas. Tente mais tarde ou de outra conexão.',
+      'too-many-requests': 'Foram muitos envios seguidos. Tente de novo em uma hora.',
       'daily-limit': 'O site atingiu o limite de envios de hoje. Tente amanhã.',
       unavailable: 'Não foi possível enviar. Tente de novo em alguns minutos.',
     } as Record<string, string>,
@@ -287,6 +291,7 @@ const pt = {
       'not-sinapi':
         'Este arquivo não é a planilha mensal do SINAPI, na forma que a Caixa usa desde 2025.',
       'too-large': 'O arquivo passa de 25 MB. Envie o relatório em formato XLSX, e não o de PDF.',
+      'too-many-requests': 'Foram muitos envios seguidos. Tente de novo em uma hora.',
       'reference-limit': 'O limite de tabelas foi atingido. Tente de novo amanhã.',
       unavailable: 'Não foi possível ler os preços. Tente de novo em alguns minutos.',
     } as Record<string, string>,
@@ -474,7 +479,7 @@ const en: Messages = {
           ? '1 upload left.'
           : `${count} uploads left.`,
     privacy:
-      'The file leaves the server as soon as it is read. The quantities are deleted within 24 hours, and the 3D stays only in this browser.',
+      'The file leaves the server as soon as it is read. The quantities are deleted within 24 hours, and the 3D stays only in this browser. To count uploads, a code made from your network address is kept for the same period.',
     waking: 'Waking the server. After some idle time, it takes about a minute.',
     unavailable: 'The server did not answer.',
     compressing: 'Compressing the file…',
@@ -486,6 +491,7 @@ const en: Messages = {
     chooseTogether: (max) => `Tick 2 to ${max} uploads to open them in the same project.`,
     joinFile: (name) => `Join ${name}`,
     joinFailed: 'The project could not be created. Try again.',
+    projectLimit: 'You have reached the limit of projects in 24 hours. Open one you already have.',
     projects: 'Your projects',
     models: (count) => `${count} models`,
     yours: 'Your uploads',
@@ -503,6 +509,9 @@ const en: Messages = {
         'This IFC version is not accepted. Export it as IFC2x3, IFC4 or IFC4.3.',
       truncated: 'The file is incomplete. Export or download it again.',
       'visitor-limit': 'This file is over what you can still send within 24 hours.',
+      'network-limit':
+        'Your network has reached the upload limit for 24 hours. Try later or from another connection.',
+      'too-many-requests': 'Too many uploads in a row. Try again in an hour.',
       'daily-limit': 'The site has reached its upload limit for today. Try again tomorrow.',
       unavailable: 'The file could not be sent. Try again in a few minutes.',
     },
@@ -674,6 +683,7 @@ const en: Messages = {
       'not-sinapi':
         'This file is not the monthly SINAPI spreadsheet, in the form Caixa has used since 2025.',
       'too-large': 'The file is over 25 MB. Send the XLSX report, not the PDF one.',
+      'too-many-requests': 'Too many uploads in a row. Try again in an hour.',
       'reference-limit': 'The limit of price tables has been reached. Try again tomorrow.',
       unavailable: 'The prices could not be read. Try again in a few minutes.',
     },

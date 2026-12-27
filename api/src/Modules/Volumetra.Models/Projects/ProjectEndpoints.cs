@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
 using Volumetra.Common;
 
 namespace Volumetra.Models.Projects;
@@ -23,6 +24,7 @@ internal static class ProjectEndpoints
         projects.MapPut("/{id:guid}", Put)
             .WithName("PutProject")
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesValidationProblem();
     }
 
@@ -46,6 +48,7 @@ internal static class ProjectEndpoints
         [FromHeader(Name = Visitor.Header)] Guid visitor,
         ProjectDefinition definition,
         ProjectStore store,
+        IOptions<ProjectOptions> options,
         CancellationToken cancellation)
     {
         var errors = Validate(definition);
@@ -54,12 +57,16 @@ internal static class ProjectEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        var saving = await store.SaveAsync(id, visitor, definition, cancellation);
+        var saving = await store.SaveAsync(id, visitor, definition, options.Value.PerVisitor, cancellation);
         return saving.Refusal switch
         {
             null => TypedResults.Ok(saving.Project),
             ProjectRefusal.NotFound => ImportedModels.ProjectNotFound(),
             ProjectRefusal.UnknownModel => ImportedModels.NotFound(),
+            ProjectRefusal.LimitReached => TypedResults.Problem(
+                statusCode: StatusCodes.Status429TooManyRequests,
+                title: "O limite de projetos foi atingido",
+                extensions: new Dictionary<string, object?> { ["code"] = "project-limit" }),
             _ => throw new InvalidOperationException($"{saving.Refusal}"),
         };
     }

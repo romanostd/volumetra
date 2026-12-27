@@ -10,6 +10,8 @@ internal sealed class ImportOptions
 
     public long PerVisitorBytes { get; init; } = 90 * 1024 * 1024;
 
+    public int PerNetwork { get; init; } = 20;
+
     public int PerDay { get; init; } = 60;
 
     public TimeSpan Retention { get; init; } = TimeSpan.FromHours(24);

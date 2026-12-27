@@ -82,6 +82,18 @@ public sealed class ProjectsTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Visitor_cannot_create_projects_without_end_but_can_still_change_them()
+    {
+        await using var app = api.Start(await api.CreateDatabaseAsync(), ("Projects:PerVisitor", "1"));
+        using var client = ClientFor(app, Guid.NewGuid());
+        var model = await Import(client, Ifcs.Sample, "arquitetura.ifc");
+        var first = await Saved(client, Guid.NewGuid(), new("Casa", [model], false));
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, await Status(Put(client, Guid.NewGuid(), new("Outra", [model], false))));
+        Assert.Equal("Reforma", (await Saved(client, first.Id, new("Reforma", [model], false))).Name);
+    }
+
+    [Fact]
     public async Task Project_ends_with_the_first_of_its_models_instead_of_shrinking()
     {
         var database = await api.CreateDatabaseAsync();

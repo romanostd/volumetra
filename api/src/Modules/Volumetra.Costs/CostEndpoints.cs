@@ -11,10 +11,9 @@ internal static class CostEndpoints
 {
     public const string UploadPolicy = "sinapi-upload";
 
-    private const int LargestUpload = 25 * 1024 * 1024;
     private const int MaxResults = 20;
 
-    public static void Map(IEndpointRouteBuilder routes)
+    public static void Map(IEndpointRouteBuilder routes, CostOptions options)
     {
         var references = routes.MapGroup("/api/cost-references").WithTags("Costs");
         references.MapGet("/", async (
@@ -25,7 +24,7 @@ internal static class CostEndpoints
             .WithName("UploadSinapi")
             .DisableAntiforgery()
             .RequireRateLimiting(UploadPolicy)
-            .WithMetadata(new RequestSizeLimitAttribute(LargestUpload))
+            .WithMetadata(new RequestSizeLimitAttribute(options.MaxFileBytes))
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);

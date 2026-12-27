@@ -25,6 +25,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddNpgsqlDataSource(new NpgsqlConnectionStringBuilder(connectionString).ConnectionString);
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
+builder.AddRequestLimits();
+
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy => policy
     .WithOrigins(allowedOrigins)
@@ -39,6 +41,7 @@ builder.Services
     .AddBudgetsModule();
 
 var app = builder.Build();
+app.UseForwardedHeaders();
 app.UseExceptionHandler(new ExceptionHandlerOptions { StatusCodeSelector = DatabaseFailure.StatusCode });
 app.UseStatusCodePages();
 app.UseCors();

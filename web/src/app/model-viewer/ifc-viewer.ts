@@ -9,7 +9,7 @@ const SELECTED = paint('#e8590c');
 const MARKED = paint('#7048c8');
 
 export interface Appearance {
-  selected: string | null;
+  selected: readonly string[];
   /** Esmaece o resto, para achar o elemento mesmo dentro da construção. */
   isolate: boolean;
   marked: readonly string[];
@@ -133,13 +133,17 @@ export class IfcViewer {
   }
 
   /** Um conjunto, como o telhado, não tem geometria: quem aparece são as partes. */
-  private async selectionIds(model: FragmentsModel, globalId: string | null): Promise<number[]> {
-    if (!globalId) return [];
-    const ids = await this.localIds(model, [globalId]);
-    const withGeometry = new Set(await model.getItemsIdsWithGeometry());
+  private async selectionIds(
+    model: FragmentsModel,
+    globalIds: readonly string[],
+  ): Promise<number[]> {
+    const ids = await this.localIds(model, globalIds);
+    if (!ids.length) return [];
     // O terreno tem geometria própria, e a construção inteira é filha dele.
-    if (!ids.length || ids.some((id) => withGeometry.has(id))) return ids;
-    return model.getItemsChildren(ids);
+    const withGeometry = new Set(await model.getItemsIdsWithGeometry());
+    const wholes = ids.filter((id) => !withGeometry.has(id));
+    const parts = wholes.length ? await model.getItemsChildren(wholes) : [];
+    return [...ids.filter((id) => withGeometry.has(id)), ...parts];
   }
 
   private async localIds(model: FragmentsModel, globalIds: readonly string[]): Promise<number[]> {

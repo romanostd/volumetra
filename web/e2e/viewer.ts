@@ -57,3 +57,7 @@ export async function pointsByGlobalId(
     return points;
   }, gridSize);
 }
+
+export async function showTakeoff(page: Page): Promise<void> {
+  await page.getByRole('radio', { name: 'Quantitativos' }).check();
+}

@@ -1,0 +1,58 @@
+:host {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+summary {
+  padding: 0.45rem 0;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+p {
+  margin: 0 0 0.75rem;
+}
+
+form {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+input,
+select {
+  display: block;
+  width: 100%;
+  min-height: 2.25rem;
+  font: inherit;
+  color: inherit;
+}
+
+select {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 0;
+  background: #fff;
+}
+
+button {
+  justify-self: start;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.9rem;
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  border-color: var(--line);
+  background: var(--line);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.note {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}

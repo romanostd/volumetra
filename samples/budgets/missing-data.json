@@ -1,0 +1,13 @@
+{
+  "reference": "demo-sp-2026-12",
+  "items": [
+    {"line": "0OfZwWc8j9QP5uX8xPTxDH", "composition": "D003", "measure": "NetSideArea", "factor": 1},
+    {"line": "0OfZwWc8j9QP5uX8xPTxDH", "composition": "D006", "measure": "NetSideArea", "factor": 1},
+    {"line": "3wdauVJT5Fx9drrREiDqA$", "composition": "D003", "measure": "NetSideArea", "factor": 1},
+    {"line": "1AQAupaRP1txwK1AGiN61V", "composition": "D003", "measure": "NetSideArea", "factor": 1},
+    {"line": "1AQAupaRP1txwK1AGiN61V", "composition": "D006", "measure": "NetSideArea", "factor": 1},
+    {"line": "0Q5LjisRjDwhFSOc_WQjlF", "composition": "D008", "measure": "NetSideArea", "factor": 1},
+    {"line": "3zR0BOEcLADRKln4HYporH", "composition": "D004", "measure": "NetVolume", "factor": 1},
+    {"line": "3zR0BOEcLADRKln4HYporH", "composition": "D005", "measure": "NetArea", "factor": 1}
+  ]
+}

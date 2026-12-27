@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { I18n } from '../i18n/i18n';
+import { BudgetItem } from '../budget/budget';
 import { CheckedQuantity, TakeoffElement } from './takeoff';
 
 @Component({
@@ -10,7 +11,9 @@ import { CheckedQuantity, TakeoffElement } from './takeoff';
     @let text = i18n.messages().element;
     <h2>{{ text.title }}</h2>
     <div aria-live="polite">
-      @if (!globalId()) {
+      @if (selectedLine(); as count) {
+        <p>{{ text.lineSelected(i18n.number(count)) }}</p>
+      } @else if (!globalId()) {
         <p>{{ text.empty }}</p>
       } @else if (element(); as found) {
         <dl>
@@ -41,6 +44,22 @@ import { CheckedQuantity, TakeoffElement } from './takeoff';
           <p class="notice missing" data-testid="no-quantity">{{ text.noQuantity }}</p>
         } @else if (!hasUsed()) {
           <p class="notice missing" data-testid="no-reliable-quantity">{{ text.noReliable }}</p>
+        }
+        @if (line(); as lineId) {
+          <h3>{{ text.cost }}</h3>
+          <ul data-testid="costs">
+            @for (cost of costs(); track cost.code) {
+              <li>
+                <span>{{ cost.description ?? cost.code }}</span>
+                <span>{{ cost.value }}</span>
+              </li>
+            } @empty {
+              <li>{{ hasItems() ? text.noCost : text.noComposition }}</li>
+            }
+          </ul>
+          <button type="button" (click)="budgetRequested.emit(lineId)">
+            {{ text.seeBudget }}
+          </button>
         }
         @if (rows().length) {
           <table data-testid="quantities">
@@ -85,7 +104,29 @@ export class ElementPanel {
   readonly globalId = input.required<string | null>();
   readonly element = input.required<TakeoffElement | undefined>();
 
+  /** Linha do orçamento a que o elemento pertence. Sem orçamento carregado, não há o que mostrar. */
+  readonly line = input<string>();
+  readonly items = input<readonly BudgetItem[]>([]);
+  /** Quantos elementos tem a linha escolhida, quando a escolha é uma linha e não um elemento. */
+  readonly selectedLine = input<number>();
+  readonly budgetRequested = output<string>();
+
   protected readonly i18n = inject(I18n);
+
+  private readonly lineItems = computed(() =>
+    this.items().filter((item) => item.line === this.line()),
+  );
+  protected readonly hasItems = computed(() => this.lineItems().length > 0);
+  protected readonly costs = computed(() => {
+    const id = this.globalId() ?? '';
+    return this.lineItems()
+      .filter((item) => id in item.elementCosts)
+      .map(({ code, description, elementCosts }) => ({
+        code,
+        description,
+        value: this.i18n.money(elementCosts[id]),
+      }));
+  });
 
   /** Primeiro o que entra nos totais, depois o que foi recusado e por fim o que só é mostrado. */
   protected readonly rows = computed(() => {

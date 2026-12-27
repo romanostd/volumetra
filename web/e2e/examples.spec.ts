@@ -5,6 +5,7 @@ import {
   modelReady,
   openExample,
   pointsByGlobalId,
+  showTakeoff,
 } from './viewer';
 
 test.use({ locale: 'pt-BR' });
@@ -65,6 +66,7 @@ test('clicking shows the data, and an element without quantity says so', async (
 
 test('a wall that Revit measured twice shows which volume counts and why', async ({ page }) => {
   await openExample(page, 'house');
+  await showTakeoff(page);
   await page.locator('summary', { hasText: 'Parede' }).click();
   const line = page.getByRole('row', { name: 'Yttervägg Paroc' });
   await expect(line).toContainText('Betong, 540 mm');
@@ -94,6 +96,7 @@ test('clicking the terrain does not select the building standing on it', async (
 
 test('choosing a roof made of parts highlights the parts', async ({ page }) => {
   await openExample(page, 'missing-data');
+  await showTakeoff(page);
 
   await page.locator('summary', { hasText: 'Telhado' }).click();
   await page.getByRole('button', { name: 'house - roof', expanded: false }).click();
@@ -104,6 +107,7 @@ test('choosing a roof made of parts highlights the parts', async ({ page }) => {
 
 test('an element can be chosen with the keyboard alone', async ({ page }) => {
   await openExample(page, 'missing-data');
+  await showTakeoff(page);
 
   await page.locator('summary', { hasText: 'Parede' }).focus();
   await page.keyboard.press('Enter');
@@ -134,4 +138,31 @@ test('a missing file shows an error instead of an endless wait', async ({ page }
 
   await expect(page.getByText('Não foi possível abrir o modelo.')).toBeVisible();
   await expect(page.getByText('Não foi possível carregar os quantitativos.')).toBeVisible();
+});
+
+test('budget and 3D select each other', async ({ page }) => {
+  await openExample(page, 'missing-data');
+  const wall = '0OfZwWc8j9QP5uX8xPTxDH';
+  const points = await pointsByGlobalId(page);
+  if (!points[wall]) throw new Error('A vista inicial precisa mostrar a parede.');
+
+  await page.mouse.click(...points[wall]);
+  await expect(page.getByTestId('costs')).toContainText('R$');
+  await expect(page.locator('tbody.current')).toHaveCount(1);
+  await expect(page.locator('tbody.current')).toContainText('house left');
+
+  await page.getByRole('button', { name: 'Ver a linha no orçamento' }).click();
+  await expect(page.locator(`[data-line="${wall}"]`)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator(`[data-line="${wall}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => highlightedCount(page)).toBe(1);
+});
+
+test('a budget line highlights all of its elements', async ({ page }) => {
+  await openExample(page, 'house');
+
+  await page.getByRole('button', { name: 'Yttervägg Paroc' }).click();
+
+  await expect(page.getByText('Linha destacada no 3D: 4 un.')).toBeVisible();
+  await expect.poll(() => highlightedCount(page)).toBe(4);
 });

@@ -1,0 +1,18 @@
+{
+  "reference": "demo-sp-2026-12",
+  "items": [
+    {"line": "1NL4ZXkFP2thNiMT9sECsi", "composition": "D002", "measure": "NetSideArea", "factor": 1},
+    {"line": "1KMtYLyv9CyfGv8UjnMBCI", "composition": "D001", "measure": "NetVolume", "factor": 1},
+    {"line": "2BLn4xX2vF_gM9G5wfbP4L", "composition": "D008", "measure": "NetSideArea", "factor": 1},
+    {"line": "2BLn4xX2vF_gM9G5wfbP4L", "composition": "D007", "measure": "NetSideArea", "factor": 2},
+    {"line": "3GzoWuxxn4WO8bCtw8H3Vj", "composition": "D008", "measure": "NetSideArea", "factor": 1},
+    {"line": "3GzoWuxxn4WO8bCtw8H3Vj", "composition": "D007", "measure": "NetSideArea", "factor": 2},
+    {"line": "1cFRppLhj948bTrzz_ApSU", "composition": "D008", "measure": "NetSideArea", "factor": 1},
+    {"line": "0MOEoDTm9EnO9yKsXjjlgE", "composition": "D013", "measure": "Length", "factor": 1},
+    {"line": "0Um_J2ClP45uPRcRbJqfyP", "composition": "D013", "measure": "Length", "factor": 1},
+    {"line": "0MOEoDTm9EnO9yKsXjjkME", "composition": "D009", "measure": "Count", "factor": 1},
+    {"line": "1cFRppLhj948bTrzz_Ao_1", "composition": "D009", "measure": "Count", "factor": 1},
+    {"line": "3DRhHSTRP15ukUYu1G74a9", "composition": "D014", "measure": "Count", "factor": 1},
+    {"line": "3DRhHSTRP15ukUYu1G74bs", "composition": "D015", "measure": "Count", "factor": 1}
+  ]
+}

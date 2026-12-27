@@ -1,0 +1,138 @@
+@let text = i18n.messages().budget;
+@let current = budget();
+<h2>{{ text.title }}</h2>
+<p class="total">
+  <strong data-testid="budget-total">{{ i18n.money(current.total) }}</strong>
+  <span>{{ text.directCost }}</span>
+</p>
+<p data-testid="budget-coverage">
+  {{ text.coverage(i18n.number(current.costedElements), i18n.number(current.elements)) }}
+</p>
+<p class="reference" [class.fictional]="current.reference.isFictional">
+  {{ current.reference.source }} {{ current.reference.state }},
+  {{ i18n.month(current.reference.month) }}, {{ current.reference.basis }}.
+  <a [href]="current.reference.url">{{ current.reference.credit }}</a>
+</p>
+<ng-content />
+
+@if (priced().length) {
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">{{ text.service }}</th>
+        <th scope="col">{{ text.cost }}</th>
+      </tr>
+    </thead>
+    <ng-container [ngTemplateOutlet]="lines" [ngTemplateOutletContext]="{ rows: priced() }" />
+  </table>
+} @else {
+  <p class="empty">{{ editable() ? text.emptyEditable : text.empty }}</p>
+}
+@if (unpriced().length) {
+  <details [open]="showsUnpriced()" (toggle)="showsUnpriced.set($any($event.target).open)">
+    <summary>{{ text.unpriced(i18n.number(unpriced().length)) }}</summary>
+    @if (showsUnpriced()) {
+      <table [attr.aria-label]="text.unpriced(i18n.number(unpriced().length))">
+        <ng-container [ngTemplateOutlet]="lines" [ngTemplateOutletContext]="{ rows: unpriced() }" />
+      </table>
+    }
+  </details>
+}
+
+<ng-template #lines let-rows="rows">
+  @for (row of asRows(rows); track row.id) {
+    <tbody [class.current]="row.id === currentLine()">
+      <tr>
+        <th scope="rowgroup" colspan="2">
+          <button
+            type="button"
+            class="line"
+            [attr.data-line]="row.id"
+            [attr.aria-pressed]="row.id === selectedLine()"
+            (click)="lineSelected.emit(row.id)"
+          >
+            {{ i18n.typeName(row.line.type) }}
+            <small>
+              {{ row.line.typeName ?? i18n.messages().takeoff.noTypeName }},
+              {{ i18n.messages().takeoff.units(i18n.number(row.line.elementIds.length)) }}
+            </small>
+          </button>
+          @if (row.id === currentLine()) {
+            <span class="visually-hidden">{{ text.containsSelected }}</span>
+          }
+        </th>
+      </tr>
+      @for (item of row.items; track item.code) {
+        <tr class="item">
+          <td>
+            {{ item.description ?? item.code }}
+            <small>
+              @if (item.quantity !== null) {
+                {{ i18n.number(item.quantity) }} {{ item.unit }}
+              }
+              @if (item.unitCost !== null) {
+                × {{ i18n.money(item.unitCost) }}
+              }
+            </small>
+            <small>
+              {{ item.code }}, {{ i18n.quantityName(item.measure) }}
+              @if (item.factor !== 1) {
+                × {{ i18n.number(item.factor) }}
+              }
+            </small>
+            @if (item.measuredElements < item.elements && item.measuredElements) {
+              <small class="missing">{{
+                text.partial(i18n.number(item.measuredElements), i18n.number(item.elements))
+              }}</small>
+            }
+            @if (editable()) {
+              <button
+                type="button"
+                class="small"
+                [disabled]="busy()"
+                [attr.aria-label]="text.removeItem(item.description ?? item.code)"
+                (click)="remove(item)"
+              >
+                {{ text.remove }}
+              </button>
+            }
+          </td>
+          <td>
+            @if (item.issue) {
+              <span class="missing">{{ text.issues[item.issue] }}</span>
+            } @else if (item.total !== null) {
+              {{ i18n.money(item.total) }}
+            }
+          </td>
+        </tr>
+      }
+      @if (editable()) {
+        <tr class="item">
+          <td colspan="2">
+            @if (adding() === row.id) {
+              @defer {
+                <app-composition-picker
+                  [line]="row.line"
+                  [reference]="current.reference.id"
+                  (confirmed)="confirm($event)"
+                  (canceled)="stopAdding(row.id)"
+                />
+              }
+            } @else {
+              <button
+                type="button"
+                class="small"
+                [disabled]="busy()"
+                [attr.data-add]="row.id"
+                [attr.aria-label]="text.addTo(row.line.typeName ?? i18n.typeName(row.line.type))"
+                (click)="adding.set(row.id)"
+              >
+                {{ text.add }}
+              </button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  }
+</ng-template>

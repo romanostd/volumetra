@@ -3,6 +3,11 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Volumetra.Common/Volumetra.Common.csproj" />
     <ProjectReference Include="../Volumetra.Costs/Volumetra.Costs.csproj" />
     <ProjectReference Include="../Volumetra.Takeoff/Volumetra.Takeoff.csproj" />
   </ItemGroup>

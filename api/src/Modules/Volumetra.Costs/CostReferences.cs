@@ -1,0 +1,126 @@
+using System.IO.Compression;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Volumetra.Common;
+
+namespace Volumetra.Costs;
+
+public sealed class CostReferences : IDisposable
+{
+    private static readonly TimeSpan Retention = TimeSpan.FromHours(24);
+
+    private const int PerVisitor = 3;
+    private const int Total = 100;
+
+    private readonly IDbContextFactory<CostsDbContext> _contexts;
+    private readonly DatabaseSchema<CostsDbContext> _schema;
+    private readonly PublishedReferences _published;
+    private readonly TimeProvider _clock;
+
+    private readonly MemoryCache _opened = new(new MemoryCacheOptions { SizeLimit = 3 });
+
+    internal CostReferences(
+        IDbContextFactory<CostsDbContext> contexts,
+        DatabaseSchema<CostsDbContext> schema,
+        PublishedReferences published,
+        TimeProvider clock) => (_contexts, _schema, _published, _clock) = (contexts, schema, published, clock);
+
+    public void Dispose() => _opened.Dispose();
+
+    public async Task<IReadOnlyList<CostReference>> ListAsync(Guid visitor, CancellationToken cancellation)
+    {
+        await _schema.EnsureAsync(cancellation);
+        await using var context = await _contexts.CreateDbContextAsync(cancellation);
+        var uploaded = await Visible(context, visitor)
+            .OrderByDescending(reference => reference.CreatedAt)
+            .Select(reference => reference.ReferenceId)
+            .ToListAsync(cancellation);
+        var references = new List<CostReference>();
+        foreach (var id in uploaded)
+        {
+            if (await FindAsync(visitor, id, cancellation) is { } table)
+            {
+                references.Add(table.Reference);
+            }
+        }
+
+        return [.. references, .. _published.Tables.Select(table => table.Reference)];
+    }
+
+    public async Task<PriceTable?> FindAsync(Guid visitor, string id, CancellationToken cancellation)
+    {
+        if (_published.Find(id) is { } published)
+        {
+            return published;
+        }
+
+        await _schema.EnsureAsync(cancellation);
+        await using var context = await _contexts.CreateDbContextAsync(cancellation);
+        var createdAt = await Visible(context, visitor)
+            .Where(reference => reference.ReferenceId == id)
+            .Select(reference => (DateTimeOffset?)reference.CreatedAt)
+            .SingleOrDefaultAsync(cancellation);
+        if (createdAt is null)
+        {
+            return null;
+        }
+
+        return await _opened.GetOrCreateAsync((visitor, id, createdAt), async entry =>
+        {
+            entry.Size = 1;
+            entry.SlidingExpiration = TimeSpan.FromMinutes(10);
+            var content = await context.References
+                .Where(reference => reference.VisitorId == visitor && reference.ReferenceId == id)
+                .Select(reference => reference.Content)
+                .SingleAsync(cancellation);
+            await using var gzip = new GZipStream(new MemoryStream(content), CompressionMode.Decompress);
+            return new PriceTable((await JsonSerializer.DeserializeAsync<ReferenceFile>(
+                gzip, JsonSerializerOptions.Web, cancellation))!);
+        });
+    }
+
+    public async Task KeepAsync(Guid visitor, string id, CancellationToken cancellation)
+    {
+        var until = _clock.GetUtcNow() + Retention;
+        await using var context = await _contexts.CreateDbContextAsync(cancellation);
+        await Visible(context, visitor)
+            .Where(reference => reference.ReferenceId == id)
+            .ExecuteUpdateAsync(set => set.SetProperty(reference => reference.ExpiresAt, until), cancellation);
+    }
+
+    internal async Task<bool> SaveAsync(Guid visitor, ReferenceFile file, CancellationToken cancellation)
+    {
+        using var content = new MemoryStream();
+        await using (var gzip = new GZipStream(content, CompressionLevel.Optimal, leaveOpen: true))
+        {
+            await JsonSerializer.SerializeAsync(gzip, file, JsonSerializerOptions.Web, cancellation);
+        }
+
+        await _schema.EnsureAsync(cancellation);
+        await using var context = await _contexts.CreateDbContextAsync(cancellation);
+        var now = _clock.GetUtcNow();
+        await context.References.Where(reference => reference.ExpiresAt <= now).ExecuteDeleteAsync(cancellation);
+        var id = file.Reference.Id;
+        var others = context.References.Where(reference => reference.VisitorId != visitor || reference.ReferenceId != id);
+        if (await others.CountAsync(cancellation) >= Total
+            || await others.CountAsync(reference => reference.VisitorId == visitor, cancellation) >= PerVisitor)
+        {
+            return false;
+        }
+
+        await context.References
+            .Where(reference => reference.VisitorId == visitor && reference.ReferenceId == id)
+            .ExecuteDeleteAsync(cancellation);
+        context.Add(new UploadedReference(visitor, id, content.ToArray(), now, now + Retention));
+        await context.SaveChangesAsync(cancellation);
+        return true;
+    }
+
+    private IQueryable<UploadedReference> Visible(CostsDbContext context, Guid visitor)
+    {
+        var now = _clock.GetUtcNow();
+        return context.References.AsNoTracking()
+            .Where(reference => reference.VisitorId == visitor && reference.ExpiresAt > now);
+    }
+}

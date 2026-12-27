@@ -59,7 +59,7 @@ interface Group {
                       type="button"
                       class="line"
                       [attr.aria-expanded]="isOpen"
-                      (click)="toggle(line.id, !isOpen)"
+                      (click)="toggleLine(line.id, !isOpen)"
                     >
                       {{ line.typeName ?? text.takeoff.noTypeName }}
                     </button>
@@ -125,6 +125,8 @@ export class TakeoffTable {
   readonly takeoff = input.required<ModelTakeoff>();
   readonly selectedId = input.required<string | null>();
   readonly selected = output<string>();
+  /** Linha aberta, pelo GlobalId do primeiro elemento. */
+  readonly lineSelected = output<string>();
 
   protected readonly i18n = inject(I18n);
   /** Só o que está aberto vira HTML: o prédio tem centenas de itens em cada tipo. */
@@ -155,6 +157,11 @@ export class TakeoffTable {
 
   protected toggleGroup(name: string, event: Event): void {
     this.toggle(name, (event.target as HTMLDetailsElement).open);
+  }
+
+  protected toggleLine(id: string, open: boolean): void {
+    this.toggle(id, open);
+    if (open) this.lineSelected.emit(id);
   }
 
   protected toggle(key: string, open: boolean): void {

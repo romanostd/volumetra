@@ -1,0 +1,76 @@
+@let text = i18n.messages().budget;
+<form novalidate (submit)="submit($event)" (keydown.escape)="canceled.emit()">
+  <label>
+    {{ text.search }}
+    <input type="search" autocomplete="off" [formField]="fields.search" />
+  </label>
+  <div aria-live="polite">
+    @if (found.error()) {
+      <p role="alert">{{ text.searchFailed }}</p>
+      <button type="button" (click)="found.reload()">{{ i18n.messages().viewer.retry }}</button>
+    } @else if (found.hasValue() && !found.value().length) {
+      <p>{{ text.noneFound(units().join(', ')) }}</p>
+    }
+  </div>
+  @if (results().length) {
+    <fieldset>
+      <legend>{{ text.choose }}</legend>
+      @for (composition of results(); track composition.code) {
+        <label class="option">
+          <input
+            type="radio"
+            name="composition"
+            [value]="composition.code"
+            [checked]="composition.code === chosen()?.code"
+            (change)="chosen.set(composition)"
+          />
+          <span>
+            {{ composition.description }}
+            <small>
+              {{ composition.code }},
+              @if (composition.unitCost === null) {
+                {{ text.issues.NoPrice }}
+              } @else {
+                {{ i18n.money(composition.unitCost) }} / {{ composition.unit }}
+              }
+            </small>
+          </span>
+        </label>
+      }
+    </fieldset>
+  }
+  @if (chosen()) {
+    <div class="details">
+      @if (measures().length > 1) {
+        <label>
+          {{ text.measure }}
+          <select [value]="measure()" (change)="measure.set($any($event.target).value)">
+            @for (option of measures(); track option.name) {
+              <option [value]="option.name" [selected]="option.name === measure()">
+                {{ i18n.quantityName(option.name) }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+      <label>
+        {{ text.factor }}
+        <input
+          type="number"
+          step="any"
+          aria-describedby="factor-hint"
+          [formField]="fields.factor"
+        />
+      </label>
+      <small id="factor-hint" [class.invalid]="fields.factor().invalid()">{{
+        text.factorHint
+      }}</small>
+    </div>
+  }
+  <div class="actions">
+    <button type="submit" class="confirm" [disabled]="!chosen() || fields().invalid()">
+      {{ text.confirm }}
+    </button>
+    <button type="button" (click)="canceled.emit()">{{ text.cancel }}</button>
+  </div>
+</form>

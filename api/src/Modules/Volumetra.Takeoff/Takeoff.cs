@@ -29,7 +29,12 @@ public enum QuantityIssue
 }
 
 /// <param name="Used">Entra nos totais. Sem isto e sem Issue, o valor só é mostrado, sem conferência.</param>
-public sealed record CheckedQuantity(string Set, string Name, double Value, string? Unit, bool Used, QuantityIssue? Issue);
+public sealed record CheckedQuantity(string Set, string Name, double Value, string? Unit, bool Used, QuantityIssue? Issue)
+{
+    /// <summary>Em m, m², m³ ou kg, como os totais. O site mostra o valor gravado e não precisa deste.</summary>
+    [JsonIgnore]
+    public double? SiValue { get; init; }
+}
 
 /// <param name="MeasuredInParts">É um conjunto, e as medidas estão nas partes dele.</param>
 public sealed record TakeoffElement(

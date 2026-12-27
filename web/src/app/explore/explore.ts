@@ -2,6 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { exampleFile, findExample } from '../examples/examples';
+import { Budget } from '../budget/budget';
 import { I18n } from '../i18n/i18n';
 import { ModelTakeoff } from '../takeoff/takeoff';
 import { ModelWorkspace } from './model-workspace';
@@ -20,6 +21,7 @@ import { ModelWorkspace } from './model-workspace';
           [modelUrl]="modelUrl()"
           [from]="current.viewFrom"
           [takeoff]="takeoff.hasValue() ? takeoff.value() : undefined"
+          [budget]="budget.hasValue() ? budget.value() : undefined"
           [roof]="current.roof"
           [startsWithoutRoof]="current.startsWithoutRoof"
           [outOfTheWay]="current.outOfTheWay"
@@ -32,6 +34,18 @@ import { ModelWorkspace } from './model-workspace';
           } @else if (!takeoff.hasValue()) {
             <p class="failure" role="status">{{ text.takeoff.loading }}</p>
           }
+          <p budget-note>
+            {{ text.budget.exampleNote }}
+            <a routerLink="/upload">{{ text.home.upload }}</a>
+          </p>
+          <div instead-of-budget>
+            @if (budget.error()) {
+              <p role="alert">{{ text.budget.error }}</p>
+              <button type="button" (click)="budget.reload()">{{ text.viewer.retry }}</button>
+            } @else if (!budget.hasValue()) {
+              <p role="status">{{ text.budget.loading }}</p>
+            }
+          </div>
           <p credit>
             {{ text.explore.model }}: {{ current.credit }},
             <a [href]="current.license.url">{{ current.license.name }}</a>,
@@ -59,5 +73,9 @@ export class Explore {
   protected readonly takeoff = httpResource<ModelTakeoff>(() => {
     const example = this.example();
     return example && exampleFile(example.id, 'takeoff.json');
+  });
+  protected readonly budget = httpResource<Budget>(() => {
+    const example = this.example();
+    return example && exampleFile(example.id, 'budget.json');
   });
 }

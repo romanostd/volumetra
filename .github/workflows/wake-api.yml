@@ -1,6 +1,5 @@
 name: Wake API
 
-# Com a API dormindo, ninguém apaga o que passou das 24 horas. Ao acordar, ela apaga.
 on:
   schedule:
     - cron: "17 */6 * * *"

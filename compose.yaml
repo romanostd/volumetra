@@ -1,4 +1,3 @@
-# Só para desenvolvimento: a senha é pública e a porta só atende a própria máquina.
 services:
   db:
     image: postgres:18-alpine
@@ -9,7 +8,6 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      # A partir da 18, a imagem guarda os dados numa subpasta com a versão.
       - db:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U volumetra"]

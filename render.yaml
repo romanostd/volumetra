@@ -1,4 +1,3 @@
-# API no plano grátis do Render. A publicação troca a tag da imagem pelo commit (deploy.yml).
 services:
   - type: web
     name: volumetra-api
@@ -14,4 +13,4 @@ services:
       - key: Cors__AllowedOrigins__0
         value: https://romanostd.github.io
       - key: ConnectionStrings__Database
-        sync: false # digitada no painel do Render
+        sync: false

@@ -8,7 +8,6 @@
   --line: #b4c2bd;
   --selected: #c2410c;
   --missing: #7048c8;
-  /* Hachura: no desenho técnico, preenche o que foi cortado; aqui, o que não tem quantidade. */
   --hatch: repeating-linear-gradient(-45deg, var(--missing) 0 1.5px, transparent 1.5px 5px);
 }
 

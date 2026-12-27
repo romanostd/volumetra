@@ -28,8 +28,8 @@ jobs:
       - run: dotnet build -c Release
       - run: dotnet format --no-restore --verify-no-changes
       - run: dotnet test -c Release --no-build
-      # Uma mudança na leitura do IFC precisa vir com os exemplos do site gerados de novo.
-      - run: ../samples/build-examples.sh --check
+      - name: Check that the examples match what the API reads
+        run: ../samples/build-examples.sh --check
 
   web:
     runs-on: ubuntu-latest
@@ -46,12 +46,11 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run lint
-      # Os tipos do site saem do contrato da API; mudar um sem o outro quebra aqui.
-      - run: npm run api:types && git diff --exit-code src/app/api/contract.ts
+      - name: Check that the site types match the API contract
+        run: npm run api:types && git diff --exit-code src/app/api/contract.ts
       - run: npm test -- --watch=false
-      # O ng build não tem opção para falhar com aviso.
       - name: Build without warnings
-        shell: bash # liga o pipefail
+        shell: bash
         run: |
           npm run build 2>&1 | tee build.log
           ! grep -q WARNING build.log
@@ -74,7 +73,6 @@ jobs:
           global-json-file: api/global.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # O Playwright sobe o site e a API; o banco é o mesmo do ambiente local.
       - run: docker compose up -d --wait
       - run: dotnet build ../api/src/Volumetra.Api
       - run: npm run e2e

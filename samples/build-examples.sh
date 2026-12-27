@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Gera os exemplos do site a partir dos IFCs de examples.json: as quantidades saem da API em
-# .NET e o 3D sai do conversor da That Open. Com --check, só confere se as quantidades
-# versionadas ainda são as que a API calcula.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mode=${1:-build}
@@ -18,7 +15,6 @@ fi
 dotnet build api/src/Volumetra.Api -c Release --verbosity quiet --output "$work/api"
 
 echo '{}' >"$work/summary.json"
-# O mesmo IFC pequeno que a página de envio oferece.
 if [ "$mode" = --check ]; then
   cmp samples/building-architecture.ifc web/public/sample.ifc
 else
@@ -49,7 +45,6 @@ while read -r example; do
     cmp "$output/$id/takeoff.json" "web/public/examples/$id/takeoff.json"
     cmp "$output/$id/budget.json" "web/public/examples/$id/budget.json"
   elif [ ! -f "$output/$id/model.frag" ]; then
-    # O conversor grava um id novo a cada vez; refazer sem necessidade só engordaria o Git.
     node web/scripts/convert-ifc.mjs "$ifc" "$output/$id/model.frag"
   fi
   echo "$id: ok"

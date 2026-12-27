@@ -8,6 +8,8 @@ import {
   showTakeoff,
 } from './viewer';
 
+const HOUSE_SIGN_SHOWN_ONLY_WHEN_CHOSEN = '1kRPPrPK119PBys6QizW2g';
+
 test.use({ locale: 'pt-BR' });
 
 test('one click on the home page opens a model', async ({ page }) => {
@@ -18,29 +20,27 @@ test('one click on the home page opens a model', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Casa térrea');
 });
 
-// O 3D vem do conversor em JavaScript e as quantidades, do .NET: só o GlobalId liga os dois.
-for (const { id, withoutGeometry } of [
-  { id: 'house', withoutGeometry: ['IfcRoof'] },
-  { id: 'building', withoutGeometry: ['IfcRamp', 'IfcRoof', 'IfcStair'] },
-  { id: 'missing-data', withoutGeometry: ['IfcChimney', 'IfcRoof'] },
+for (const { id, assembliesWithoutGeometry } of [
+  { id: 'house', assembliesWithoutGeometry: ['IfcRoof'] },
+  { id: 'building', assembliesWithoutGeometry: ['IfcRamp', 'IfcRoof', 'IfcStair'] },
+  { id: 'missing-data', assembliesWithoutGeometry: ['IfcChimney', 'IfcRoof'] },
 ] as const) {
   test(`every element of "${id}" is in the 3D model`, async ({ page }) => {
     const elements = await openExample(page, id);
     const roof = page.getByLabel('Esconder o telhado');
     if (await roof.isVisible()) await roof.setChecked(false);
 
-    // O letreiro da casa só aparece se for escolhido na lista.
-    const sign = '1kRPPrPK119PBys6QizW2g';
     await expect
       .poll(async () => {
         const inModel = new Set(await clickableGlobalIds(page));
         const missing = elements.filter(
-          (element) => !inModel.has(element.globalId) && element.globalId !== sign,
+          (element) =>
+            !inModel.has(element.globalId) &&
+            element.globalId !== HOUSE_SIGN_SHOWN_ONLY_WHEN_CHOSEN,
         );
         return [...new Set(missing.map((element) => element.type))].sort();
       })
-      // Conjuntos: a geometria está nas partes, que têm GlobalId próprio.
-      .toEqual(withoutGeometry);
+      .toEqual(assembliesWithoutGeometry);
   });
 }
 

@@ -6,8 +6,8 @@ test.use({ locale: 'pt-BR' });
 
 const sample = 'public/sample.ifc';
 
-// Cada passo depende da API recém-iniciada, e a máquina do CI ainda desenha o 3D por software.
-const expect = base.configure({ timeout: 20_000 });
+const COLD_API_TIMEOUT_MS = 20_000;
+const expect = base.configure({ timeout: COLD_API_TIMEOUT_MS });
 
 test('an uploaded file opens in 3D with the quantities the API read', async ({ page }) => {
   await page.goto('/');

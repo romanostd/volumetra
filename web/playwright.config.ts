@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
+const WEBGL_WITHOUT_GPU = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env['CI'],
@@ -8,8 +10,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     launchOptions: {
       executablePath: process.env['CHROME_PATH'],
-      // Sem GPU, o WebGL roda por software.
-      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+      args: WEBGL_WITHOUT_GPU,
     },
   },
   webServer: [
@@ -20,7 +21,6 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      // Precisa do Postgres do compose.yaml.
       command: 'dotnet run --project ../api/src/Volumetra.Api --launch-profile http',
       url: 'http://localhost:5080/health/ready',
       env: { Imports__PerDay: '1000' },

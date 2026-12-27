@@ -1,11 +1,13 @@
 @let text = i18n.messages();
 <section class="model" [attr.aria-label]="text.viewer.region">
-  @if (modelUrl(); as url) {
+  @if (inViewer().length) {
     <app-model-viewer
-      [modelUrl]="url"
+      [models]="inViewer()"
+      [hiddenModels]="hiddenModels()"
       [from]="from()"
       [appearance]="appearance()"
       (picked)="pickInModel($event)"
+      (placed)="placement.set($event)"
     />
   } @else {
     <ng-content select="[instead-of-model]" />
@@ -17,7 +19,7 @@
     @if (coverage(); as count) {
       <p>{{ text.coverage(i18n.number(count.withQuantity), i18n.number(count.total)) }}</p>
     }
-    @if (takeoff()?.elements?.length) {
+    @if (elements().length) {
       <label>
         <input
           type="checkbox"
@@ -35,48 +37,75 @@
     }
   </div>
   <ng-content />
-  @if (takeoff(); as loaded) {
+  @if (isFederated() && inViewer().length) {
+    <app-model-list
+      [models]="models()"
+      [hidden]="hiddenModels()"
+      [far]="placement()?.farFromFirst ?? []"
+      (hiddenChange)="hiddenModels.set($event)"
+    />
+  }
+  @if (isFederated()) {
+    <app-repetitions
+      [models]="models()"
+      [elements]="elements()"
+      [repetitions]="project()?.repetitions ?? []"
+      [overlaps]="overlaps()"
+      [countsAll]="project()?.countRepetitions ?? false"
+      [editable]="editable()"
+      [busy]="busy()"
+      (countsAllChange)="countRepetitionsChange.emit($event)"
+      (picked)="pickTogether($event)"
+    />
+  }
+  @if (hasTakeoffs()) {
+    @let chosen = current();
     <app-element-panel
-      [globalId]="selectedId()"
-      [element]="selected()"
-      [selectedLine]="selectedLine() ? selectedIds().length : undefined"
+      [globalId]="chosen?.globalId ?? null"
+      [element]="chosen?.element"
+      [modelName]="chosen?.modelName"
+      [countedIn]="chosen?.countedIn"
+      [selectedCount]="selection.items().length"
+      [selectedLine]="selectedLine() ? selection.items().length : undefined"
       [line]="budget() && currentLine()"
       [items]="budget()?.items ?? []"
       (budgetRequested)="showInBudget($event)"
     />
-    <fieldset>
-      <legend>{{ text.budget.show }}</legend>
-      @for (option of tables; track option) {
-        <label>
-          <input
-            type="radio"
-            name="table"
-            [checked]="table() === option"
-            (change)="table.set(option)"
-          />
-          {{ text[option].title }}
-        </label>
-      }
-    </fieldset>
-    @if (table() === 'takeoff') {
+    @if (hasBudget()) {
+      <fieldset>
+        <legend>{{ text.budget.show }}</legend>
+        @for (option of tables; track option) {
+          <label>
+            <input
+              type="radio"
+              name="table"
+              [checked]="table() === option"
+              (change)="table.set(option)"
+            />
+            {{ text[option].title }}
+          </label>
+        }
+      </fieldset>
+    }
+    @if (table() === 'takeoff' || !hasBudget()) {
       <app-takeoff-table
-        [takeoff]="loaded"
-        [selectedId]="selectedId()"
-        (selected)="pickInList($event)"
+        [models]="models()"
+        [selection]="selection.items()"
+        (picked)="pickInList($event)"
         (lineSelected)="pickLine($event)"
       />
     } @else if (table() === 'materials' && budget()) {
       <app-material-list [budget]="budget()!" [selectedIds]="selectedIds()" />
     } @else {
-      @if (budget(); as current) {
+      @if (budget(); as costs) {
         <app-budget-table
-          [takeoff]="loaded"
-          [budget]="current"
+          [takeoff]="singleTakeoff()!"
+          [budget]="costs"
           [currentLine]="currentLine()"
           [selectedLine]="selectedLine()"
           [editable]="editable()"
           [busy]="busy()"
-          (lineSelected)="pickLine($event)"
+          (lineSelected)="pickBudgetLine($event)"
           (added)="itemAdded.emit($event)"
           (removed)="itemRemoved.emit($event)"
         >

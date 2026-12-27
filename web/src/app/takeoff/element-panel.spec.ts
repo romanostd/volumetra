@@ -98,6 +98,24 @@ describe('ElementPanel', () => {
     expect(await show(wall.globalId)).toContain('não é um elemento da construção');
   });
 
+  it('says in which file a repeated element counts', async () => {
+    fixture.componentRef.setInput('modelName', 'Estrutura');
+    fixture.componentRef.setInput('countedIn', 'Arquitetura');
+    const quantities = wall.quantities.map((quantity) => ({ ...quantity, used: false }));
+
+    const text = await show(wall.globalId, { ...wall, quantities });
+
+    expect(text).toMatch(/Arquivo\s*Estrutura/);
+    expect(text).toContain('também está em Arquitetura');
+    expect(text).not.toContain('nenhuma quantidade confiável');
+  });
+
+  it('counts the elements when several are chosen', async () => {
+    fixture.componentRef.setInput('selectedCount', 3);
+
+    expect(await show(wall.globalId, wall)).toContain('3 elementos escolhidos');
+  });
+
   it('shows the cost of the element, or why it has none', async () => {
     const item = {
       line: 'line',

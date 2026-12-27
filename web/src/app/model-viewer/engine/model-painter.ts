@@ -1,10 +1,16 @@
 import { type FragmentsModel, type MaterialDefinition, RenderedFaces } from '@thatopen/fragments';
 import { Color } from 'three';
-import type { Appearance } from '../appearance';
 import { localIdsOf, paintableIdsOf } from './model-items';
 
 const SELECTED = paint('#e8590c');
 const MARKED = paint('#7048c8');
+
+export interface ModelAppearance {
+  selected: readonly string[];
+  isolate: boolean;
+  marked: readonly string[];
+  hidden: readonly string[];
+}
 
 export class ModelPainter {
   private queue: Promise<void> = Promise.resolve();
@@ -15,12 +21,12 @@ export class ModelPainter {
     private readonly signal: AbortSignal,
   ) {}
 
-  show(appearance: Appearance): Promise<void> {
+  show(appearance: ModelAppearance): Promise<void> {
     this.queue = this.queue.then(() => this.apply(appearance));
     return this.queue;
   }
 
-  private async apply({ selected, isolate, marked, hidden }: Appearance): Promise<void> {
+  private async apply({ selected, isolate, marked, hidden }: ModelAppearance): Promise<void> {
     if (this.signal.aborted) return;
     const [selectedIds, markedIds, hiddenIds] = await Promise.all([
       paintableIdsOf(this.model, selected),
@@ -30,7 +36,7 @@ export class ModelPainter {
     await this.hide(hiddenIds);
     await this.highlight(markedIds, selectedIds);
     if (this.signal.aborted) return;
-    if (isolate && selectedIds.length) await this.model.setGhostItems(selectedIds, true);
+    if (isolate) await this.model.setGhostItems(selectedIds, true);
     else this.model.clearGhost();
   }
 

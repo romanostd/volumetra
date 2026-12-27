@@ -11,6 +11,18 @@ export type UploadStep = 'compressing' | 'sending' | 'checking';
 export interface UploadProblem {
   code: string;
   line?: number;
+  fileName?: string;
+}
+
+export interface SampleFile {
+  url: string;
+  name: string;
+}
+
+export interface UploadPosition {
+  current: number;
+  total: number;
+  fileName: string;
 }
 
 @Injectable()
@@ -22,38 +34,54 @@ export class IfcUploader {
   private readonly currentStep = signal<UploadStep | null>(null);
   private readonly sentFraction = signal(0);
   private readonly currentProblem = signal<UploadProblem | null>(null);
+  private readonly currentPosition = signal<UploadPosition | null>(null);
   readonly step = this.currentStep.asReadonly();
   readonly sent = this.sentFraction.asReadonly();
   readonly problem = this.currentProblem.asReadonly();
+  readonly position = this.currentPosition.asReadonly();
 
-  async uploadSample(url: string, fileName: string, maxBytes?: number): Promise<string | null> {
+  async uploadSamples(samples: readonly SampleFile[], maxBytes?: number): Promise<ImportView[]> {
+    if (this.currentStep()) return [];
     this.currentProblem.set(null);
     try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return await this.upload(new File([await response.blob()], fileName), maxBytes);
+      return await this.uploadAll(await Promise.all(samples.map(download)), maxBytes);
     } catch {
       this.currentProblem.set({ code: 'unavailable' });
-      return null;
+      return [];
     }
   }
 
-  async upload(file: File, maxBytes?: number): Promise<string | null> {
-    if (this.currentStep()) return null;
+  async uploadAll(files: readonly File[], maxBytes?: number): Promise<ImportView[]> {
+    if (this.currentStep()) return [];
+    const sent = new Map<string, ImportView>();
+    try {
+      for (const [index, file] of files.entries()) {
+        this.currentPosition.set({ current: index + 1, total: files.length, fileName: file.name });
+        const accepted = await this.upload(file, maxBytes);
+        if (!accepted) return [];
+        sent.set(accepted.id, accepted);
+      }
+      return [...sent.values()];
+    } finally {
+      this.currentPosition.set(null);
+    }
+  }
+
+  private async upload(file: File, maxBytes?: number): Promise<ImportView | null> {
     this.currentProblem.set(null);
     this.currentStep.set('compressing');
     try {
       const problem = await checkIfc(file, maxBytes);
       if (problem) {
-        this.currentProblem.set({ code: problem });
+        this.currentProblem.set({ code: problem, fileName: file.name });
         return null;
       }
       const accepted = await this.send(await gzip(file), file.name);
       if (!accepted) return null;
       await this.localModels.save(accepted.id, file, accepted.expiresAt);
-      return accepted.id;
+      return accepted;
     } catch (error) {
-      this.currentProblem.set(problemOf(error));
+      this.currentProblem.set({ ...problemOf(error), fileName: file.name });
       return null;
     } finally {
       this.currentStep.set(null);
@@ -76,6 +104,12 @@ export class IfcUploader {
     );
     return last && 'accepted' in last ? last.accepted : null;
   }
+}
+
+async function download({ url, name }: SampleFile): Promise<File> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return new File([await response.blob()], name);
 }
 
 function problemOf(error: unknown): UploadProblem {

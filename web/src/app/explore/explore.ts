@@ -3,8 +3,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { exampleFile, findExample } from '../examples/examples';
 import { Budget } from '../budget/budget';
+import { WorkspaceModel } from '../federation/workspace-model';
 import { I18n } from '../i18n/i18n';
-import { ModelTakeoff } from '../takeoff/takeoff';
+import { ProjectTakeoff } from '../takeoff/takeoff';
 import { ModelWorkspace } from './model-workspace';
 
 @Component({
@@ -19,16 +20,26 @@ export class Explore {
 
   protected readonly i18n = inject(I18n);
   protected readonly example = computed(() => findExample(this.id()));
-  protected readonly modelUrl = computed(() => {
-    const example = this.example();
-    return example ? exampleFile(example.id, 'model.frag') : null;
-  });
-  protected readonly takeoff = httpResource<ModelTakeoff>(() => {
+  protected readonly takeoff = httpResource<ProjectTakeoff>(() => {
     const example = this.example();
     return example && exampleFile(example.id, 'takeoff.json');
   });
   protected readonly budget = httpResource<Budget>(() => {
     const example = this.example();
-    return example && exampleFile(example.id, 'budget.json');
+    return example?.hasBudget ? exampleFile(example.id, 'budget.json') : undefined;
+  });
+  protected readonly project = computed(() =>
+    this.takeoff.hasValue() ? this.takeoff.value() : undefined,
+  );
+  protected readonly models = computed<WorkspaceModel[]>(() => {
+    const example = this.example();
+    if (!example) return [];
+    const { disciplines } = this.i18n.messages().federation;
+    return example.models.map((id) => ({
+      id,
+      name: disciplines[id] ?? id,
+      url: exampleFile(example.id, `${id}.frag`),
+      takeoff: this.project()?.models.find(({ modelId }) => modelId === id)?.takeoff,
+    }));
   });
 }

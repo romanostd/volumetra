@@ -26,4 +26,4 @@
 | `deploy.yml` | uma página por rota e a `404.html` | O Pages não conhece as rotas do Angular |
 | `wake-api.yml` | acorda a API a cada 6 horas | Dormindo, ela não apaga o que passou de 24 horas |
 | `dependabot.yml` | sem TypeScript 7 e sem `@types/node` novo | O Angular 22 não aceita o primeiro; o segundo acompanha o `.nvmrc` |
-| `samples/build-examples.sh` | não refaz um `model.frag` existente | O conversor grava um id novo a cada vez e engordaria o Git |
+| `samples/build-examples.sh` | não refaz um `.frag` existente | O conversor grava um id novo a cada vez e engordaria o Git |

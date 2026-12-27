@@ -1,0 +1,12 @@
+<div #canvas class="canvas" (pointerdown)="press($event)" (click)="pick($event)"></div>
+@switch (state()) {
+  @case ('loading') {
+    <p role="status">{{ i18n.messages().viewer.loading }}</p>
+  }
+  @case ('ready') {
+    <p class="hint">{{ i18n.messages().viewer.hint }}</p>
+  }
+  @case ('error') {
+    <p role="alert">{{ i18n.messages().viewer.error }}</p>
+  }
+}

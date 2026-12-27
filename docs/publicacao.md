@@ -1,6 +1,9 @@
 # Publicação
 
 O workflow `Deploy` roda a cada push na `main`: testes, imagem e, em paralelo, API e site.
+No fim, `smoke` abre o site publicado, vê um exemplo em 3D e envia o arquivo de exemplo à API. Se falhar,
+os traces ficam na execução. Para rodar daqui: `cd web && SITE_URL=<endereço do site>/ npm run e2e:live`.
+
 As duas publicações esperam aprovação no GitHub. A variável de repositório `API_HOST`
 define onde a API vai (`render` ou `azure`); sem ela, só o site é publicado.
 

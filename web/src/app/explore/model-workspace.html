@@ -65,6 +65,8 @@
         (selected)="pickInList($event)"
         (lineSelected)="pickLine($event)"
       />
+    } @else if (table() === 'materials' && budget()) {
+      <app-material-list [budget]="budget()!" [selectedIds]="selectedIds()" />
     } @else {
       @if (budget(); as current) {
         <app-budget-table

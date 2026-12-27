@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { Budget, BudgetChoice, BudgetItem } from '../budget/budget';
 import { BudgetTable } from '../budget/budget-table';
+import { MaterialList } from '../budget/material-list';
 import { I18n } from '../i18n/i18n';
 import { Appearance } from '../model-viewer/appearance';
 import { ModelViewer } from '../model-viewer/model-viewer';
@@ -24,7 +25,7 @@ import { TakeoffTable } from '../takeoff/takeoff-table';
 /** O 3D de um lado e os dados do outro, com a mesma seleção. Serve aos exemplos e aos envios. */
 @Component({
   selector: 'app-model-workspace',
-  imports: [BudgetTable, ElementPanel, ModelViewer, TakeoffTable],
+  imports: [BudgetTable, ElementPanel, MaterialList, ModelViewer, TakeoffTable],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './model-workspace.html',
   styleUrl: './model-workspace.css',
@@ -46,7 +47,7 @@ export class ModelWorkspace {
   readonly outOfTheWay = input<readonly string[]>([]);
 
   protected readonly i18n = inject(I18n);
-  protected readonly tables = ['budget', 'takeoff'] as const;
+  protected readonly tables = ['budget', 'materials', 'takeoff'] as const;
   protected readonly table = signal<(typeof this.tables)[number]>('budget');
   private readonly budgetTable = viewChild(BudgetTable);
   /** Um elemento ou uma linha inteira, nunca os dois. */

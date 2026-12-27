@@ -200,6 +200,20 @@ const pt = {
       OutOfRange: 'quantidade absurda no arquivo',
     },
   },
+  materials: {
+    title: 'Materiais',
+    scope: 'Gerar para',
+    all: 'Toda a construção',
+    selection: (count: string) => `Só a seleção (${count})`,
+    howToSelect: 'Para gerar só de uma parte, escolha elementos no 3D ou uma linha do orçamento.',
+    material: 'Material',
+    input: 'Insumo',
+    quantity: 'Quantidade',
+    empty: 'Nenhum material: falta escolher composições de custo para estes elementos.',
+    others: (count: string) => `Mão de obra, equipamentos e outros: ${count}`,
+    withoutInputs:
+      'A tabela de preços não traz os insumos destas composições, e eles faltam na lista:',
+  },
   sinapi: {
     title: 'Usar os preços do SINAPI',
     intro:
@@ -474,6 +488,19 @@ const en: Messages = {
       NotInReference: 'not in this price table',
       OutOfRange: 'absurd quantity in the file',
     },
+  },
+  materials: {
+    title: 'Materials',
+    scope: 'Generate for',
+    all: 'The whole building',
+    selection: (count: string) => `Selection only (${count})`,
+    howToSelect: 'To cover only a part, choose elements in 3D or a budget line.',
+    material: 'Material',
+    input: 'Input',
+    quantity: 'Quantity',
+    empty: 'No materials: these elements have no cost compositions yet.',
+    others: (count: string) => `Labor, equipment and others: ${count}`,
+    withoutInputs: 'The price table has no inputs for these compositions, so the list lacks them:',
   },
   sinapi: {
     title: 'Use SINAPI prices',

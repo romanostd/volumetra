@@ -15,6 +15,13 @@ export class I18n {
   private readonly numberFormat = computed(
     () => new Intl.NumberFormat(this.language(), { maximumFractionDigits: 3 }),
   );
+  private readonly meterFormat = computed(
+    () =>
+      new Intl.NumberFormat(this.language(), {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+  );
   private readonly dateFormat = computed(
     () => new Intl.DateTimeFormat(this.language(), { dateStyle: 'short', timeStyle: 'short' }),
   );
@@ -28,6 +35,10 @@ export class I18n {
 
   number(value: number): string {
     return this.numberFormat().format(value);
+  }
+
+  meters(value: number): string {
+    return `${this.meterFormat().format(value)} m`;
   }
 
   megabytes(bytes: number): string {

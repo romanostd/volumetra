@@ -1,0 +1,40 @@
+@let text = i18n.messages().tools;
+@if (tools.section(); as section) {
+  <fieldset>
+    <legend>{{ text.section }}</legend>
+    <div class="axes">
+      @for (axis of axes; track axis) {
+        <label>
+          <input
+            type="radio"
+            name="section-axis"
+            [checked]="axis === section.axis"
+            (change)="tools.changeSection({ axis })"
+          />
+          {{ text.axes[axis] }}
+        </label>
+      }
+    </div>
+    <label class="position">
+      <span>{{ text.position }}</span>
+      <input
+        type="range"
+        min="0"
+        max="1"
+        step="0.01"
+        [value]="section.position"
+        [attr.aria-valuetext]="distance()"
+        (input)="move($event)"
+      />
+      <output>{{ distance() }}</output>
+    </label>
+    <label>
+      <input
+        type="checkbox"
+        [checked]="section.flipped"
+        (change)="tools.changeSection({ flipped: !section.flipped })"
+      />
+      {{ text.flip }}
+    </label>
+  </fieldset>
+}

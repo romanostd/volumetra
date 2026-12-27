@@ -1,0 +1,16 @@
+<svg aria-hidden="true">
+  @for (line of lines(); track $index) {
+    <line
+      [attr.x1]="line.start.x"
+      [attr.y1]="line.start.y"
+      [attr.x2]="line.end.x"
+      [attr.y2]="line.end.y"
+    />
+    <circle r="4" [attr.cx]="line.start.x" [attr.cy]="line.start.y" />
+    <circle r="4" [attr.cx]="line.end.x" [attr.cy]="line.end.y" />
+    <text dy="-8" [attr.x]="line.middle.x" [attr.y]="line.middle.y">{{ line.label }}</text>
+  }
+  @if (pending(); as point) {
+    <circle class="pending" r="6" [attr.cx]="point.x" [attr.cy]="point.y" />
+  }
+</svg>

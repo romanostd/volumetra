@@ -8,6 +8,7 @@
       [appearance]="appearance()"
       (picked)="pickInModel($event)"
       (placed)="placement.set($event)"
+      (photographed)="previewed.emit($event)"
     >
       <app-viewer-toolbar
         [canSelectSimilar]="similar().length > 0"

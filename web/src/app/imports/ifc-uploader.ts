@@ -58,7 +58,7 @@ export class IfcUploader {
       for (const [index, file] of files.entries()) {
         this.currentPosition.set({ current: index + 1, total: files.length, fileName: file.name });
         const accepted = await this.upload(file, maxBytes);
-        if (!accepted) return [];
+        if (!accepted) break;
         sent.set(accepted.id, accepted);
       }
       return [...sent.values()];
@@ -78,7 +78,7 @@ export class IfcUploader {
       }
       const accepted = await this.send(await gzip(file), file.name);
       if (!accepted) return null;
-      await this.localModels.save(accepted.id, file, accepted.expiresAt);
+      await this.localModels.save(accepted.id, file);
       return accepted;
     } catch (error) {
       this.currentProblem.set({ ...problemOf(error), fileName: file.name });

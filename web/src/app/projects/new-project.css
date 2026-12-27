@@ -1,0 +1,67 @@
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem);
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 750;
+  font-stretch: 82%;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0 0 1.5rem;
+  font-size: 1.125rem;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+label {
+  flex-basis: 100%;
+  font-weight: 650;
+}
+
+input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: #fff;
+  color: inherit;
+}
+
+button {
+  padding: 0.7rem 1.25rem;
+  border: 0;
+  background: var(--selected);
+  color: #fff;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: var(--line);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.problem {
+  padding-left: 0.75rem;
+  border-left: 4px solid var(--selected);
+  font-weight: 650;
+}
+
+.note {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}

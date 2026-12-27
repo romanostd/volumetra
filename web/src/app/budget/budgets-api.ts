@@ -8,18 +8,13 @@ declare const API_URL: string;
 
 const REFERENCES = `${API_URL}/api/cost-references`;
 
-export interface BudgetOwner {
-  readonly kind: 'imports' | 'projects';
-  readonly id: string;
-}
-
 @Injectable({ providedIn: 'root' })
 export class BudgetsApi {
   private readonly http = inject(HttpClient);
   private readonly headers = { 'X-Visitor': visitorId() };
 
-  budget(owner: BudgetOwner): HttpResourceRequest {
-    return { url: budgetUrl(owner), headers: this.headers };
+  budget(project: string): HttpResourceRequest {
+    return { url: budgetUrl(project), headers: this.headers };
   }
 
   references(): HttpResourceRequest {
@@ -42,26 +37,26 @@ export class BudgetsApi {
     return this.http.post<CostReference>(REFERENCES, form, { headers: this.headers });
   }
 
-  setItem(owner: BudgetOwner, choice: BudgetChoice): Observable<Budget> {
-    return this.http.put<Budget>(`${budgetUrl(owner)}/items`, choice, { headers: this.headers });
+  setItem(project: string, choice: BudgetChoice): Observable<Budget> {
+    return this.http.put<Budget>(`${budgetUrl(project)}/items`, choice, { headers: this.headers });
   }
 
-  removeItem(owner: BudgetOwner, { model, line, code }: BudgetItem): Observable<Budget> {
-    return this.http.delete<Budget>(`${budgetUrl(owner)}/items`, {
+  removeItem(project: string, { model, line, code }: BudgetItem): Observable<Budget> {
+    return this.http.delete<Budget>(`${budgetUrl(project)}/items`, {
       headers: this.headers,
       params: { model, line, composition: code },
     });
   }
 
-  setReference(owner: BudgetOwner, reference: string): Observable<Budget> {
+  setReference(project: string, reference: string): Observable<Budget> {
     return this.http.put<Budget>(
-      `${budgetUrl(owner)}/reference`,
+      `${budgetUrl(project)}/reference`,
       { reference },
       { headers: this.headers },
     );
   }
 }
 
-function budgetUrl({ kind, id }: BudgetOwner): string {
-  return `${API_URL}/api/${kind}/${id}/budget`;
+function budgetUrl(project: string): string {
+  return `${API_URL}/api/projects/${project}/budget`;
 }

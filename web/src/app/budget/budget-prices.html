@@ -1,15 +1,22 @@
 @let text = i18n.messages().budget;
 @let references = editor().references;
-@if (editor().current(); as budget) {
-  @if (references.hasValue() && references.value().length > 1) {
+@if (editor().pricesAreGone()) {
+  <p role="alert">{{ text.pricesGone }}</p>
+}
+@if (editor().current() || editor().pricesAreGone()) {
+  @let used = editor().current()?.reference?.id;
+  @if (references.hasValue() && (references.value().length > 1 || !used)) {
     <label>
       {{ text.reference }}
       <select
         [disabled]="editor().saving()"
         (change)="editor().changeReference($any($event.target).value)"
       >
+        @if (!used) {
+          <option value="" disabled selected>{{ text.chooseReference }}</option>
+        }
         @for (reference of references.value(); track reference.id) {
-          <option [value]="reference.id" [selected]="reference.id === budget.reference.id">
+          <option [value]="reference.id" [selected]="reference.id === used">
             {{ reference.source }} {{ reference.state }}, {{ i18n.month(reference.month) }},
             {{ reference.basis }}
           </option>

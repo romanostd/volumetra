@@ -42,6 +42,7 @@ export class ModelViewer {
   readonly appearance = input.required<Appearance>();
   readonly picked = output<ElementPick>();
   readonly placed = output<ModelPlacement>();
+  readonly photographed = output<Blob>();
 
   protected readonly i18n = inject(I18n);
   protected readonly state = signal<'loading' | 'ready' | 'error'>('loading');
@@ -130,6 +131,9 @@ export class ModelViewer {
       await this.viewer.show(this.appearance());
       if (this.aborter.signal.aborted) return;
       this.state.set('ready');
+      const photo = await this.viewer.photograph();
+      if (this.aborter.signal.aborted) return;
+      if (photo) this.photographed.emit(photo);
       if (files.length === 1) return;
       const placement = await this.viewer.placement();
       if (!this.aborter.signal.aborted) this.placed.emit(placement);

@@ -40,6 +40,8 @@ const FIELD_OF_VIEW = 60;
 const NEAREST = 1;
 const FARTHEST = 1000;
 const SHARPEST_PIXEL_RATIO = 2;
+const PHOTO_WIDTH = 600;
+const PHOTO_HEIGHT = 400;
 
 export class Stage {
   readonly scene = new Scene();
@@ -91,6 +93,21 @@ export class Stage {
       finish();
       this.redraw();
     }
+  }
+
+  photograph(): Promise<Blob | null> {
+    const photo = document.createElement('canvas');
+    photo.width = PHOTO_WIDTH;
+    photo.height = PHOTO_HEIGHT;
+    const { width, height } = this.canvas;
+    const scale = Math.max(PHOTO_WIDTH / width, PHOTO_HEIGHT / height);
+    const [shownWidth, shownHeight] = [PHOTO_WIDTH / scale, PHOTO_HEIGHT / scale];
+    const [left, top] = [(width - shownWidth) / 2, (height - shownHeight) / 2];
+    this.renderer.render(this.scene, this.camera);
+    photo
+      .getContext('2d')
+      ?.drawImage(this.canvas, left, top, shownWidth, shownHeight, 0, 0, photo.width, photo.height);
+    return new Promise((resolve) => photo.toBlob(resolve, 'image/webp'));
   }
 
   dispose(): void {

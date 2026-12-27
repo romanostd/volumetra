@@ -1,4 +1,5 @@
 import { Page, expect as base, test } from '@playwright/test';
+import { newProject } from './project';
 import { workbook } from './spreadsheet';
 
 test.use({ locale: 'pt-BR' });
@@ -63,7 +64,7 @@ test('a file that is not the price table is refused with the reason', async ({ p
 });
 
 async function openSample(page: Page): Promise<void> {
-  await page.goto('/upload');
+  await newProject(page);
   await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
   await expect(page.getByTestId('budget-total')).toHaveText(/R\$\s0,00/);
 }

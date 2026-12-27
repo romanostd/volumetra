@@ -29,10 +29,6 @@ header {
   text-decoration: none;
 }
 
-.source {
-  margin-right: 0.75rem;
-}
-
 button {
   padding: 0.25rem 0.6rem;
   border: 0;
@@ -47,10 +43,4 @@ button[aria-pressed='true'] {
 
 :focus-visible {
   outline-color: #ffb27d;
-}
-
-@media (max-width: 30rem) {
-  .source {
-    display: none;
-  }
 }

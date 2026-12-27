@@ -91,6 +91,10 @@ export class ViewerScene {
     if (!this.disposed) await this.stage.redrawWhile(this.fragments.update(true));
   }
 
+  photograph(): Promise<Blob | null> {
+    return this.stage.photograph();
+  }
+
   private add(model: FragmentsModel): void {
     model.useCamera(this.stage.camera);
     model.useClippingPlanes(this.stage.clippingPlanes);

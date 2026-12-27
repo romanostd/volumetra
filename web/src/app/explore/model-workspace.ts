@@ -69,6 +69,7 @@ export class ModelWorkspace {
   readonly itemAdded = output<BudgetChoice>();
   readonly itemRemoved = output<BudgetItem>();
   readonly countRepetitionsChange = output<boolean>();
+  readonly previewed = output<Blob>();
 
   protected readonly i18n = inject(I18n);
   protected readonly selection = inject(ElementSelection);

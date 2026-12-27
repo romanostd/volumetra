@@ -113,6 +113,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
+    outputs:
+      url: ${{ steps.pages.outputs.page_url }}
     permissions:
       contents: read
       id-token: write
@@ -143,3 +145,33 @@ jobs:
           path: web/dist/volumetra-web/browser
       - id: pages
         uses: actions/deploy-pages@v5
+
+  smoke:
+    if: ${{ !cancelled() && needs.web.result == 'success' && needs.api-render.result != 'failure' && needs.api-azure.result != 'failure' }}
+    needs: [web, api-render, api-azure]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e:live
+        env:
+          SITE_URL: ${{ needs.web.outputs.url }}
+          API_EXPECTED: ${{ vars.API_HOST }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: live-traces
+          path: web/test-results
+          retention-days: 7

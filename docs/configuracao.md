@@ -6,7 +6,7 @@
 | `web/src/app/app.config.ts` | `withXhr()` | O `fetch` não informa o progresso de um envio |
 | `web/src/app/model-viewer/convert-ifc.ts` | worker descartável | O web-ifc não devolve a memória nativa; ela some com o worker |
 | `web/eslint.config.mjs` | duas regras de teclado desligadas em `model-viewer.html` | Apontar no 3D exige ponteiro. Por teclado, o caminho é a tabela |
-| `web/playwright.config.ts` | WebGL por software | O CI não tem GPU |
+| `web/playwright.browser.ts` | WebGL por software | O CI não tem GPU |
 | `api/Directory.Build.props` | arquivo de documentação ligado, CS1591 desligado | O aviso de `using` sem uso (IDE0005) exige o arquivo |
 | `api/Dockerfile` | imagem `chiseled-extra` | Sem shell e sem root. A variante `extra` traz o ICU: sem ele, o xBIM lê todo número como 0, sem erro |
 | `api/smoke-test.sh` | confere uma quantidade conhecida | Pega o caso acima na própria imagem |

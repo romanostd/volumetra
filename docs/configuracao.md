@@ -20,6 +20,7 @@
 | `ModelsDbContext.cs` | resultado em `json`, e não `jsonb` | Guarda números e ordem como foram gerados |
 | `DatabaseSchema.cs` | tabelas criadas no primeiro uso | A API responde `/health/live` mesmo com o banco fora do ar |
 | `compose.yaml` | painel do Aspire sem senha e em perfil próprio | Só atende a própria máquina e só sobe quando pedido |
+| `appsettings.json` | `Projects:Retention` de 90 dias e `Imports:StoredBytes` de 300 MB | Projeto sem cadastro precisa de prazo e teto para caber no banco gratuito ([ADR 0017](adr/0017-projetos-guardados.md)) |
 | `appsettings.json` | `Npgsql` só a partir de aviso | Ele registra cada consulta, com o texto inteiro |
 | `compose.yaml` | senha no arquivo | Só para desenvolvimento; a porta atende apenas a própria máquina |
 | `compose.yaml` | volume em `/var/lib/postgresql` | A partir da 18, a imagem guarda os dados numa subpasta com a versão |
@@ -29,6 +30,6 @@
 | `deploy.yml` | espera o commit em `/version` | A versão antiga responde até a nova assumir |
 | `deploy.yml` | login no Azure por OIDC | Nenhuma senha da nuvem fica no GitHub |
 | `deploy.yml` | uma página por rota e a `404.html` | O Pages não conhece as rotas do Angular |
-| `wake-api.yml` | acorda a API a cada 6 horas | Dormindo, ela não apaga o que passou de 24 horas |
+| `wake-api.yml` | acorda a API a cada 6 horas | Dormindo, ela não apaga o que venceu |
 | `dependabot.yml` | sem TypeScript 7 e sem `@types/node` novo | O Angular 22 não aceita o primeiro; o segundo acompanha o `.nvmrc` |
 | `samples/build-examples.sh` | não refaz um `.frag` existente | O conversor grava um id novo a cada vez e engordaria o Git |

@@ -1,6 +1,6 @@
 # ADR 0012: modelos federados
 
-- Status: proposta
+- Status: proposta; o vencimento do projeto (item 3) mudou no [ADR 0017](0017-projetos-guardados.md)
 - Data: 2026-12-27
 
 ## Contexto

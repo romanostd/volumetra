@@ -1,6 +1,6 @@
 # ADR 0010: preços enviados pela pessoa e orçamento preso à referência
 
-- Status: proposta
+- Status: proposta; o prazo da tabela e o orçamento de arquivo sozinho mudaram no [ADR 0017](0017-projetos-guardados.md)
 - Data: 2026-12-27
 
 ## Contexto

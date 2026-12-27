@@ -1,6 +1,6 @@
 # ADR 0014: limites de uso em duas camadas
 
-- Status: proposta
+- Status: proposta; a contagem de envios ganhou tabela própria no [ADR 0017](0017-projetos-guardados.md)
 - Data: 2026-12-27
 
 ## Contexto

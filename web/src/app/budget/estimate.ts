@@ -47,8 +47,12 @@ function inputsOf(needs: { item: BudgetItem; quantity: number }[]): Omit<Estimat
 
   const sorted = [...inputs.values()].sort((a, b) => a.description.localeCompare(b.description));
   return {
-    materials: sorted.filter(({ kind }) => kind === 'Material'),
-    otherInputs: sorted.filter(({ kind }) => kind !== 'Material'),
+    materials: sorted.filter(({ kind }) => mayBeMaterial(kind)),
+    otherInputs: sorted.filter(({ kind }) => !mayBeMaterial(kind)),
     withoutInputs: used.filter(({ item }) => !item.inputs).map(({ item }) => item),
   };
+}
+
+function mayBeMaterial(kind: Input['kind']): boolean {
+  return kind === 'Material' || kind === 'Unclassified';
 }

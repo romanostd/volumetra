@@ -259,6 +259,7 @@ const pt = {
     quantity: 'Quantidade',
     empty: 'Nenhum material: falta escolher composições de custo para estes elementos.',
     others: (count: string) => `Mão de obra, equipamentos e outros: ${count}`,
+    unclassified: 'sem preço nem classificação na tabela',
     withoutInputs:
       'A tabela de preços não traz os insumos destas composições, e eles faltam na lista:',
   },
@@ -642,6 +643,7 @@ const en: Messages = {
     quantity: 'Quantity',
     empty: 'No materials: these elements have no cost compositions yet.',
     others: (count: string) => `Labor, equipment and others: ${count}`,
+    unclassified: 'no price or classification in the table',
     withoutInputs: 'The price table has no inputs for these compositions, so the list lacks them:',
   },
   sinapi: {

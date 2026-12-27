@@ -348,7 +348,7 @@ export interface components {
       kind: components['schemas']['InputKind'];
     };
     /** @enum {unknown} */
-    InputKind: 'Material' | 'Labor' | 'Equipment' | 'Other';
+    InputKind: 'Material' | 'Labor' | 'Equipment' | 'Other' | 'Unclassified';
     InputPerUnit: {
       input: components['schemas']['Input'];
       /** Format: double */

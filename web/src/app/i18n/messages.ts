@@ -41,8 +41,8 @@ const pt = {
     useSample: 'Enviar o arquivo de exemplo',
     downloadSample: 'baixar o exemplo (142 KB)',
     sampleCredit: '© buildingSMART International Ltd., CC BY 4.0',
-    limits: (size: string, count: string, hours: string) =>
-      `Até ${size} por arquivo e ${count} envios a cada ${hours} horas.`,
+    limits: (size: string, count: string, total: string, hours: string) =>
+      `Até ${size} por arquivo e ${count} arquivos a cada ${hours} horas, somando no máximo ${total}.`,
     remaining: (count: number) =>
       count === 0
         ? 'Você já usou todos os envios.'
@@ -69,7 +69,7 @@ const pt = {
       'too-large': 'O arquivo passa do limite de tamanho.',
       'unsupported-schema': 'Esta versão do IFC não é aceita. Exporte como IFC2x3, IFC4 ou IFC4.3.',
       truncated: 'O arquivo está incompleto. Exporte ou baixe de novo.',
-      'visitor-limit': 'Você já usou os envios das últimas 24 horas.',
+      'visitor-limit': 'Este arquivo passa do que você ainda pode enviar em 24 horas.',
       'daily-limit': 'O site atingiu o limite de envios de hoje. Tente amanhã.',
       unavailable: 'Não foi possível enviar. Tente de novo em alguns minutos.',
     } as Record<string, string>,
@@ -315,8 +315,8 @@ const en: Messages = {
     useSample: 'Send the sample file',
     downloadSample: 'download the sample (142 KB)',
     sampleCredit: '© buildingSMART International Ltd., CC BY 4.0',
-    limits: (size, count, hours) =>
-      `Up to ${size} per file and ${count} uploads every ${hours} hours.`,
+    limits: (size, count, total, hours) =>
+      `Up to ${size} per file and ${count} files every ${hours} hours, ${total} in all.`,
     remaining: (count) =>
       count === 0
         ? 'You have used all your uploads.'
@@ -344,7 +344,7 @@ const en: Messages = {
       'unsupported-schema':
         'This IFC version is not accepted. Export it as IFC2x3, IFC4 or IFC4.3.',
       truncated: 'The file is incomplete. Export or download it again.',
-      'visitor-limit': 'You have used your uploads for the last 24 hours.',
+      'visitor-limit': 'This file is over what you can still send within 24 hours.',
       'daily-limit': 'The site has reached its upload limit for today. Try again tomorrow.',
       unavailable: 'The file could not be sent. Try again in a few minutes.',
     },

@@ -30,6 +30,8 @@ public sealed record ImportView(
 public sealed record ImportList(
     ImportLimits Limits,
     [property: Description("Envios que este visitante ainda pode fazer agora.")] int Remaining,
+    [property: Description("Bytes, já descompactados, que ele ainda pode enviar agora.")] long RemainingBytes,
     IReadOnlyList<ImportView> Imports);
 
-public sealed record ImportLimits(long MaxFileBytes, long MaxCompressedBytes, int PerVisitor, int RetentionHours);
+public sealed record ImportLimits(
+    long MaxFileBytes, long MaxCompressedBytes, int PerVisitor, long PerVisitorBytes, int RetentionHours);

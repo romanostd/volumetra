@@ -232,6 +232,8 @@ export interface components {
       maxCompressedBytes: number;
       /** Format: int32 */
       perVisitor: number;
+      /** Format: int64 */
+      perVisitorBytes: number;
       /** Format: int32 */
       retentionHours: number;
     };
@@ -242,6 +244,11 @@ export interface components {
        * @description Envios que este visitante ainda pode fazer agora.
        */
       remaining: number;
+      /**
+       * Format: int64
+       * @description Bytes, já descompactados, que ele ainda pode enviar agora.
+       */
+      remainingBytes: number;
       imports: components['schemas']['ImportView'][];
     };
     /** @enum {unknown} */

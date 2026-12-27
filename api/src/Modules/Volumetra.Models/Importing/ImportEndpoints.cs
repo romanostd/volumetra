@@ -100,8 +100,14 @@ internal static class ImportEndpoints
             .OrderByDescending(import => import.CreatedAt)
             .ToListAsync(cancellation);
         return new(
-            new(options.MaxFileBytes, options.MaxCompressedBytes, options.PerVisitor, (int)options.Retention.TotalHours),
+            new(
+                options.MaxFileBytes,
+                options.MaxCompressedBytes,
+                options.PerVisitor,
+                options.PerVisitorBytes,
+                (int)options.Retention.TotalHours),
             Math.Max(0, options.PerVisitor - imports.Count),
+            Math.Max(0, options.PerVisitorBytes - imports.Sum(import => import.SizeBytes)),
             [.. imports.Select(import => ImportView.From(import))]);
     }
 

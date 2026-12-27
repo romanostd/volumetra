@@ -42,7 +42,8 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Single(answers.Select(answer => answer.Id).Distinct());
         var list = await List(client);
         Assert.Single(list.Imports);
-        Assert.Equal(2, list.Remaining);
+        Assert.Equal(9, list.Remaining);
+        Assert.Equal(list.Limits.PerVisitorBytes - Ifcs.Sample.Length, list.RemainingBytes);
     }
 
     [Fact]
@@ -62,7 +63,7 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         var renewed = await Send(client, Ifcs.Sample);
         Assert.False((await Finished(client, renewed.Id)).Outdated);
         Assert.NotNull(await client.GetFromJsonAsync<ModelTakeoff>($"/api/imports/{renewed.Id}/takeoff", Cancellation));
-        Assert.Equal(2, (await List(client)).Remaining);
+        Assert.Equal(9, (await List(client)).Remaining);
     }
 
     [Fact]
@@ -86,7 +87,8 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
     [Fact]
     public async Task Limits_hold_even_for_simultaneous_uploads()
     {
-        await using var app = api.Start(await api.CreateDatabaseAsync(), ("Imports:PerDay", "5"));
+        await using var app = api.Start(
+            await api.CreateDatabaseAsync(), ("Imports:PerVisitor", "3"), ("Imports:PerDay", "5"));
         using var first = ClientFor(app, Guid.NewGuid());
         using var second = ClientFor(app, Guid.NewGuid());
 
@@ -97,6 +99,21 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Equal(["visitor-limit"], await Codes(ofFirst));
         Assert.Equal(2, ofSecond.Count(response => response.StatusCode == HttpStatusCode.Accepted));
         Assert.Equal(["daily-limit"], await Codes(ofSecond));
+    }
+
+    [Fact]
+    public async Task Visitor_may_send_many_small_files_but_not_too_much_in_total()
+    {
+        var size = Numbered(0).Length;
+        await using var app = api.Start(await api.CreateDatabaseAsync(), ("Imports:PerVisitorBytes", $"{size * 2}"));
+        using var client = ClientFor(app, Guid.NewGuid());
+
+        await Send(client, Numbered(0));
+        await Send(client, Numbered(1));
+        using var refused = await Post(client, Numbered(2));
+
+        Assert.Equal(["visitor-limit"], await Codes([refused]));
+        Assert.Equal(0, (await List(client)).RemainingBytes);
     }
 
     [Fact]
@@ -112,7 +129,7 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         await Refused(HttpStatusCode.BadRequest, "not-gzip", Ifcs.With(""));
         await Refused(HttpStatusCode.RequestEntityTooLarge, "too-large", Ifcs.Gzip([.. Ifcs.With(""), .. new byte[5_000_000]]));
         await Refused(HttpStatusCode.RequestEntityTooLarge, "too-large", new byte[60_000]);
-        Assert.Equal(3, (await List(client)).Remaining);
+        Assert.Equal(10, (await List(client)).Remaining);
 
         async Task Refused(HttpStatusCode status, string code, byte[] body)
         {
@@ -183,7 +200,7 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
 
         using var response = await client.GetAsync($"/api/imports/{import.Id}", Cancellation);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(3, (await List(client)).Remaining);
+        Assert.Equal(10, (await List(client)).Remaining);
     }
 
     private static byte[] Numbered(int number) =>

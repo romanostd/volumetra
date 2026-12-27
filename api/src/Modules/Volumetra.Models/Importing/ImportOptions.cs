@@ -6,9 +6,11 @@ internal sealed class ImportOptions
 
     public long MaxCompressedBytes { get; init; } = 12 * 1024 * 1024;
 
-    public int PerVisitor { get; init; } = 3;
+    public int PerVisitor { get; init; } = 10;
 
-    public int PerDay { get; init; } = 30;
+    public long PerVisitorBytes { get; init; } = 90 * 1024 * 1024;
+
+    public int PerDay { get; init; } = 60;
 
     public TimeSpan Retention { get; init; } = TimeSpan.FromHours(24);
 

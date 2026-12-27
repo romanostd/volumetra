@@ -12,6 +12,7 @@ no repositório: `examples.json` guarda o endereço, preso a um commit, e o SHA-
 `build-examples.sh` transforma cada IFC em `web/public/examples/<id>`:
 
 - `takeoff.json`: elementos, quantidades e totais calculados pelo .NET, no mesmo formato da API;
+- `budget.json`: o orçamento, com as composições escolhidas em `budgets/<id>.json` e preços inventados;
 - `model.frag`: o 3D convertido. Para converter de novo, apague o arquivo antes.
 
 Ele também copia `building-architecture.ifc` para `web/public/sample.ifc`, o arquivo que a página de

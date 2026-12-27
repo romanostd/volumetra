@@ -37,6 +37,15 @@ na primeira vez.
 
 `http://localhost:5080/health/ready` responde `Healthy` quando a API alcança o banco.
 
+Para ver traces, métricas e logs, suba o painel e aponte a API para ele. O painel abre em
+`http://localhost:18888`.
+
+```sh
+docker compose --profile telemetry up -d --wait
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
+  dotnet run --project api/src/Volumetra.Api --launch-profile http
+```
+
 ## Testar
 
 ```sh
@@ -96,6 +105,7 @@ docker build -f api/Dockerfile -t volumetra-api . && api/smoke-test.sh volumetra
 - [ADR 0012: modelos federados](docs/adr/0012-modelos-federados.md)
 - [ADR 0013: ferramentas do viewer](docs/adr/0013-ferramentas-do-viewer.md)
 - [ADR 0014: limites de uso em duas camadas](docs/adr/0014-limites-de-uso.md)
+- [ADR 0015: OpenTelemetry que só liga quando há destino](docs/adr/0015-observabilidade.md)
 - [Por que a configuração é assim](docs/configuracao.md)
 - [Publicação](docs/publicacao.md)
 - [Medições da etapa 0](docs/medicoes-etapa-0.md)

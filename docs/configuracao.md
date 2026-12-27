@@ -19,6 +19,8 @@
 | `IfcElementReader.cs` | geometria ignorada | É mais de 80% do arquivo ([medições](medicoes-etapa-3.md)) |
 | `ModelsDbContext.cs` | resultado em `json`, e não `jsonb` | Guarda números e ordem como foram gerados |
 | `DatabaseSchema.cs` | tabelas criadas no primeiro uso | A API responde `/health/live` mesmo com o banco fora do ar |
+| `compose.yaml` | painel do Aspire sem senha e em perfil próprio | Só atende a própria máquina e só sobe quando pedido |
+| `appsettings.json` | `Npgsql` só a partir de aviso | Ele registra cada consulta, com o texto inteiro |
 | `compose.yaml` | senha no arquivo | Só para desenvolvimento; a porta atende apenas a própria máquina |
 | `compose.yaml` | volume em `/var/lib/postgresql` | A partir da 18, a imagem guarda os dados numa subpasta com a versão |
 | `render.yaml` e `infra/main.bicep` | sondas em `/health/live` | `/health/ready` consulta o banco e não o deixaria dormir |

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -99,6 +100,7 @@ internal sealed class ImportAdmission(
         var import = new Import(
             visitor,
             networkHash,
+            Activity.Current?.Id,
             ShortName(file.FileName),
             inspection.Hash,
             inspection.Schema,

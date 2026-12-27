@@ -59,8 +59,8 @@
     @if (problemMessage(); as message) {
       <p class="problem" role="alert">{{ message }}</p>
     }
-    @if (joinFailed()) {
-      <p class="problem" role="alert">{{ text.joinFailed }}</p>
+    @if (joinProblem(); as problem) {
+      <p class="problem" role="alert">{{ text[problem] }}</p>
     }
   </section>
 

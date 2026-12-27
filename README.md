@@ -2,9 +2,12 @@
 
 Processamento de modelos 3D e motor de custos, com BIM como caso de uso.
 
-Estado: **quantitativos**. Três exemplos, ou o seu próprio IFC, abrem no navegador. Ao escolher um
-elemento no 3D ou na tabela, aparecem o material e as quantidades que o .NET leu do arquivo, com o
-motivo de cada valor recusado. A tabela soma por tipo e material. O elo entre os dois é o `GlobalId`.
+Estado: **orçamento**. Três exemplos, ou o seu próprio IFC, abrem no navegador. Ao escolher um
+elemento no 3D, aparecem o material, as quantidades que o .NET leu do arquivo e o custo. Ao escolher
+uma linha do orçamento, os elementos dela se destacam no 3D. O elo entre os dois é o `GlobalId`.
+
+Os exemplos usam preços inventados. No seu modelo, dá para usar os do SINAPI enviando a planilha
+baixada da Caixa; o projeto não redistribui esses preços ([ADR 0010](docs/adr/0010-custos-e-orcamento.md)).
 
 **[Abrir o site](https://romanostd.github.io/volumetra/)**. Os exemplos são arquivos do
 próprio site, por isso abrem mesmo com a API dormindo. O envio de arquivo depende dela, que leva
@@ -36,7 +39,7 @@ cd web && npx playwright install chromium && npm run e2e
 O `e2e` sobe o site e a API se não estiverem no ar, e precisa do Postgres do `compose.yaml`. Para
 usar um navegador já instalado, defina `CHROME_PATH`.
 
-Depois de mudar a leitura do IFC ou a regra das quantidades, gere de novo as quantidades dos exemplos. O CI recusa
+Depois de mudar a leitura do IFC, a regra das quantidades ou o cálculo do orçamento, gere de novo os exemplos. O CI recusa
 exemplos desatualizados.
 
 ```sh
@@ -61,6 +64,7 @@ docker build -f api/Dockerfile -t volumetra-api . && api/smoke-test.sh volumetra
 | Pasta | Conteúdo |
 |---|---|
 | `api/src/Volumetra.Api` | Monta os módulos; erros, CORS e saúde |
+| `api/src/Volumetra.Common` | O que todo módulo com banco usa |
 | `api/src/Modules` | Models, Takeoff (quantitativos), Costs e Budgets |
 | `web` | Site em Angular |
 | `render.yaml` | API no Render |
@@ -78,6 +82,7 @@ docker build -f api/Dockerfile -t volumetra-api . && api/smoke-test.sh volumetra
 - [ADR 0007: importação assíncrona com a fila no Postgres](docs/adr/0007-importacao-assincrona.md)
 - [ADR 0008: sem serviço de armazenamento de arquivos](docs/adr/0008-sem-armazenamento-de-arquivos.md)
 - [ADR 0009: qual quantidade do IFC vale](docs/adr/0009-quantidades-do-ifc.md)
+- [ADR 0010: preços enviados pela pessoa e orçamento preso à referência](docs/adr/0010-custos-e-orcamento.md)
 - [Publicação](docs/publicacao.md)
 - [Medições da etapa 0](docs/medicoes-etapa-0.md)
 - [Medições da etapa 2](docs/medicoes-etapa-2.md)

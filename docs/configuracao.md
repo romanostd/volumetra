@@ -12,6 +12,9 @@
 | `api/smoke-test.sh` | confere uma quantidade conhecida | Pega o caso acima na própria imagem |
 | `Program.cs` | números estritos no JSON | O padrão aceita número entre aspas, e o contrato diria "número ou texto" |
 | `Program.cs` | conexão lida na subida | Um texto malformado derruba a publicação, e não a primeira consulta |
+| `appsettings.json` | `ClientAddress:Header` com `CF-Connecting-IP` | É o cabeçalho que a borda do Render sobrescreve. O Bicep troca pelo do Azure ([ADR 0014](adr/0014-limites-de-uso.md)) |
+| `RequestLimits.cs` | corpo de até 64 KB, fora dos envios | O padrão aceita 30 MB em qualquer endpoint |
+| `RequestLimits.cs` | 503 quando a fila de envios enche, 429 quando a pessoa insiste | O site tenta de novo sozinho no primeiro caso, e não no segundo |
 | `ModelsModule.cs` | um envio conferido por vez | A conferência ocupa memória e a única fração de CPU |
 | `IfcElementReader.cs` | geometria ignorada | É mais de 80% do arquivo ([medições](medicoes-etapa-3.md)) |
 | `ModelsDbContext.cs` | resultado em `json`, e não `jsonb` | Guarda números e ordem como foram gerados |

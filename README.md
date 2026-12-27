@@ -95,6 +95,7 @@ docker build -f api/Dockerfile -t volumetra-api . && api/smoke-test.sh volumetra
 - [ADR 0011: código sem comentários e um arquivo por papel](docs/adr/0011-codigo-sem-comentarios.md)
 - [ADR 0012: modelos federados](docs/adr/0012-modelos-federados.md)
 - [ADR 0013: ferramentas do viewer](docs/adr/0013-ferramentas-do-viewer.md)
+- [ADR 0014: limites de uso em duas camadas](docs/adr/0014-limites-de-uso.md)
 - [Por que a configuração é assim](docs/configuracao.md)
 - [Publicação](docs/publicacao.md)
 - [Medições da etapa 0](docs/medicoes-etapa-0.md)

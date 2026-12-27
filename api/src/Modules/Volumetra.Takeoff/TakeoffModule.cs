@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Volumetra.Common;
 using Volumetra.Models;
 
 namespace Volumetra.Takeoff;
@@ -25,7 +26,7 @@ public static class TakeoffModule
     // Calculado a cada pedido: leva milissegundos, e mudar a regra não deixa resultado velho no banco.
     private static async Task<Results<Ok<ModelTakeoff>, ProblemHttpResult>> Get(
         Guid id,
-        [FromHeader(Name = ImportedModels.VisitorHeader)] Guid visitor,
+        [FromHeader(Name = Visitor.Header)] Guid visitor,
         ImportedModels models,
         CancellationToken cancellation) =>
         await models.ElementsAsync(id, visitor, cancellation) is { } elements

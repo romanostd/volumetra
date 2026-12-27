@@ -1,6 +1,4 @@
 using System.Net;
-using System.Net.ServerSentEvents;
-using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Volumetra.Models.Importing;
 using Volumetra.Takeoff;
@@ -193,16 +191,6 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
     private static byte[] Numbered(int number) =>
         Ifcs.With($"#1=IFCWALL('1AQAupaRP1txwK1AGiN61V',$,'Parede {number}',$,$,$,$,$,$);");
 
-    private static Task<HttpResponseMessage> Post(HttpClient client, byte[] ifc) =>
-        client.PostAsync("/api/imports", Form(Ifcs.Gzip(ifc)), Cancellation);
-
-    private static async Task<ImportView> Send(HttpClient client, byte[] ifc)
-    {
-        using var response = await Post(client, ifc);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<ImportView>(Cancellation))!;
-    }
-
     private static async Task<ImportList> List(HttpClient client) =>
         (await client.GetFromJsonAsync<ImportList>("/api/imports", Cancellation))!;
 
@@ -212,20 +200,6 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
             .Where(response => !response.IsSuccessStatusCode)
             .Select(response => response.Content.ReadFromJsonAsync<ProblemDetails>(Cancellation)));
         return [.. problems.Select(problem => problem!.Extensions["code"]!.ToString()!).Distinct()];
-    }
-
-    private static async Task<ImportView> Finished(HttpClient client, Guid id)
-    {
-        await using var stream = await client.GetStreamAsync($"/api/imports/{id}/events", Cancellation);
-        var events = SseParser.Create(stream, (_, data) => JsonSerializer.Deserialize<ImportView>(data, JsonSerializerOptions.Web)!);
-        ImportView? last = null;
-        await foreach (var item in events.EnumerateAsync(Cancellation))
-        {
-            last = item.Data;
-        }
-
-        Assert.NotNull(last);
-        return last;
     }
 
     /// <summary>Deixa no banco o que restaria se a API caísse no meio do processamento.</summary>

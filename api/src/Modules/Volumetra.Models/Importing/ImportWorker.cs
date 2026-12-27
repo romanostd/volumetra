@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using Volumetra.Common;
 using Volumetra.Models.Ifc;
 
 namespace Volumetra.Models.Importing;
@@ -15,7 +16,7 @@ namespace Volumetra.Models.Importing;
 /// </summary>
 internal sealed partial class ImportWorker(
     IDbContextFactory<ModelsDbContext> contexts,
-    ModelsSchema schema,
+    DatabaseSchema<ModelsDbContext> schema,
     ImportUpdates updates,
     IOptions<ImportOptions> options,
     TimeProvider clock,

@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using Volumetra.Common;
 using Volumetra.Models.Ifc;
 using Volumetra.Models.Importing;
 
@@ -25,11 +26,11 @@ public static class ModelsModule
             provider.GetRequiredService<NpgsqlDataSource>(),
             postgres => postgres.MigrationsHistoryTable("migrations", ModelsDbContext.Schema)));
         services.TryAddSingleton(TimeProvider.System);
-        services.AddSingleton<ModelsSchema>();
+        services.AddSingleton<DatabaseSchema<ModelsDbContext>>();
         services.AddSingleton<ImportUpdates>();
         services.AddSingleton(provider => new ImportedModels(
             provider.GetRequiredService<IDbContextFactory<ModelsDbContext>>(),
-            provider.GetRequiredService<ModelsSchema>(),
+            provider.GetRequiredService<DatabaseSchema<ModelsDbContext>>(),
             provider.GetRequiredService<TimeProvider>()));
         services.AddHostedService<ImportWorker>();
         // Conferir um envio ocupa memória e a única fração de CPU; os demais esperam a vez.

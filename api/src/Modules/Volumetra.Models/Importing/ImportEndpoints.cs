@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Volumetra.Common;
 using Volumetra.Models.Ifc;
 
 namespace Volumetra.Models.Importing;
@@ -26,7 +27,7 @@ internal static class ImportEndpoints
         var imports = routes.MapGroup("/api/imports").WithTags("Imports");
         imports.AddEndpointFilter(async (context, next) =>
         {
-            var schema = context.HttpContext.RequestServices.GetRequiredService<ModelsSchema>();
+            var schema = context.HttpContext.RequestServices.GetRequiredService<DatabaseSchema<ModelsDbContext>>();
             await schema.EnsureAsync(context.HttpContext.RequestAborted);
             return await next(context);
         });
@@ -54,7 +55,7 @@ internal static class ImportEndpoints
     }
 
     private static async Task<Results<Accepted<ImportView>, Ok<ImportView>, ProblemHttpResult>> Create(
-        [FromHeader(Name = ImportedModels.VisitorHeader)] Guid visitor,
+        [FromHeader(Name = Visitor.Header)] Guid visitor,
         IFormFile file,
         ModelsDbContext context,
         ImportUpdates updates,
@@ -131,7 +132,7 @@ internal static class ImportEndpoints
     }
 
     private static async Task<ImportList> List(
-        [FromHeader(Name = ImportedModels.VisitorHeader)] Guid visitor,
+        [FromHeader(Name = Visitor.Header)] Guid visitor,
         ModelsDbContext context,
         IOptions<ImportOptions> settings,
         TimeProvider clock,
@@ -149,7 +150,7 @@ internal static class ImportEndpoints
 
     private static async Task<Results<Ok<ImportView>, ProblemHttpResult>> Get(
         Guid id,
-        [FromHeader(Name = ImportedModels.VisitorHeader)] Guid visitor,
+        [FromHeader(Name = Visitor.Header)] Guid visitor,
         ModelsDbContext context,
         TimeProvider clock,
         CancellationToken cancellation) =>
@@ -157,7 +158,7 @@ internal static class ImportEndpoints
 
     private static async Task<Results<ServerSentEventsResult<ImportView>, ProblemHttpResult>> Follow(
         Guid id,
-        [FromHeader(Name = ImportedModels.VisitorHeader)] Guid visitor,
+        [FromHeader(Name = Visitor.Header)] Guid visitor,
         IDbContextFactory<ModelsDbContext> contexts,
         ImportUpdates updates,
         TimeProvider clock,

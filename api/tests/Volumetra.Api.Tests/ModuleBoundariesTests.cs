@@ -6,10 +6,11 @@ namespace Volumetra.Api.Tests;
 
 public sealed class ModuleBoundariesTests
 {
+    // Volumetra.Common não é módulo: é só o que todo módulo com banco ou visitante precisa.
     // Quem pode usar quem. Uma seta nova é uma decisão de arquitetura, não um detalhe de build.
     private static readonly Dictionary<string, string[]> Allowed = new()
     {
-        ["Volumetra.Models"] = [],
+        ["Volumetra.Models"] = ["Volumetra.Common"],
         ["Volumetra.Takeoff"] = ["Volumetra.Models"],
         ["Volumetra.Costs"] = [],
         ["Volumetra.Budgets"] = ["Volumetra.Costs", "Volumetra.Takeoff"],

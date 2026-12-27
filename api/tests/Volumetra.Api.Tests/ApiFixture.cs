@@ -1,7 +1,10 @@
 using System.Net.Http.Headers;
+using System.Net.ServerSentEvents;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Npgsql;
 using Testcontainers.PostgreSql;
+using Volumetra.Models.Importing;
 using Xunit;
 
 namespace Volumetra.Api.Tests;
@@ -63,5 +66,29 @@ public sealed class ApiFixture : IAsyncLifetime
         var file = new ByteArrayContent(gzip);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/gzip");
         return new() { { file, "file", name } };
+    }
+
+    public static Task<HttpResponseMessage> Post(HttpClient client, byte[] ifc) =>
+        client.PostAsync("/api/imports", Form(Ifcs.Gzip(ifc)), TestContext.Current.CancellationToken);
+
+    public static async Task<ImportView> Send(HttpClient client, byte[] ifc)
+    {
+        using var response = await Post(client, ifc);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<ImportView>(TestContext.Current.CancellationToken))!;
+    }
+
+    public static async Task<ImportView> Finished(HttpClient client, Guid id)
+    {
+        await using var stream = await client.GetStreamAsync($"/api/imports/{id}/events", TestContext.Current.CancellationToken);
+        var events = SseParser.Create(stream, (_, data) => JsonSerializer.Deserialize<ImportView>(data, JsonSerializerOptions.Web)!);
+        ImportView? last = null;
+        await foreach (var item in events.EnumerateAsync(TestContext.Current.CancellationToken))
+        {
+            last = item.Data;
+        }
+
+        Assert.NotNull(last);
+        return last;
     }
 }

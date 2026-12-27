@@ -2,20 +2,17 @@ import { httpResource } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   computed,
   effect,
   inject,
   input,
   resource,
-  signal,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Observable, finalize } from 'rxjs';
-import { Budget, BudgetChoice, BudgetItem, CostReference } from '../budget/budget';
-import { BudgetsApi } from '../budget/budgets-api';
-import { SinapiUpload } from '../budget/sinapi-upload';
+import { BudgetEditor } from '../budget/budget-editor';
+import { BudgetPrices } from '../budget/budget-prices';
+import { BudgetStatus } from '../budget/budget-status';
 import { ModelWorkspace } from '../explore/model-workspace';
 import { WorkspaceModel } from '../federation/workspace-model';
 import { I18n } from '../i18n/i18n';
@@ -25,7 +22,7 @@ import { LocalModels } from './local-models';
 
 @Component({
   selector: 'app-imported-model',
-  imports: [ModelWorkspace, RouterLink, SinapiUpload],
+  imports: [BudgetPrices, BudgetStatus, ModelWorkspace, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './imported-model.html',
   styleUrl: './imported-model.css',
@@ -70,52 +67,14 @@ export class ImportedModel {
       takeoff: this.takeoff.hasValue() ? this.takeoff.value() : undefined,
     },
   ]);
-  private readonly budgets = inject(BudgetsApi);
-  protected readonly budget = httpResource<Budget>(() =>
-    this.isReadable() ? this.budgets.budget(this.id()) : undefined,
+  protected readonly costs = new BudgetEditor(() =>
+    this.isReadable() ? { kind: 'imports', id: this.id() } : undefined,
   );
-  protected readonly references = httpResource<CostReference[]>(() =>
-    this.isReadable() ? this.budgets.references() : undefined,
-  );
-  private readonly destroyed = inject(DestroyRef);
-  protected readonly saving = signal(false);
-  protected readonly saveFailed = signal(false);
 
   constructor() {
     effect((onCleanup) => {
       const url = this.modelUrl();
       onCleanup(() => url && URL.revokeObjectURL(url));
     });
-  }
-
-  protected addItem(choice: BudgetChoice): void {
-    this.save(this.budgets.setItem(this.id(), choice));
-  }
-
-  protected removeItem({ line, code }: BudgetItem): void {
-    this.save(this.budgets.removeItem(this.id(), line, code));
-  }
-
-  protected changeReference(reference: string): void {
-    this.save(this.budgets.setReference(this.id(), reference));
-  }
-
-  protected useReference(reference: string): void {
-    this.references.reload();
-    this.changeReference(reference);
-  }
-
-  private save(change: Observable<Budget>): void {
-    this.saving.set(true);
-    this.saveFailed.set(false);
-    change
-      .pipe(
-        takeUntilDestroyed(this.destroyed),
-        finalize(() => this.saving.set(false)),
-      )
-      .subscribe({
-        next: (budget) => this.budget.set(budget),
-        error: () => this.saveFailed.set(true),
-      });
   }
 }

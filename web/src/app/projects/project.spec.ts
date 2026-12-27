@@ -65,6 +65,7 @@ describe('Project', () => {
       expect(host().textContent).toContain('Não foi possível ler as quantidades');
     });
     http.expectNone(`${URL}/takeoff`);
+    http.expectNone(`${URL}/budget`);
 
     const leaveOut = [...host().querySelectorAll('button')].find((button) =>
       button.textContent.includes('Continuar sem estrutura.ifc'),
@@ -82,6 +83,7 @@ describe('Project', () => {
       fixture.detectChanges();
       http.expectOne(`${URL}/takeoff`);
     });
+    http.expectOne(`${URL}/budget`);
     expect(host().textContent).not.toContain('estrutura.ifc');
   });
 

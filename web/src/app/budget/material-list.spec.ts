@@ -16,6 +16,7 @@ const budget: Budget = {
   },
   items: [
     {
+      model: 'm',
       line: 'a',
       code: '123',
       description: 'Alvenaria',
@@ -52,7 +53,7 @@ describe('MaterialList', () => {
     TestBed.inject(I18n).language.set('pt-BR');
     fixture = TestBed.createComponent(MaterialList);
     fixture.componentRef.setInput('budget', budget);
-    fixture.componentRef.setInput('selectedIds', []);
+    fixture.componentRef.setInput('selection', []);
     await fixture.whenStable();
   });
 
@@ -65,7 +66,7 @@ describe('MaterialList', () => {
   });
 
   it('follows the selection only when asked to, and returns to the whole when it is cleared', async () => {
-    fixture.componentRef.setInput('selectedIds', ['a']);
+    fixture.componentRef.setInput('selection', [{ modelId: 'm', globalId: 'a' }]);
     await fixture.whenStable();
     expect(read('tbody td')).toBe('39 un');
 
@@ -76,7 +77,7 @@ describe('MaterialList', () => {
       '13 un',
     ]);
 
-    fixture.componentRef.setInput('selectedIds', []);
+    fixture.componentRef.setInput('selection', []);
     await fixture.whenStable();
     expect([read('tbody td'), scopes()[0].checked]).toEqual(['39 un', true]);
   });

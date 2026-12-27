@@ -22,13 +22,9 @@ export class ElementPanel {
 
   protected readonly i18n = inject(I18n);
 
-  private readonly lineItems = computed(() =>
-    this.items().filter((item) => item.line === this.line()),
-  );
-  protected readonly hasItems = computed(() => this.lineItems().length > 0);
   protected readonly costs = computed(() => {
     const id = this.globalId() ?? '';
-    return this.lineItems()
+    return this.items()
       .filter((item) => id in item.elementCosts)
       .map(({ code, description, elementCosts }) => ({
         code,

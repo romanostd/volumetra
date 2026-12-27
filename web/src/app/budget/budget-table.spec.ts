@@ -1,10 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { WorkspaceModel } from '../federation/workspace-model';
 import { I18n } from '../i18n/i18n';
 import { ModelTakeoff, TakeoffLine } from '../takeoff/takeoff';
 import { Budget, BudgetItem } from './budget';
 import { BudgetTable } from './budget-table';
 
-const line = (typeName: string, ...elementIds: string[]): TakeoffLine => ({
+const line = (id: string, typeName: string, ...elementIds: string[]): TakeoffLine => ({
+  id,
   type: 'IfcWall',
   typeName,
   materials: [],
@@ -14,11 +16,14 @@ const line = (typeName: string, ...elementIds: string[]): TakeoffLine => ({
 
 const takeoff: ModelTakeoff = {
   elements: [],
-  lines: [line('Parede 15 cm', 'a', 'b'), line('Parede 20 cm', 'c')],
+  lines: [line('l15', 'Parede 15 cm', 'a', 'b'), line('l20', 'Parede 20 cm', 'c')],
 };
 
+const model = (id: string): WorkspaceModel => ({ id, name: `Arquivo ${id}`, url: null, takeoff });
+
 const item: BudgetItem = {
-  line: 'a',
+  model: 'm',
+  line: 'l15',
   code: '123',
   description: 'Alvenaria',
   unit: 'm²',
@@ -61,7 +66,7 @@ describe('BudgetTable', () => {
   beforeEach(() => {
     TestBed.inject(I18n).language.set('pt-BR');
     fixture = TestBed.createComponent(BudgetTable);
-    fixture.componentRef.setInput('takeoff', takeoff);
+    fixture.componentRef.setInput('models', [model('m')]);
     fixture.componentRef.setInput('budget', budget(item));
     fixture.componentRef.setInput('currentLine', undefined);
     fixture.componentRef.setInput('selectedLine', undefined);
@@ -93,17 +98,40 @@ describe('BudgetTable', () => {
   it('links lines to the 3D in both directions', async () => {
     const chosen: string[] = [];
     fixture.componentInstance.lineSelected.subscribe((id) => chosen.push(id));
-    fixture.componentRef.setInput('currentLine', 'a');
+    fixture.componentRef.setInput('currentLine', 'm/l15');
     await fixture.whenStable();
 
     expect(read('.current .line')).toContain('Parede 15 cm');
     host().querySelector<HTMLButtonElement>('.line')?.click();
-    expect(chosen).toEqual(['a']);
+    expect(chosen).toEqual(['m/l15']);
 
     document.body.append(host());
-    fixture.componentInstance.focusLine('c');
+    fixture.componentInstance.focusLine('m/l20');
     await fixture.whenStable();
     expect(document.activeElement?.textContent).toContain('Parede 20 cm');
+  });
+
+  it('keeps equal lines of two models apart and names the model', async () => {
+    fixture.componentRef.setInput('models', [model('m'), model('s')]);
+    fixture.componentRef.setInput('budget', budget({ ...item, model: 's' }));
+    await fixture.whenStable();
+
+    expect(host().querySelectorAll('.item')).toHaveLength(1);
+    expect(read('.line')).toContain('Arquivo s');
+    expect(read('summary')).toBe('Linhas sem composição: 3');
+  });
+
+  it('warns about a choice whose line is gone and lets it be removed', async () => {
+    const gone: BudgetItem = { ...item, model: 'x', total: null, issue: 'LineGone' };
+    const removed: BudgetItem[] = [];
+    fixture.componentInstance.removed.subscribe((value) => removed.push(value));
+    fixture.componentRef.setInput('editable', true);
+    fixture.componentRef.setInput('budget', budget(gone));
+    await fixture.whenStable();
+
+    expect(read('[data-testid="without-line"]')).toContain('ficaram fora do total');
+    host().querySelector<HTMLButtonElement>('[aria-label="Remover Alvenaria"]')?.click();
+    expect(removed).toEqual([gone]);
   });
 
   it('keeps the focus on the line whose item was removed', async () => {

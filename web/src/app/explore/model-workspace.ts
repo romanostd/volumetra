@@ -20,6 +20,8 @@ import {
   WorkspaceModel,
   countedElsewhere,
   elementsOf,
+  lineKey,
+  linesOf,
   overlapsBetween,
 } from '../federation/workspace-model';
 import { I18n } from '../i18n/i18n';
@@ -58,7 +60,6 @@ export class ModelWorkspace {
   readonly models = input.required<readonly WorkspaceModel[]>();
   readonly project = input<ProjectTakeoff>();
   readonly budget = input<Budget>();
-  readonly hasBudget = input(true);
   readonly editable = input(false);
   readonly busy = input(false);
   readonly from = input<ViewDirection>([0.7, 0.45, 0.85]);
@@ -86,9 +87,6 @@ export class ModelWorkspace {
   protected readonly isFederated = computed(() => this.models().length > 1);
   protected readonly inViewer = computed(() =>
     this.models().flatMap(({ id, url }) => (url ? [{ id, url }] : [])),
-  );
-  protected readonly singleTakeoff = computed(() =>
-    this.isFederated() ? undefined : this.models()[0]?.takeoff,
   );
   protected readonly hasTakeoffs = computed(
     () => this.models().length > 0 && this.models().every(({ takeoff }) => takeoff !== undefined),
@@ -122,18 +120,28 @@ export class ModelWorkspace {
       countedIn: this.nameOfModel(this.elsewhere().get(key)),
     };
   });
-  protected readonly selectedIds = computed(() =>
-    this.selection.items().map(({ globalId }) => globalId),
+
+  private readonly lines = computed(() => linesOf(this.models()));
+  private readonly lineOf = computed(
+    () =>
+      new Map(
+        this.lines().flatMap(({ key, elements }) =>
+          elements.map((element) => [elementKey(element), key] as const),
+        ),
+      ),
   );
   protected readonly similar = computed(() =>
     similarElements(this.models(), this.selection.items()),
   );
   protected readonly currentLine = computed(() => {
-    const id = this.selection.last()?.globalId;
-    return id
-      ? this.singleTakeoff()?.lines.find(({ elementIds }) => elementIds.includes(id))?.elementIds[0]
-      : undefined;
+    const element = this.selection.last();
+    return element ? this.lineOf().get(elementKey(element)) : undefined;
   });
+  protected readonly currentItems = computed(() =>
+    (this.budget()?.items ?? []).filter(
+      ({ model, line }) => lineKey(model, line) === this.currentLine(),
+    ),
+  );
 
   private readonly hidden = computed(() => {
     const ids = [...this.shownOnlyWhenChosen(), ...(this.hideRoof() ? this.roof() : [])];
@@ -175,13 +183,12 @@ export class ModelWorkspace {
 
   protected pickLine(elements: readonly ElementRef[]): void {
     this.pickTogether(elements);
-    this.selectedLine.set(elements[0].globalId);
+    this.selectedLine.set(this.lineOf().get(elementKey(elements[0])));
   }
 
   protected pickBudgetLine(line: string): void {
-    const [{ id: modelId, takeoff }] = this.models();
-    const { elementIds } = takeoff?.lines.find(({ elementIds: [first] }) => first === line) ?? {};
-    if (elementIds) this.pickLine(elementIds.map((globalId) => ({ modelId, globalId })));
+    const elements = this.lines().find(({ key }) => key === line)?.elements;
+    if (elements) this.pickLine(elements);
   }
 
   protected showInBudget(line: string): void {

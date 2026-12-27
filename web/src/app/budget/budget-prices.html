@@ -1,0 +1,24 @@
+@let text = i18n.messages().budget;
+@let references = editor().references;
+@if (editor().current(); as budget) {
+  @if (references.hasValue() && references.value().length > 1) {
+    <label>
+      {{ text.reference }}
+      <select
+        [disabled]="editor().saving()"
+        (change)="editor().changeReference($any($event.target).value)"
+      >
+        @for (reference of references.value(); track reference.id) {
+          <option [value]="reference.id" [selected]="reference.id === budget.reference.id">
+            {{ reference.source }} {{ reference.state }}, {{ i18n.month(reference.month) }},
+            {{ reference.basis }}
+          </option>
+        }
+      </select>
+    </label>
+  }
+  <app-sinapi-upload (loaded)="editor().useNewReference($event)" />
+}
+@if (editor().saveFailed()) {
+  <p role="alert">{{ text.changeFailed }}</p>
+}

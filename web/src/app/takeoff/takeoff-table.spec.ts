@@ -21,6 +21,7 @@ const takeoff: ModelTakeoff = {
   ],
   lines: [
     {
+      id: 'l1',
       type: 'IfcWindow',
       typeName: null,
       materials: [],
@@ -28,6 +29,7 @@ const takeoff: ModelTakeoff = {
       totals: [{ name: 'NetVolume', value: 1, unit: 'm³', elements: 1 }],
     },
     {
+      id: 'l2',
       type: 'IfcWall',
       typeName: 'Parede 15 cm',
       materials: [{ name: 'Tijolo', thickness: 0.15 }],

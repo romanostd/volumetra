@@ -7,21 +7,21 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { FederatedElement, WorkspaceModel, elementsOf } from '../federation/workspace-model';
+import {
+  FederatedElement,
+  FederatedLine,
+  WorkspaceModel,
+  elementsOf,
+  linesOf,
+} from '../federation/workspace-model';
 import { I18n } from '../i18n/i18n';
 import { ElementRef, elementKey } from '../selection/element-ref';
 import { isAdding } from '../selection/is-adding';
-import { TakeoffLine, isMeasured } from './takeoff';
-
-interface Line extends TakeoffLine {
-  id: string;
-  model: WorkspaceModel;
-  elements: ElementRef[];
-}
+import { isMeasured } from './takeoff';
 
 interface Group {
   name: string;
-  lines: Line[];
+  lines: FederatedLine[];
   count: number;
   missing: number;
 }
@@ -53,7 +53,7 @@ export class TakeoffTable {
   private readonly selectedKeys = computed(() => new Set(this.selection().map(elementKey)));
 
   protected readonly groups = computed<Group[]>(() =>
-    [...Map.groupBy(this.lines(), (line) => this.i18n.typeName(line.type))]
+    [...Map.groupBy(linesOf(this.models()), (line) => this.i18n.typeName(line.type))]
       .map(([name, lines]) => {
         const elements = lines.flatMap((line) => line.elements);
         return {
@@ -82,18 +82,9 @@ export class TakeoffTable {
     this.toggle(name, (event.target as HTMLDetailsElement).open);
   }
 
-  protected toggleLine({ id, elements }: Line, open: boolean): void {
-    this.toggle(id, open);
+  protected toggleLine({ key, elements }: FederatedLine, open: boolean): void {
+    this.toggle(key, open);
     if (open) this.lineSelected.emit(elements);
-  }
-
-  private lines(): Line[] {
-    return this.models().flatMap((model) =>
-      (model.takeoff?.lines ?? []).map((line) => {
-        const elements = line.elementIds.map((globalId) => ({ modelId: model.id, globalId }));
-        return { ...line, model, elements, id: elementKey(elements[0]) };
-      }),
-    );
   }
 
   private find(element: ElementRef): FederatedElement | undefined {

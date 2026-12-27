@@ -56,15 +56,11 @@ while read -r example; do
   jq --arg id "$id" --slurpfile takeoff "$output/$id/takeoff.json" -f samples/summary.jq \
     "$work/summary.json" >"$work/next.json"
   mv "$work/next.json" "$work/summary.json"
-  if [ -f "$budget" ]; then
-    read_with_api budget "${models[0]#*=}" "$budget" >"$output/$id/budget.json"
-  fi
+  read_with_api budget "$budget" "${models[@]}" >"$output/$id/budget.json"
 
   if [ "$mode" = --check ]; then
     cmp "$output/$id/takeoff.json" "web/public/examples/$id/takeoff.json"
-    if [ -f "$budget" ]; then
-      cmp "$output/$id/budget.json" "web/public/examples/$id/budget.json"
-    fi
+    cmp "$output/$id/budget.json" "web/public/examples/$id/budget.json"
   else
     for model in "${models[@]}"; do
       fragments=$output/$id/${model%%=*}.frag

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { exampleFile, findExample } from '../examples/examples';
 import { Budget } from '../budget/budget';
+import { BudgetStatus } from '../budget/budget-status';
 import { WorkspaceModel } from '../federation/workspace-model';
 import { I18n } from '../i18n/i18n';
 import { ProjectTakeoff } from '../takeoff/takeoff';
@@ -10,7 +11,7 @@ import { ModelWorkspace } from './model-workspace';
 
 @Component({
   selector: 'app-explore',
-  imports: [ModelWorkspace, RouterLink],
+  imports: [BudgetStatus, ModelWorkspace, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './explore.html',
   styleUrl: './explore.css',
@@ -26,7 +27,7 @@ export class Explore {
   });
   protected readonly budget = httpResource<Budget>(() => {
     const example = this.example();
-    return example?.hasBudget ? exampleFile(example.id, 'budget.json') : undefined;
+    return example && exampleFile(example.id, 'budget.json');
   });
   protected readonly project = computed(() =>
     this.takeoff.hasValue() ? this.takeoff.value() : undefined,

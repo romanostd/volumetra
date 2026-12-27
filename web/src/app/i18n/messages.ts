@@ -225,6 +225,8 @@ const pt = {
     emptyEditable: 'Escolha uma linha abaixo e adicione a primeira composição de custo.',
     unpriced: (count: string) => `Linhas sem composição: ${count}`,
     containsSelected: 'Contém o elemento escolhido.',
+    withoutLine:
+      'Estas escolhas ficaram fora do total: a linha delas saiu do projeto ou passou a contar em outro arquivo.',
     partial: (measured: string, total: string) =>
       `Cobre só ${measured} de ${total}: os outros não têm esta quantidade no arquivo.`,
     exampleNote:
@@ -243,6 +245,7 @@ const pt = {
     confirm: 'Confirmar',
     cancel: 'Cancelar',
     issues: {
+      LineGone: 'a linha não existe mais',
       NoQuantity: 'sem quantidade',
       NoPrice: 'sem preço nesta tabela',
       NotInReference: 'não existe nesta tabela de preços',
@@ -610,6 +613,8 @@ const en: Messages = {
     emptyEditable: 'Pick a line below and add its first cost item.',
     unpriced: (count) => `Lines without a cost item: ${count}`,
     containsSelected: 'Contains the selected element.',
+    withoutLine:
+      'These choices are left out of the total: their line left the project or now counts in another file.',
     partial: (measured, total) =>
       `Covers only ${measured} of ${total}: the others do not have this quantity in the file.`,
     exampleNote:
@@ -628,6 +633,7 @@ const en: Messages = {
     confirm: 'Confirm',
     cancel: 'Cancel',
     issues: {
+      LineGone: 'the line no longer exists',
       NoQuantity: 'no quantity',
       NoPrice: 'no price in this table',
       NotInReference: 'not in this price table',

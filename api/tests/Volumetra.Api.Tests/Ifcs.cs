@@ -8,8 +8,9 @@ internal static class Ifcs
 {
     public const string WallId = "1AQAupaRP1txwK1AGiN61V";
     public const string RoofId = "2iPwJwpPDCSgMheXwk9cBT";
-
     public const string ChimneyId = "3Fbgsvr8nAYfGs9y5keub0";
+
+    public const string InnerWallId = "37GxndZsXCwBzM0QrdRDLo";
 
     public static byte[] Sample { get; } = File.ReadAllBytes(SamplePath("building-architecture.ifc"));
 

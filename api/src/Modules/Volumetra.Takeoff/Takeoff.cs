@@ -53,6 +53,7 @@ public sealed record Total(
 
 [Description("Elementos de mesma classe, tipo e material: o que se orça junto.")]
 public sealed record TakeoffLine(
+    [property: Description("Vem de classe, tipo e material: não muda quando os elementos da linha mudam.")] string Id,
     string Type,
     string? TypeName,
     IReadOnlyList<Material> Materials,

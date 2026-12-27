@@ -12,8 +12,8 @@ No 3D dá para medir, cortar, esmaecer o resto, selecionar vários elementos ou 
 
 Vários IFCs da mesma obra, como arquitetura e estrutura, abrem juntos num projeto. Dá para escolher
 quais aparecem no 3D, e o elemento que está em mais de um arquivo conta uma vez só
-([ADR 0012](docs/adr/0012-modelos-federados.md)). O orçamento de projeto ainda não existe: hoje ele é
-feito em cada arquivo.
+([ADR 0012](docs/adr/0012-modelos-federados.md)). O orçamento é um só para o projeto inteiro:
+se uma linha sai dele, a composição escolhida aparece com aviso, fora do total.
 
 Os exemplos usam preços inventados. No seu modelo, dá para usar os do SINAPI enviando a planilha
 baixada da Caixa; o projeto não redistribui esses preços ([ADR 0010](docs/adr/0010-custos-e-orcamento.md)).

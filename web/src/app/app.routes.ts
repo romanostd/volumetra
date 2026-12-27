@@ -15,6 +15,11 @@ export const routes: Routes = [
     path: 'projects/:id',
     loadComponent: () => import('./projects/project').then((module) => module.Project),
   },
+  {
+    path: 'sinapi',
+    loadComponent: () =>
+      import('./budget/sinapi-publication').then((module) => module.SinapiPublication),
+  },
   { path: 'upload', redirectTo: 'projects/new' },
   { path: '**', redirectTo: '' },
 ];

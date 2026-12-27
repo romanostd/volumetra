@@ -16,7 +16,7 @@ partial class CostsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227060739_AddSinapiMonths";
+    public override string LastMigrationId => "20261227164321_DropSinapiChecks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,19 +27,6 @@ partial class CostsDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
-
-        modelBuilder.Entity("Volumetra.Costs.StoredSinapiCheck", b =>
-            {
-                b.Property<int>("Id")
-                    .HasColumnType("integer");
-
-                b.Property<DateTimeOffset>("At")
-                    .HasColumnType("timestamp with time zone");
-
-                b.HasKey("Id");
-
-                b.ToTable("sinapi_checks", "costs");
-            });
 
         modelBuilder.Entity("Volumetra.Costs.StoredSinapiMonth", b =>
             {

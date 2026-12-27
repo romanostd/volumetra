@@ -32,12 +32,7 @@ public static class CostsModule
         services.AddSingleton<CostTelemetry>();
         services.AddSingleton<SinapiMonths>();
         services.TryAddSingleton<HeavyWork>();
-        services.AddHttpClient<SinapiDownloads>(http =>
-        {
-            http.Timeout = TimeSpan.FromMinutes(5);
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("cost-reference-updater/1.0");
-        });
-        services.AddHostedService<SinapiUpdater>();
+        services.AddSingleton<SinapiPublisher>();
         services.AddHostedService<ExpiredReferencesCleanup>();
         return services.AddRateLimiter(limiter => limiter.AddConcurrencyLimiter(CostEndpoints.UploadPolicy, options =>
         {

@@ -261,6 +261,12 @@ const pt = {
     factor: 'Multiplicador',
     factorHint: 'Maior que 0 e até 100. Use 2 para as duas faces de uma parede.',
     confirm: 'Confirmar',
+    confirmItem: (item: string) => `Confirmar ${item}`,
+    confirmAll: 'Confirmar todas',
+    suggested: (count: string, cost: string) => `Sugestões a conferir: ${count}, somando ${cost}.`,
+    suggestedNote:
+      'O Volumetra as escolheu pelo material e pela espessura do arquivo, e elas já estão no total. O orçamento cobre só o que está modelado: concreto, por exemplo, vem sem fôrma nem aço.',
+    suggestedFrom: (text: string) => `A conferir: sugerida por “${text}”`,
     cancel: 'Cancelar',
     issues: {
       LineGone: 'a linha não existe mais',
@@ -310,6 +316,23 @@ const pt = {
       'reference-limit':
         'O limite de tabelas guardadas foi atingido. Use uma das que você já enviou.',
       unavailable: 'Não foi possível ler os preços. Tente de novo em alguns minutos.',
+    } as Record<string, string>,
+  },
+  sinapiPublication: {
+    title: 'Publicar o SINAPI do mês',
+    intro:
+      'Quem mantém o Volumetra envia aqui a planilha mensal da Caixa, e os preços passam a valer para todo visitante, em todos os estados.',
+    download: (month: string) => `Baixar da Caixa o arquivo de ${month}`,
+    send: 'Enviar o .zip como veio, sem abrir.',
+    file: 'Arquivo da Caixa',
+    publish: 'Publicar para todos',
+    sending: 'Enviando e lendo as tabelas. Pode levar alguns minutos…',
+    done: (month: string, count: string) =>
+      `Publicado: SINAPI de ${month}, com ${count} composições.`,
+    code: 'Só o navegador autorizado publica. O código deste navegador é:',
+    errors: {
+      'not-publisher': 'Este navegador não está autorizado a publicar.',
+      unavailable: 'Não foi possível publicar. Tente de novo em alguns minutos.',
     } as Record<string, string>,
   },
   federation: {
@@ -671,6 +694,12 @@ const en: Messages = {
     factor: 'Multiplier',
     factorHint: 'Greater than 0 and up to 100. Use 2 for both faces of a wall.',
     confirm: 'Confirm',
+    confirmItem: (item) => `Confirm ${item}`,
+    confirmAll: 'Confirm all',
+    suggested: (count, cost) => `Suggestions to check: ${count}, adding up to ${cost}.`,
+    suggestedNote:
+      'Volumetra picked them by the material and thickness in the file, and they are already in the total. The budget covers only what is modelled: concrete, for instance, comes without formwork or steel.',
+    suggestedFrom: (text) => `To check: suggested by “${text}”`,
     cancel: 'Cancel',
     issues: {
       LineGone: 'the line no longer exists',
@@ -719,6 +748,22 @@ const en: Messages = {
       'reference-limit':
         'The limit of stored price tables has been reached. Use one you already sent.',
       unavailable: 'The prices could not be read. Try again in a few minutes.',
+    },
+  },
+  sinapiPublication: {
+    title: 'Publish the SINAPI table of the month',
+    intro:
+      'Whoever maintains Volumetra sends the monthly Caixa spreadsheet here, and its prices become available to every visitor, for all states.',
+    download: (month) => `Download the ${month} file from Caixa`,
+    send: 'Send the .zip as it came, without opening it.',
+    file: 'File from Caixa',
+    publish: 'Publish for everyone',
+    sending: 'Sending and reading the tables. It may take a few minutes…',
+    done: (month, count) => `Published: SINAPI of ${month}, with ${count} compositions.`,
+    code: 'Only the authorized browser can publish. The code of this browser is:',
+    errors: {
+      'not-publisher': 'This browser is not authorized to publish.',
+      unavailable: 'It could not be published. Try again in a few minutes.',
     },
   },
   federation: {

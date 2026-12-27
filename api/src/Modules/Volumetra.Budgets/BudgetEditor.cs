@@ -65,8 +65,51 @@ internal sealed class BudgetEditor(ImportedModels models, CostReferences referen
             return ImportedModels.ProjectNotFound();
         }
 
-        await store.RemoveItemAsync(project, model, line, composition, cancellation);
-        return await Calculate(project, visitor, takeoffs, cancellation);
+        if (await PricesOf(project, visitor, cancellation) is not { } prices)
+        {
+            return PricesGone();
+        }
+
+        var isSuggestion = CompositionSuggester.Suggest(takeoffs, prices)
+            .Any(suggestion => suggestion.Key == (model, line, composition));
+        return await store.RemoveItemAsync(
+            project, prices.Reference.Id, (model, line, composition), isSuggestion, cancellation)
+            ? await Calculate(project, visitor, takeoffs, cancellation)
+            : ImportedModels.ProjectNotFound();
+    }
+
+    public async Task<Results<Ok<Budget>, ProblemHttpResult>> ConfirmSuggestionsAsync(
+        Guid project, Guid visitor, CancellationToken cancellation)
+    {
+        if (await FindTakeoffs(project, visitor, cancellation) is not { } takeoffs)
+        {
+            return ImportedModels.ProjectNotFound();
+        }
+
+        if (await PricesOf(project, visitor, cancellation) is not { } prices)
+        {
+            return PricesGone();
+        }
+
+        var choices = await store.ChoicesAsync(project, cancellation);
+        var suggestions = await PendingAsync(project, takeoffs, prices, choices, cancellation);
+        return await store.AddItemsAsync(
+            project, prices.Reference.Id, [.. suggestions.Select(suggestion => suggestion.Choice)], cancellation)
+            ? await Calculate(project, visitor, takeoffs, cancellation)
+            : ImportedModels.ProjectNotFound();
+    }
+
+    private async Task<IReadOnlyList<Suggestion>> PendingAsync(
+        Guid project,
+        IReadOnlyList<ModelTakeoffEntry> takeoffs,
+        PriceTable prices,
+        IReadOnlyList<BudgetChoice> choices,
+        CancellationToken cancellation)
+    {
+        var answered = (await store.DismissalsAsync(project, cancellation))
+            .Concat(choices.Select(choice => (choice.Model, choice.Line, choice.Composition)))
+            .ToHashSet();
+        return [.. CompositionSuggester.Suggest(takeoffs, prices).Where(suggestion => !answered.Contains(suggestion.Key))];
     }
 
     private static ProblemHttpResult? Refusal(
@@ -112,8 +155,9 @@ internal sealed class BudgetEditor(ImportedModels models, CostReferences referen
         }
 
         await references.KeepAsync(visitor, prices.Reference.Id, cancellation);
-        return TypedResults.Ok(BudgetCalculator.Calculate(
-            takeoffs, prices, await store.ChoicesAsync(project, cancellation)));
+        var choices = await store.ChoicesAsync(project, cancellation);
+        var suggestions = await PendingAsync(project, takeoffs, prices, choices, cancellation);
+        return TypedResults.Ok(BudgetCalculator.Calculate(takeoffs, prices, choices, suggestions));
     }
 
     private async Task<PriceTable?> PricesOf(Guid project, Guid visitor, CancellationToken cancellation)

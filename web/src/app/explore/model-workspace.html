@@ -114,6 +114,7 @@
               (lineSelected)="pickBudgetLine($event)"
               (added)="itemAdded.emit($event)"
               (removed)="itemRemoved.emit($event)"
+              (suggestionsConfirmed)="suggestionsConfirmed.emit()"
             >
               <ng-content select="[budget-note]" />
             </app-budget-table>

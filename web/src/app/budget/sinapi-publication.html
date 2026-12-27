@@ -1,0 +1,35 @@
+@let text = i18n.messages().sinapiPublication;
+<main>
+  <h1>{{ text.title }}</h1>
+  <p>{{ text.intro }}</p>
+  <ol>
+    <li>
+      <a [href]="address">{{ text.download(i18n.month(month)) }}</a>
+    </li>
+    <li>{{ text.send }}</li>
+  </ol>
+  <form novalidate (submit)="publish($event)">
+    <label>
+      {{ text.file }}
+      <input type="file" accept=".zip,.xlsx" (change)="file.set($any($event.target).files[0])" />
+    </label>
+    <button type="submit" [disabled]="!file() || sending()">{{ text.publish }}</button>
+  </form>
+  @if (sending()) {
+    <p role="status">{{ text.sending }}</p>
+  }
+  @if (published(); as month) {
+    <p role="status">
+      {{ text.done(i18n.month(month.month), i18n.number(month.compositions)) }}
+    </p>
+  }
+  @if (failure(); as code) {
+    <p role="alert">
+      {{ text.errors[code] ?? i18n.messages().sinapi.errors[code] ?? text.errors['unavailable'] }}
+    </p>
+  }
+  <p class="note">
+    {{ text.code }}
+    <code data-testid="browser-code">{{ code.value() }}</code>
+  </p>
+</main>

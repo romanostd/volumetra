@@ -255,6 +255,59 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
     }
 
+    [Fact]
+    public async Task Suggestions_enter_the_budget_until_confirmed_or_dismissed()
+    {
+        PublishSinapi();
+        await using var app = Start(await api.CreateDatabaseAsync());
+        using var client = ClientFor(app, Guid.NewGuid());
+        var wall = await Import(client, Ifcs.With(PlasteredWall), "2O2Fr$t4X7Zf8NOew3FL01");
+
+        var suggested = await client.GetFromJsonAsync<Budget>(wall.Path, Cancellation);
+        using var removal = await client.DeleteAsync(
+            $"{wall.Path}/items?model={wall.Model}&line={wall.Line}&composition=87879", Cancellation);
+        var afterRemoval = await removal.Content.ReadFromJsonAsync<Budget>(Cancellation);
+        using var confirmation = await client.PostAsync($"{wall.Path}/suggestions/confirmation", null, Cancellation);
+        var confirmed = await confirmation.Content.ReadFromJsonAsync<Budget>(Cancellation);
+
+        Assert.Equal(["103368", "87879", "104958"], suggested!.Items.Select(item => item.Code));
+        Assert.Equal(["Tijolo furado", "Reboco", "Reboco"], suggested.Items.Select(item => item.SuggestedFrom));
+        Assert.Equal(1000 + 100 + 400, suggested.Total);
+        Assert.Equal(["103368", "104958"], afterRemoval!.Items.Select(item => item.Code));
+        Assert.Equal(afterRemoval.Items.Select(item => (item.Code, item.Total)), confirmed!.Items.Select(item => (item.Code, item.Total)));
+        Assert.All(confirmed.Items, item => Assert.Null(item.SuggestedFrom));
+        Assert.Equal(1400, (await client.GetFromJsonAsync<Budget>(wall.Path, Cancellation))!.Total);
+    }
+
+    private const string PlasteredWall = """
+        #1=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);
+        #2=IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.);
+        #3=IFCUNITASSIGNMENT((#1,#2));
+        #4=IFCPROJECT('2O2Fr$t4X7Zf8NOew3FL00',$,'P',$,$,$,$,$,#3);
+        #5=IFCWALL('2O2Fr$t4X7Zf8NOew3FL01',$,'W',$,$,$,$,$,$);
+        #6=IFCQUANTITYAREA('NetSideArea',$,$,10.,$);
+        #7=IFCELEMENTQUANTITY('2O2Fr$t4X7Zf8NOew3FL02',$,'Qto_WallBaseQuantities',$,$,(#6));
+        #8=IFCRELDEFINESBYPROPERTIES('2O2Fr$t4X7Zf8NOew3FL03',$,$,$,(#5),#7);
+        #9=IFCMATERIAL('Tijolo furado',$,$);
+        #10=IFCMATERIAL('Reboco',$,$);
+        #11=IFCMATERIALLAYER(#10,0.02,$,$,$,$,$);
+        #12=IFCMATERIALLAYER(#9,0.14,$,$,$,$,$);
+        #13=IFCMATERIALLAYERSET((#11,#12,#11),$,$);
+        #14=IFCRELASSOCIATESMATERIAL('2O2Fr$t4X7Zf8NOew3FL04',$,$,$,(#5),#13);
+        """;
+
+    private void PublishSinapi() => File.WriteAllText(
+        Path.Combine(_references.FullName, "teste-sinapi.json"),
+        JsonSerializer.Serialize(
+            new ReferenceFile(
+                new("teste-sinapi", "SINAPI", "SP", "2026-11", "", "", "", false),
+                [
+                    new("103368", "Alvenaria", "m²", 100),
+                    new("87879", "Chapisco", "m²", 5),
+                    new("104958", "Massa única", "m²", 20),
+                ]),
+            JsonSerializerOptions.Web));
+
     private WebApplicationFactory<Program> Start(string database) =>
         api.Start(database, ("Costs:References", _references.FullName));
 

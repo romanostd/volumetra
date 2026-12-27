@@ -24,6 +24,15 @@ internal sealed class BudgetStore(BudgetsDbContext context, DatabaseSchema<Budge
         && await Of(project).ExecuteUpdateAsync(
             set => set.SetProperty(budget => budget.Reference, reference), cancellation) == 1;
 
+    public async Task<IReadOnlyList<(string Model, string Line, string Composition)>> DismissalsAsync(
+        Guid project, CancellationToken cancellation)
+    {
+        var dismissals = await Of(project)
+            .Join(context.Dismissals, budget => budget.Id, dismissal => dismissal.BudgetId, (_, dismissal) => dismissal)
+            .ToListAsync(cancellation);
+        return [.. dismissals.Select(dismissal => (dismissal.Model, dismissal.Line, dismissal.Composition))];
+    }
+
     public async Task<bool> SetItemAsync(
         Guid project, string reference, BudgetChoice choice, CancellationToken cancellation) =>
         await CreateAsync(project, reference, cancellation) is { } budget
@@ -36,14 +45,52 @@ internal sealed class BudgetStore(BudgetsDbContext context, DatabaseSchema<Budge
             """,
             cancellation));
 
-    public async Task RemoveItemAsync(
-        Guid project, string model, string line, string composition, CancellationToken cancellation)
+    public async Task<bool> AddItemsAsync(
+        Guid project, string reference, IReadOnlyList<BudgetChoice> choices, CancellationToken cancellation)
     {
-        await schema.EnsureAsync(cancellation);
+        var models = choices.Select(choice => choice.Model).ToArray();
+        var lines = choices.Select(choice => choice.Line).ToArray();
+        var compositions = choices.Select(choice => choice.Composition).ToArray();
+        var measures = choices.Select(choice => choice.Measure).ToArray();
+        var factors = choices.Select(choice => choice.Factor).ToArray();
+        return await CreateAsync(project, reference, cancellation) is { } budget
+            && await UnlessProjectIsGone(() => context.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO budgets.items ("BudgetId", "Model", "Line", "Composition", "Measure", "Factor")
+                SELECT {budget}, * FROM unnest({models}, {lines}, {compositions}, {measures}, {factors})
+                ON CONFLICT DO NOTHING
+                """,
+                cancellation));
+    }
+
+    public async Task<bool> RemoveItemAsync(
+        Guid project,
+        string reference,
+        (string Model, string Line, string Composition) item,
+        bool isSuggestion,
+        CancellationToken cancellation)
+    {
+        if (await CreateAsync(project, reference, cancellation) is not { } budget)
+        {
+            return false;
+        }
+
+        if (isSuggestion && !await UnlessProjectIsGone(() => context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO budgets.dismissals ("BudgetId", "Model", "Line", "Composition")
+            VALUES ({budget}, {item.Model}, {item.Line}, {item.Composition})
+            ON CONFLICT DO NOTHING
+            """,
+            cancellation)))
+        {
+            return false;
+        }
+
         await context.Items
-            .Where(item => Of(project).Any(budget => budget.Id == item.BudgetId))
-            .Where(item => item.Model == model && item.Line == line && item.Composition == composition)
+            .Where(saved => saved.BudgetId == budget
+                && saved.Model == item.Model && saved.Line == item.Line && saved.Composition == item.Composition)
             .ExecuteDeleteAsync(cancellation);
+        return true;
     }
 
     private async Task<Guid?> CreateAsync(Guid project, string reference, CancellationToken cancellation)

@@ -2,7 +2,14 @@ import { HttpClient, HttpResourceRequest } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { visitorId } from '../imports/visitor-id';
-import { Budget, BudgetChoice, BudgetItem, CostReference, SinapiBasis } from './budget';
+import {
+  Budget,
+  BudgetChoice,
+  BudgetItem,
+  CostReference,
+  PublishedMonth,
+  SinapiBasis,
+} from './budget';
 
 declare const API_URL: string;
 
@@ -37,6 +44,12 @@ export class BudgetsApi {
     return this.http.post<CostReference>(REFERENCES, form, { headers: this.headers });
   }
 
+  publishSinapi(file: File): Observable<PublishedMonth> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<PublishedMonth>(`${REFERENCES}/months`, form, { headers: this.headers });
+  }
+
   setItem(project: string, choice: BudgetChoice): Observable<Budget> {
     return this.http.put<Budget>(`${budgetUrl(project)}/items`, choice, { headers: this.headers });
   }
@@ -45,6 +58,12 @@ export class BudgetsApi {
     return this.http.delete<Budget>(`${budgetUrl(project)}/items`, {
       headers: this.headers,
       params: { model, line, composition: code },
+    });
+  }
+
+  confirmSuggestions(project: string): Observable<Budget> {
+    return this.http.post<Budget>(`${budgetUrl(project)}/suggestions/confirmation`, null, {
+      headers: this.headers,
     });
   }
 

@@ -1,0 +1,100 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Volumetra.Models.Ifc;
+
+namespace Volumetra.Models.Importing;
+
+internal enum AdmissionOutcome
+{
+    Created,
+    AlreadySent,
+    VisitorLimitReached,
+    DailyLimitReached,
+}
+
+internal sealed record Admission(AdmissionOutcome Outcome, ImportView? Import = null);
+
+internal sealed class ImportAdmission(
+    ModelsDbContext context,
+    ImportUpdates updates,
+    IOptions<ImportOptions> options,
+    TimeProvider clock)
+{
+    private const long SingleAdmissionLock = 0x564F4C55;
+    private const int LongestFileName = 200;
+
+    public async Task<Admission> AdmitAsync(
+        Guid visitor, IFormFile file, IfcInspection inspection, CancellationToken cancellation)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellation);
+        await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({SingleAdmissionLock})", cancellation);
+        var now = clock.GetUtcNow();
+        await context.DeleteExpiredAsync(now, cancellation);
+
+        if (await FindReusableAsync(visitor, inspection.Hash, cancellation) is { } existing)
+        {
+            return new(AdmissionOutcome.AlreadySent, ImportView.From(existing));
+        }
+
+        if (await ReachedLimitAsync(visitor, cancellation) is { } limit)
+        {
+            return new(limit);
+        }
+
+        var created = await SaveAsync(visitor, file, inspection, now, cancellation);
+        await transaction.CommitAsync(cancellation);
+        updates.SignalWork();
+        return new(AdmissionOutcome.Created, ImportView.From(created));
+    }
+
+    private async Task<Import?> FindReusableAsync(Guid visitor, string hash, CancellationToken cancellation)
+    {
+        var existing = await context.Imports.AsNoTracking().SingleOrDefaultAsync(
+            import => import.VisitorId == visitor && import.ContentHash == hash, cancellation);
+        if (existing is not { IsOutdated: true })
+        {
+            return existing;
+        }
+
+        await context.Imports.Where(import => import.Id == existing.Id).ExecuteDeleteAsync(cancellation);
+        return null;
+    }
+
+    private async Task<AdmissionOutcome?> ReachedLimitAsync(Guid visitor, CancellationToken cancellation)
+    {
+        var ofVisitor = await context.Imports.CountAsync(import => import.VisitorId == visitor, cancellation);
+        if (ofVisitor >= options.Value.PerVisitor)
+        {
+            return AdmissionOutcome.VisitorLimitReached;
+        }
+
+        var ofEveryone = await context.Imports.CountAsync(cancellation);
+        return ofEveryone >= options.Value.PerDay ? AdmissionOutcome.DailyLimitReached : null;
+    }
+
+    private async Task<Import> SaveAsync(
+        Guid visitor, IFormFile file, IfcInspection inspection, DateTimeOffset now, CancellationToken cancellation)
+    {
+        var import = new Import(
+            visitor,
+            ShortName(file.FileName),
+            inspection.Hash,
+            inspection.Schema,
+            inspection.Size,
+            now,
+            options.Value.Retention);
+        using var content = new MemoryStream((int)file.Length);
+        await file.CopyToAsync(content, cancellation);
+        context.Add(import);
+        context.Add(new ImportFile(import.Id, content.ToArray()));
+        await context.SaveChangesAsync(cancellation);
+        return import;
+    }
+
+    private static string ShortName(string fileName)
+    {
+        var name = Path.GetFileName(fileName);
+        return name.Length <= LongestFileName ? name : name[..LongestFileName];
+    }
+}

@@ -7,14 +7,12 @@ export default defineConfig(
   globalIgnores(['.angular/', 'dist/', 'playwright-report/', 'test-results/']),
   {
     files: ['**/*.ts'],
-    extends: [
-      eslint.configs.recommended,
-      tseslint.configs.strict,
-      angular.configs.tsRecommended,
-      // Os templates ficam dentro dos componentes; isto os entrega às regras de HTML abaixo.
-      { processor: angular.processInlineTemplates },
-    ],
+    extends: [eslint.configs.recommended, tseslint.configs.strict, angular.configs.tsRecommended],
     rules: {
+      '@angular-eslint/component-max-inline-declarations': [
+        'error',
+        { template: 0, styles: 0, animations: 0 },
+      ],
       '@angular-eslint/prefer-on-push-component-change-detection': 'error',
       '@angular-eslint/prefer-signals': 'error',
       '@angular-eslint/component-selector': [
@@ -31,5 +29,12 @@ export default defineConfig(
   {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
+  },
+  {
+    files: ['src/app/model-viewer/model-viewer.html'],
+    rules: {
+      '@angular-eslint/template/click-events-have-key-events': 'off',
+      '@angular-eslint/template/interactive-supports-focus': 'off',
+    },
   },
 );

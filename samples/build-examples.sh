@@ -42,8 +42,12 @@ while read -r example; do
     "$work/summary.json" >"$work/next.json"
   mv "$work/next.json" "$work/summary.json"
 
+  dotnet "$work/api/Volumetra.Api.dll" budget "$ifc" "samples/budgets/$id.json" 2>"$work/api.log" | jq -c '.' >"$output/$id/budget.json" ||
+    { cat "$work/api.log" >&2; exit 1; }
+
   if [ "$mode" = --check ]; then
     cmp "$output/$id/takeoff.json" "web/public/examples/$id/takeoff.json"
+    cmp "$output/$id/budget.json" "web/public/examples/$id/budget.json"
   elif [ ! -f "$output/$id/model.frag" ]; then
     # O conversor grava um id novo a cada vez; refazer sem necessidade só engordaria o Git.
     node web/scripts/convert-ifc.mjs "$ifc" "$output/$id/model.frag"

@@ -1,4 +1,4 @@
-import type { ViewDirection } from '../model-viewer/ifc-viewer';
+import type { ViewDirection } from '../model-viewer/view-direction';
 import summary from './summary.json';
 
 export type ExampleId = keyof typeof summary;
@@ -64,7 +64,7 @@ export function findExample(id: string): Example | undefined {
 /** Caminho relativo ao `base href`: o site publicado não fica na raiz do domínio. */
 export function exampleFile(
   id: ExampleId,
-  file: 'model.frag' | 'takeoff.json' | 'preview.webp',
+  file: 'model.frag' | 'takeoff.json' | 'budget.json' | 'preview.webp',
 ): string {
   return `examples/${id}/${file}`;
 }

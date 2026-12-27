@@ -8,4 +8,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
     <PackageReference Include="Xbim.IO.MemoryModel" Version="6.1.605" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Volumetra.Common/Volumetra.Common.csproj" />
+  </ItemGroup>
 </Project>

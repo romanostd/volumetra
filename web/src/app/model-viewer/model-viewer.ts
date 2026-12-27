@@ -12,7 +12,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { I18n } from '../i18n/i18n';
-import { Appearance, IfcViewer, ViewDirection } from './ifc-viewer';
+import { Appearance } from './appearance';
+import { IfcViewer } from './ifc-viewer';
+import { ViewDirection } from './view-direction';
 
 const DRAG_TOLERANCE_PX = 4;
 
@@ -20,28 +22,8 @@ const DRAG_TOLERANCE_PX = 4;
   selector: 'app-model-viewer',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [IfcViewer],
+  templateUrl: './model-viewer.html',
   styleUrl: './model-viewer.css',
-  template: `
-    <!-- Escolher um ponto do 3D exige ponteiro; por teclado, o caminho é a lista de elementos. -->
-    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-    <div
-      #canvas
-      class="canvas"
-      (pointerdown)="pressedAt = [$event.clientX, $event.clientY]"
-      (click)="pick($event)"
-    ></div>
-    @switch (state()) {
-      @case ('loading') {
-        <p role="status">{{ i18n.messages().viewer.loading }}</p>
-      }
-      @case ('ready') {
-        <p class="hint">{{ i18n.messages().viewer.hint }}</p>
-      }
-      @case ('error') {
-        <p role="alert">{{ i18n.messages().viewer.error }}</p>
-      }
-    }
-  `,
   host: { '[attr.data-state]': 'state()' },
 })
 export class ModelViewer {
@@ -52,11 +34,11 @@ export class ModelViewer {
 
   protected readonly i18n = inject(I18n);
   protected readonly state = signal<'loading' | 'ready' | 'error'>('loading');
-  protected pressedAt = [0, 0];
 
   private readonly viewer = inject(IfcViewer);
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
   private readonly aborter = new AbortController();
+  private pressedAt = { x: 0, y: 0 };
 
   constructor() {
     afterNextRender(() => void this.open());
@@ -70,12 +52,18 @@ export class ModelViewer {
     });
   }
 
-  protected async pick(event: MouseEvent): Promise<void> {
-    const [x, y] = this.pressedAt;
-    const dragged = Math.hypot(event.clientX - x, event.clientY - y) > DRAG_TOLERANCE_PX;
-    if (dragged || this.state() !== 'ready') return;
-    const id = await this.viewer.pick(event.clientX, event.clientY);
+  protected press({ clientX, clientY }: PointerEvent): void {
+    this.pressedAt = { x: clientX, y: clientY };
+  }
+
+  protected async pick({ clientX, clientY }: MouseEvent): Promise<void> {
+    if (this.state() !== 'ready' || this.wasDragged(clientX, clientY)) return;
+    const id = await this.viewer.pick(clientX, clientY);
     if (!this.aborter.signal.aborted) this.picked.emit(id);
+  }
+
+  private wasDragged(x: number, y: number): boolean {
+    return Math.hypot(x - this.pressedAt.x, y - this.pressedAt.y) > DRAG_TOLERANCE_PX;
   }
 
   private async open(): Promise<void> {

@@ -30,7 +30,7 @@ export function highlightedCount(page: Page): Promise<number> {
   return page.evaluate(async () => {
     const { ng } = window as unknown as { ng: AngularDebug };
     const { viewer } = ng.getComponent(document.querySelector('app-model-viewer')!);
-    return (await viewer['model']!.getHighlightItemIds()).length;
+    return (await viewer['opened']!.model.getHighlightItemIds()).length;
   });
 }
 
@@ -56,4 +56,8 @@ export async function pointsByGlobalId(
     }
     return points;
   }, gridSize);
+}
+
+export async function showTakeoff(page: Page): Promise<void> {
+  await page.getByRole('radio', { name: 'Quantitativos' }).check();
 }

@@ -2,13 +2,11 @@ using Xbim.Ifc4.Interfaces;
 
 namespace Volumetra.Models.Ifc;
 
-/// <summary>Reduz as várias formas de o IFC descrever material a uma lista de nomes e espessuras.</summary>
 internal static class IfcMaterials
 {
     public static List<Material> Of(IIfcElement element, IIfcTypeObject? type, IfcUnits units)
     {
         var own = Read(element.HasAssociations, units);
-        // Pelo padrão, o material do tipo vale para o elemento que não declara o seu.
         return own.Count > 0 || type is null ? own : Read(type.HasAssociations, units);
     }
 
@@ -18,9 +16,7 @@ internal static class IfcMaterials
             .OfType<IIfcRelAssociatesMaterial>()
             .SelectMany(association => Read(association.RelatingMaterial, units))
             .ToList();
-        // O Revit associa à mesma laje as camadas e, à parte, o material de uma delas.
         var layers = materials.Where(material => material.Thickness is not null).ToList();
-        // Camadas iguais são camadas diferentes; fora delas, o nome repetido não acrescenta nada.
         return layers.Count > 0 ? layers : [.. materials.Distinct()];
     }
 
@@ -39,7 +35,6 @@ internal static class IfcMaterials
         _ => [],
     };
 
-    // Uma camada sem material é um vão de ar: não é algo que se compre.
     private static IEnumerable<Material> Named(IIfcMaterial? material, double? thickness = null)
     {
         var name = material?.Name.ToString()?.Trim();

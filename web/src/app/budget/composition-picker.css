@@ -1,0 +1,102 @@
+form {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1.5px solid var(--ink);
+  background: #fff;
+}
+
+p {
+  margin: 0;
+}
+
+label {
+  display: block;
+}
+
+input[type='search'],
+input[type='number'],
+select {
+  display: block;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 0;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+}
+
+fieldset {
+  max-height: 15rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: auto;
+}
+
+legend {
+  padding: 0;
+  font-weight: 650;
+}
+
+.option {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.4rem 0.25rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.option:has(:checked) {
+  background: var(--ground);
+}
+
+.option input {
+  flex: none;
+  margin-top: 0.25rem;
+  accent-color: var(--ink);
+}
+
+small {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.details {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.invalid {
+  color: var(--selected);
+  font-weight: 650;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+button {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.9rem;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.confirm {
+  background: var(--ink);
+  color: #fff;
+}
+
+.confirm:disabled {
+  border-color: var(--line);
+  background: var(--line);
+  color: var(--ink-soft);
+  cursor: default;
+}

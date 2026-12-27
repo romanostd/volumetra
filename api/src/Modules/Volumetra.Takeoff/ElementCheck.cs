@@ -2,15 +2,10 @@ using Volumetra.Models;
 
 namespace Volumetra.Takeoff;
 
-/// <summary>
-/// Escolhe, entre os valores gravados num elemento, o que vale para cada medida (ADR 0009). As outras
-/// medidas gravadas servem para recusar um valor impossível, nunca para calcular um que falta.
-/// </summary>
 internal sealed class ElementCheck
 {
-    // As dimensões são nominais, e os encontros entre paredes mudam um pouco o volume. Os erros de
-    // unidade que se quer pegar são de mil vezes para cima.
     private const double Tolerance = 1.10;
+    private const double ConversionNoise = 1e-6;
 
     private static readonly string[] Areas = ["NetSideArea", "NetArea", "Area", "GrossSideArea", "GrossArea"];
     private static readonly string[] Volumes = ["NetVolume", "GrossVolume"];
@@ -25,57 +20,47 @@ internal sealed class ElementCheck
     {
         _recorded = element.Quantities;
         _issues = new QuantityIssue?[_recorded.Count];
-        // Um conjunto próprio do programa pode usar os mesmos nomes com outro sentido.
         var all = Enumerable.Range(0, _recorded.Count).ToList();
         var standard = all.Where(i => IsStandard(_recorded[i].Set)).ToList();
         _candidates = standard.Count > 0 ? standard : all;
 
-        var isFlat = false;
-        switch (Canonical(element.Type))
+        var type = Canonical(element.Type);
+        switch (type)
         {
             case "IfcWall":
-                var face = Dimension("Length") * Dimension("Height");
-                Refuse(["NetSideArea", "GrossSideArea"], area => area > face * Tolerance, QuantityIssue.ContradictsDimensions);
-                Refuse(Volumes, volume => volume > face * Dimension("Width") * Tolerance, QuantityIssue.ContradictsDimensions);
+                CheckWall();
                 break;
             case "IfcSlab" or "IfcPlate":
-                isFlat = true;
                 CheckFlat();
                 break;
             case "IfcBeam" or "IfcColumn" or "IfcMember" or "IfcPile":
-                var solid = Dimension("Length") * Values(["CrossSectionArea"]).Select(value => (double?)value).Max();
-                Refuse(Volumes, volume => volume > solid * Tolerance, QuantityIssue.ContradictsDimensions);
+                CheckLinear();
                 break;
             case "IfcDoor" or "IfcWindow":
-                // O padrão só admite altura e largura quando a esquadria é retangular.
-                var opening = Dimension("Height") * Dimension("Width");
-                Refuse(["Area"], area => opening is { } expected && !Agree(area, expected), QuantityIssue.ContradictsDimensions);
+                CheckOpening();
                 break;
         }
 
-        // O comprimento de uma laje é só um dos lados dela; não é algo que se some.
+        var hasAddableLength = type is not ("IfcSlab" or "IfcPlate");
         Used = [.. new[]
         {
-            Choose(Measure.Length, isFlat ? [] : Lengths),
+            Choose(Measure.Length, hasAddableLength ? Lengths : []),
             Choose(Measure.Area, Areas),
             Choose(Measure.Volume, Volumes),
             Choose(Measure.Weight, Weights),
         }.OfType<int>()];
     }
 
-    /// <summary>Posições dos valores escolhidos, no máximo um por medida.</summary>
     public List<int> Used { get; }
 
     public QuantityIssue? IssueOf(int index) => _issues[index];
 
-    /// <summary>Recusa um valor já escolhido, por algo que só se vê comparando elementos.</summary>
     public void Withdraw(int index, QuantityIssue issue)
     {
         Used.Remove(index);
         _issues[index] = issue;
     }
 
-    /// <summary>"IfcWallStandardCase" só diz como a geometria foi feita; continua sendo parede.</summary>
     public static string Canonical(string type) => type.Replace("StandardCase", "").Replace("ElementedCase", "");
 
     private static bool IsStandard(string set) =>
@@ -83,8 +68,26 @@ internal sealed class ElementCheck
 
     private static bool Agree(double a, double b) => a <= b * Tolerance && b <= a * Tolerance;
 
-    // Na laje e na chapa, "Width" é a espessura, e o padrão só admite área em peça de espessura
-    // constante. Logo, área líquida × espessura = volume líquido.
+    private void CheckWall()
+    {
+        var face = Dimension("Length") * Dimension("Height");
+        var solid = face * Dimension("Width");
+        Refuse(["NetSideArea", "GrossSideArea"], area => area > face * Tolerance, QuantityIssue.ContradictsDimensions);
+        Refuse(Volumes, volume => volume > solid * Tolerance, QuantityIssue.ContradictsDimensions);
+    }
+
+    private void CheckLinear()
+    {
+        var solid = Dimension("Length") * Largest(["CrossSectionArea"]);
+        Refuse(Volumes, volume => volume > solid * Tolerance, QuantityIssue.ContradictsDimensions);
+    }
+
+    private void CheckOpening()
+    {
+        var opening = Dimension("Height") * Dimension("Width");
+        Refuse(["Area"], area => opening is { } expected && !Agree(area, expected), QuantityIssue.ContradictsDimensions);
+    }
+
     private void CheckFlat()
     {
         if (Dimension("Width") is not { } thickness)
@@ -93,18 +96,16 @@ internal sealed class ElementCheck
         }
 
         string[] areas = ["NetArea", "GrossArea"];
-        var largest = Values(areas).Select(value => (double?)value).Max();
-        // Guardado antes: se nenhum volume passar, a área também não tem com o que concordar.
-        var smallest = Values(Volumes).Select(value => (double?)value).Min();
+        var largest = Largest(areas);
+        var smallestRecorded = Smallest(Volumes);
         Refuse(Volumes, volume => volume > largest * thickness * Tolerance, QuantityIssue.ContradictsDimensions);
-        var reference = Values(["NetVolume"]).Select(value => (double?)value).Min()
-            ?? Values(Volumes).Select(value => (double?)value).Min()
-            ?? smallest;
+        var reference = Smallest(["NetVolume"])
+            ?? Smallest(Volumes)
+            ?? smallestRecorded;
         Refuse(["NetArea"], area => reference is { } volume && !Agree(area * thickness, volume), QuantityIssue.ContradictsVolume);
         Refuse(["GrossArea"], area => area * thickness * Tolerance < reference, QuantityIssue.ContradictsVolume);
     }
 
-    /// <summary>Só vale como referência a dimensão gravada com um valor só.</summary>
     private double? Dimension(string name)
     {
         var values = Values([name]).Distinct().ToList();
@@ -116,6 +117,10 @@ internal sealed class ElementCheck
         .Select(i => _recorded[i].SiValue)
         .OfType<double>()
         .Where(value => value > 0 && double.IsFinite(value));
+
+    private double? Largest(string[] names) => Values(names).Select(value => (double?)value).Max();
+
+    private double? Smallest(string[] names) => Values(names).Select(value => (double?)value).Min();
 
     private void Refuse(string[] names, Func<double, bool> isWrong, QuantityIssue issue)
     {
@@ -157,6 +162,5 @@ internal sealed class ElementCheck
         return chosen;
     }
 
-    // Repetido em outra unidade, o mesmo valor muda nas últimas casas.
-    private static bool IsSame(double a, double b) => Math.Abs(a - b) <= 1e-6 * Math.Max(a, b);
+    private static bool IsSame(double a, double b) => Math.Abs(a - b) <= ConversionNoise * Math.Max(a, b);
 }

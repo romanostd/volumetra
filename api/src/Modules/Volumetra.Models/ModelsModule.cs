@@ -7,17 +7,16 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using Volumetra.Common;
 using Volumetra.Models.Ifc;
 using Volumetra.Models.Importing;
 
 namespace Volumetra.Models;
 
-/// <summary>Modelos: recebe arquivos IFC e lê os elementos deles.</summary>
 public static class ModelsModule
 {
     public static IServiceCollection AddModelsModule(this IServiceCollection services, IConfiguration configuration)
     {
-        // Falha na subida: descobrir isso no primeiro envio seria tarde.
         IfcElementReader.RequireCultureData();
 
         services.Configure<ImportOptions>(configuration.GetSection("Imports"));
@@ -25,14 +24,15 @@ public static class ModelsModule
             provider.GetRequiredService<NpgsqlDataSource>(),
             postgres => postgres.MigrationsHistoryTable("migrations", ModelsDbContext.Schema)));
         services.TryAddSingleton(TimeProvider.System);
-        services.AddSingleton<ModelsSchema>();
+        services.AddSingleton<DatabaseSchema<ModelsDbContext>>();
         services.AddSingleton<ImportUpdates>();
         services.AddSingleton(provider => new ImportedModels(
             provider.GetRequiredService<IDbContextFactory<ModelsDbContext>>(),
-            provider.GetRequiredService<ModelsSchema>(),
+            provider.GetRequiredService<DatabaseSchema<ModelsDbContext>>(),
             provider.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<ImportQueue>();
+        services.AddScoped<ImportAdmission>();
         services.AddHostedService<ImportWorker>();
-        // Conferir um envio ocupa memória e a única fração de CPU; os demais esperam a vez.
         return services.AddRateLimiter(limiter => limiter.AddConcurrencyLimiter(ImportEndpoints.UploadPolicy, options =>
         {
             options.PermitLimit = 1;
@@ -46,7 +46,6 @@ public static class ModelsModule
         return routes;
     }
 
-    /// <summary>Lê um IFC do disco, sem banco.</summary>
     public static async Task<IReadOnlyList<BuildingElement>> ReadFileAsync(string path)
     {
         await using var file = File.OpenRead(path);

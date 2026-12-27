@@ -1,0 +1,49 @@
+# ADR 0010: preços enviados pela pessoa e orçamento preso à referência
+
+- Status: proposta
+- Data: 2026-12-27
+
+## Contexto
+
+O orçamento usa os custos do SINAPI, publicados todo mês pela Caixa para cada estado e regime de
+encargos. Em 27/12/2026, a fonte oficial dizia:
+
+- o livro [Metodologias e Conceitos](https://www.caixa.gov.br/Downloads/sinapi-metodologia/Livro_SINAPI_Metodologias_Conceitos.pdf),
+  11ª edição, permite reproduzir o que está nele, com citação da fonte;
+- a planilha mensal de preços não traz permissão nenhuma;
+- os [termos de uso do site](https://www.caixa.gov.br/termos-de-uso/Paginas/default.aspx) reservam à
+  Caixa as informações, salvo indicação em contrário.
+
+A permissão do livro não menciona a planilha. Publicar os preços seria supor uma licença.
+
+## Decisão
+
+1. **O projeto não distribui preços do SINAPI.** A pessoa baixa o arquivo da Caixa e o envia. Só ela
+   vê a tabela, que vence em 24 horas.
+2. **Os exemplos usam uma tabela inventada,** identificada como tal na tela. Um teste impede publicar
+   com a API uma tabela que não seja fictícia.
+3. **Referência é fonte, UF, mês e regime.** O orçamento guarda qual usa desde a primeira
+   composição. Tabela mais nova não muda um orçamento existente; trocar é escolha da pessoa.
+4. **Dinheiro é `decimal`, e só a API calcula.** A quantidade é arredondada em duas casas, com o meio
+   para cima, e multiplicada pelo custo unitário. O que está na tela refaz a conta.
+5. **Só as escolhas são gravadas.** Quantidades e custos são recalculados a cada pedido.
+6. **O que não tem custo diz por quê:** sem quantidade, sem preço ou fora da tabela. A Caixa grava 0
+   quando falta preço, e esse 0 é lido como ausência.
+7. **Composição só entra com confirmação.** Uma sugestão por IA preencheria a busca e passaria pela
+   mesma confirmação. Ficou de fora porque exige chave paga.
+
+## Consequências
+
+- Quem quer preço real precisa de um passo a mais, e os exemplos não servem para orçar.
+- Se a Caixa mudar as colunas da planilha, o envio é recusado em vez de ler errado.
+- A soma dos custos por elemento pode diferir do total da linha por centavos.
+- O orçamento aponta para a importação com chave estrangeira entre schemas. Apagar o envio apaga o
+  orçamento, mas separar os módulos em bancos diferentes exigiria outra forma de limpeza.
+- O total é custo direto, sem BDI.
+
+## Alternativas descartadas
+
+- **Publicar a tabela citando a fonte:** muitos projetos fazem, mas a permissão não está escrita.
+  Uma confirmação da Caixa muda esta decisão.
+- **Baixar da Caixa pelo servidor:** o site dela recusa acesso automatizado.
+- **Calcular no navegador:** daria resposta imediata, mas com ponto flutuante e a regra em dois lugares.

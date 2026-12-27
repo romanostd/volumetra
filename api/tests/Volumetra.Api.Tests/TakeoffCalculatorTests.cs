@@ -27,7 +27,6 @@ public sealed class TakeoffCalculatorTests
 
     private static IEnumerable<QuantityIssue?> Issues(TakeoffElement element) => element.Quantities.Select(quantity => quantity.Issue);
 
-    // Valores reais de uma parede da casa de exemplo, exportada pelo Revit 2021.
     [Fact]
     public void Of_two_net_volumes_only_the_one_that_fits_in_the_wall_is_used()
     {
@@ -72,7 +71,6 @@ public sealed class TakeoffCalculatorTests
         Assert.Equal([("NetVolume", 5)], Used(wall));
     }
 
-    // Piso da casa de exemplo: a área líquida soma as duas faces, e o volume bruto está mil vezes maior.
     [Fact]
     public void Slab_uses_the_area_that_agrees_with_the_volume()
     {
@@ -103,7 +101,7 @@ public sealed class TakeoffCalculatorTests
     }
 
     [Theory]
-    [InlineData(1.9, true)] // 0,9 × 2,1 = 1,89
+    [InlineData(1.9, true)]
     [InlineData(3.2, false)]
     [InlineData(1.2, false)]
     public void Door_area_must_match_height_and_width(double area, bool isUsed) =>
@@ -162,7 +160,6 @@ public sealed class TakeoffCalculatorTests
             Element("IfcRoof", Q("NetArea", 1)) with { GlobalId = "b", PartOf = "a" },
         ]).Elements.Count);
 
-    // Escada de vários andares do prédio de exemplo: cada peça traz o volume da escada inteira.
     [Fact]
     public void Same_volume_in_parts_of_different_classes_is_not_added_up()
     {
@@ -193,7 +190,6 @@ public sealed class TakeoffCalculatorTests
         ]);
 
         Assert.Equal([["a", "b", "c"], ["d"]], takeoff.Lines.Select(line => line.ElementIds));
-        // Bruto e líquido são medidas diferentes: aparecem lado a lado, sem se somar.
         Assert.Equal(
             [new Total("GrossVolume", 3, "m³", 1), new Total("NetVolume", 1, "m³", 1)], takeoff.Lines[0].Totals);
     }

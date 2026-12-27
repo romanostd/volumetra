@@ -4,7 +4,6 @@ namespace Volumetra.Api;
 
 internal static class DatabaseFailure
 {
-    /// <summary>Banco fora do ar é 503: o site sabe que vale tentar de novo.</summary>
     public static int StatusCode(Exception exception)
     {
         for (var current = exception; current is not null; current = current.InnerException)

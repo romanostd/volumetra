@@ -110,7 +110,6 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         await Refused(HttpStatusCode.UnprocessableEntity, "truncated", Ifcs.Gzip(Ifcs.Sample[..^100]));
         await Refused(HttpStatusCode.UnprocessableEntity, "malformed", Ifcs.Gzip(Ifcs.With("#1=IFCWALL(;")));
         await Refused(HttpStatusCode.BadRequest, "not-gzip", Ifcs.With(""));
-        // Poucos KB que descompactados passariam do limite.
         await Refused(HttpStatusCode.RequestEntityTooLarge, "too-large", Ifcs.Gzip([.. Ifcs.With(""), .. new byte[5_000_000]]));
         await Refused(HttpStatusCode.RequestEntityTooLarge, "too-large", new byte[60_000]);
         Assert.Equal(3, (await List(client)).Remaining);
@@ -180,7 +179,6 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         using var client = ClientFor(app, Guid.NewGuid());
         var import = await Send(client, Ifcs.Sample);
 
-        // Sem nenhum pedido novo: a própria API acorda na hora de apagar.
         await Eventually(async () => await ScalarAsync<long>(database, "SELECT count(*) FROM models.imports") == 0);
 
         using var response = await client.GetAsync($"/api/imports/{import.Id}", Cancellation);
@@ -202,7 +200,6 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
         return [.. problems.Select(problem => problem!.Extensions["code"]!.ToString()!).Distinct()];
     }
 
-    /// <summary>Deixa no banco o que restaria se a API caísse no meio do processamento.</summary>
     private async Task<Guid> Interrupted(string database, Guid visitor, int attempts, int leaseSeconds)
     {
         Guid id;

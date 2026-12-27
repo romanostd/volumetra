@@ -62,7 +62,7 @@ public sealed class IfcElementReaderTests
         Assert.Equal(3.048, values["Height"]!.Value, 9);
         Assert.Equal(2, values["NetSideArea"]!.Value, 9);
         Assert.Equal(30, values["NetWeight"]!.Value, 9);
-        Assert.Null(values["NetVolume"]); // o projeto não declara unidade de volume
+        Assert.Null(values["NetVolume"]);
     }
 
     private const string Unit = "#90=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);\n#91=IFCUNITASSIGNMENT((#90));\n";
@@ -114,8 +114,8 @@ public sealed class IfcElementReaderTests
     }
 
     [Theory]
-    [InlineData("#2=IFCQUANTITYLENGTH('Length',$,$,.T.,$);")] // valor de tipo errado
-    [InlineData("#2=IFCWALL('1AQAupaRP1txwK1AGiN61V',$,'Outra',$,$,$,$,$,$);")] // GlobalId repetido
+    [InlineData("#2=IFCQUANTITYLENGTH('Length',$,$,.T.,$);")]
+    [InlineData("#2=IFCWALL('1AQAupaRP1txwK1AGiN61V',$,'Outra',$,$,$,$,$,$);")]
     [InlineData("#2=IFCWALL($,$,'Sem id',$,$,$,$,$,$);")]
     public void What_could_not_be_read_is_counted_instead_of_ignored(string statement)
     {

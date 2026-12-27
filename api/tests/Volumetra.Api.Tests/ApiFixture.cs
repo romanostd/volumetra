@@ -9,7 +9,6 @@ using Xunit;
 
 namespace Volumetra.Api.Tests;
 
-/// <summary>Um Postgres para a classe de teste; cada teste usa um banco novo e quantas instâncias da API quiser.</summary>
 public sealed class ApiFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();

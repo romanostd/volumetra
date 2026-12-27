@@ -4,10 +4,6 @@ using System.Threading.Channels;
 
 namespace Volumetra.Models.Importing;
 
-/// <summary>
-/// Leva o andamento de quem processa para quem acompanha, pela memória, sem consultar o banco.
-/// Basta porque há uma réplica só; quem perder um aviso relê o estado salvo ao reconectar.
-/// </summary>
 internal sealed class ImportUpdates : IDisposable
 {
     private readonly ConcurrentDictionary<Channel<ImportView>, Guid> _followers = new();
@@ -24,13 +20,11 @@ internal sealed class ImportUpdates : IDisposable
         }
     }
 
-    /// <param name="readSaved">Lido depois da inscrição, para nenhuma mudança cair entre os dois.</param>
     public async IAsyncEnumerable<ImportView> Follow(
         Guid id,
         Func<Task<ImportView?>> readSaved,
         [EnumeratorCancellation] CancellationToken cancellation)
     {
-        // Só o aviso mais novo interessa a quem está atrasado.
         var channel = Channel.CreateBounded<ImportView>(
             new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest });
         _followers[channel] = id;
@@ -54,7 +48,6 @@ internal sealed class ImportUpdates : IDisposable
         }
     }
 
-    /// <summary>Acorda o processamento. Um aviso pendente vale por todos.</summary>
     public void SignalWork()
     {
         try

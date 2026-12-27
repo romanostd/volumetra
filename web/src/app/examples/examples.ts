@@ -1,4 +1,4 @@
-import type { ViewDirection } from '../model-viewer/ifc-viewer';
+import type { ViewDirection } from '../model-viewer/view-direction';
 import summary from './summary.json';
 
 export type ExampleId = keyof typeof summary;

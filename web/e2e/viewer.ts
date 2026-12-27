@@ -30,7 +30,7 @@ export function highlightedCount(page: Page): Promise<number> {
   return page.evaluate(async () => {
     const { ng } = window as unknown as { ng: AngularDebug };
     const { viewer } = ng.getComponent(document.querySelector('app-model-viewer')!);
-    return (await viewer['model']!.getHighlightItemIds()).length;
+    return (await viewer['opened']!.model.getHighlightItemIds()).length;
   });
 }
 

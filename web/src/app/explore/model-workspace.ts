@@ -14,8 +14,9 @@ import {
 import { Budget, BudgetChoice, BudgetItem } from '../budget/budget';
 import { BudgetTable } from '../budget/budget-table';
 import { I18n } from '../i18n/i18n';
-import { Appearance, ViewDirection } from '../model-viewer/ifc-viewer';
+import { Appearance } from '../model-viewer/appearance';
 import { ModelViewer } from '../model-viewer/model-viewer';
+import { ViewDirection } from '../model-viewer/view-direction';
 import { ElementPanel } from '../takeoff/element-panel';
 import { ModelTakeoff, isMeasured } from '../takeoff/takeoff';
 import { TakeoffTable } from '../takeoff/takeoff-table';
@@ -25,97 +26,8 @@ import { TakeoffTable } from '../takeoff/takeoff-table';
   selector: 'app-model-workspace',
   imports: [BudgetTable, ElementPanel, ModelViewer, TakeoffTable],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './model-workspace.html',
   styleUrl: './model-workspace.css',
-  template: `
-    @let text = i18n.messages();
-    <section class="model" [attr.aria-label]="text.viewer.region">
-      @if (modelUrl(); as url) {
-        <app-model-viewer
-          [modelUrl]="url"
-          [from]="from()"
-          [appearance]="appearance()"
-          (picked)="pickInModel($event)"
-        />
-      } @else {
-        <ng-content select="[instead-of-model]" />
-      }
-    </section>
-    <section class="data">
-      <div class="about">
-        <h1>{{ heading() }}</h1>
-        @if (coverage(); as count) {
-          <p>{{ text.coverage(i18n.number(count.withQuantity), i18n.number(count.total)) }}</p>
-        }
-        @if (takeoff()?.elements?.length) {
-          <label>
-            <input
-              type="checkbox"
-              [checked]="markMissing()"
-              (change)="markMissing.set(!markMissing())"
-            />
-            {{ text.explore.markMissing }}
-          </label>
-        }
-        @if (roof().length) {
-          <label>
-            <input type="checkbox" [checked]="hideRoof()" (change)="hideRoof.set(!hideRoof())" />
-            {{ text.explore.hideRoof }}
-          </label>
-        }
-      </div>
-      <ng-content />
-      @if (takeoff(); as loaded) {
-        <app-element-panel
-          [globalId]="selectedId()"
-          [element]="selected()"
-          [selectedLine]="selectedLine() ? selectedIds().length : undefined"
-          [line]="budget() && currentLine()"
-          [items]="budget()?.items ?? []"
-          (budgetRequested)="showInBudget($event)"
-        />
-        <fieldset>
-          <legend>{{ text.budget.show }}</legend>
-          @for (option of tables; track option) {
-            <label>
-              <input
-                type="radio"
-                name="table"
-                [checked]="table() === option"
-                (change)="table.set(option)"
-              />
-              {{ text[option].title }}
-            </label>
-          }
-        </fieldset>
-        @if (table() === 'takeoff') {
-          <app-takeoff-table
-            [takeoff]="loaded"
-            [selectedId]="selectedId()"
-            (selected)="pickInList($event)"
-            (lineSelected)="pickLine($event)"
-          />
-        } @else {
-          @if (budget(); as current) {
-            <app-budget-table
-              [takeoff]="loaded"
-              [budget]="current"
-              [currentLine]="currentLine()"
-              [selectedLine]="selectedLine()"
-              [editable]="editable()"
-              [busy]="busy()"
-              (lineSelected)="pickLine($event)"
-              (added)="itemAdded.emit($event)"
-              (removed)="itemRemoved.emit($event)"
-            >
-              <ng-content select="[budget-note]" />
-            </app-budget-table>
-          }
-          <ng-content select="[instead-of-budget]" />
-        }
-      }
-      <ng-content select="[credit]" />
-    </section>
-  `,
 })
 export class ModelWorkspace {
   readonly heading = input.required<string>();

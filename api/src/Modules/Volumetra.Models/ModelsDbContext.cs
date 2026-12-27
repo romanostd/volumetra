@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Volumetra.Models.Importing;
+using Volumetra.Models.Projects;
 
 namespace Volumetra.Models;
 
@@ -10,12 +11,16 @@ internal sealed class ModelsDbContext(DbContextOptions<ModelsDbContext> options)
     public DbSet<Import> Imports => Set<Import>();
     public DbSet<ImportFile> Files => Set<ImportFile>();
     public DbSet<ImportResult> Results => Set<ImportResult>();
+    public DbSet<Project> Projects => Set<Project>();
 
     public IQueryable<Import> VisibleTo(Guid visitor, DateTimeOffset now) =>
         Imports.AsNoTracking().Where(import => import.VisitorId == visitor && import.ExpiresAt > now);
 
-    public Task DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellation) =>
-        Imports.Where(import => import.ExpiresAt <= now).ExecuteDeleteAsync(cancellation);
+    public async Task DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellation)
+    {
+        await Projects.Where(project => project.ExpiresAt <= now).ExecuteDeleteAsync(cancellation);
+        await Imports.Where(import => import.ExpiresAt <= now).ExecuteDeleteAsync(cancellation);
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -48,6 +53,13 @@ internal sealed class ModelsDbContext(DbContextOptions<ModelsDbContext> options)
             result.HasKey(r => r.ImportId);
             result.Property(r => r.ElementsJson).HasColumnType("json");
             result.HasOne<Import>().WithOne().HasForeignKey<ImportResult>(r => r.ImportId);
+        });
+        modelBuilder.Entity<Project>(project =>
+        {
+            project.ToTable("projects");
+            project.Property(p => p.Id).ValueGeneratedNever();
+            project.Property(p => p.Name).HasMaxLength(Project.MaxNameLength);
+            project.HasIndex(p => p.VisitorId);
         });
     }
 }

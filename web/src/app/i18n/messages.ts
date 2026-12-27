@@ -138,6 +138,7 @@ const pt = {
       Ambiguous: 'recusado: o arquivo traz valores diferentes para a mesma medida',
       RepeatedInParts: 'recusado: é o volume do conjunto, repetido em cada peça',
       CountedInParts: 'não somado: já está contado nas partes',
+      CountedInAnotherModel: 'não somado: já está contado em outro modelo do projeto',
     },
   },
   takeoff: {
@@ -413,6 +414,7 @@ const en: Messages = {
       Ambiguous: 'refused: the file has different values for the same measure',
       RepeatedInParts: 'refused: it is the volume of the assembly, repeated in each part',
       CountedInParts: 'not added: already counted in the parts',
+      CountedInAnotherModel: 'not added: already counted in another model of the project',
     },
   },
   takeoff: {

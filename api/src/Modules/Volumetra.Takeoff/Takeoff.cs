@@ -20,6 +20,8 @@ public enum QuantityIssue
     RepeatedInParts,
 
     CountedInParts,
+
+    CountedInAnotherModel,
 }
 
 public sealed record CheckedQuantity(

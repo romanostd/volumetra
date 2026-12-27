@@ -27,6 +27,21 @@ if (args is ["budget", var budgetIfcPath, var choicesPath])
     return;
 }
 
+if (args is ["project-takeoff", .. { Length: > 0 } files])
+{
+    await using var output = Console.OpenStandardOutput();
+    var models = new List<ModelElements>();
+    foreach (var file in files)
+    {
+        var (id, path) = file.Split('=', 2) is [var key, var value] ? (key, value) : throw new ArgumentException(file);
+        models.Add(new(id, id, await ModelsModule.ReadFileAsync(path)));
+    }
+
+    await JsonSerializer.SerializeAsync(
+        output, ProjectTakeoffCalculator.Calculate(models, countRepetitions: false), JsonSerializerOptions.Web);
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("Database")

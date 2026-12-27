@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Volumetra.Common;
 using Volumetra.Models.Ifc;
@@ -21,12 +20,7 @@ internal static class ImportEndpoints
     public static void Map(IEndpointRouteBuilder routes, ImportOptions options)
     {
         var imports = routes.MapGroup("/api/imports").WithTags("Imports");
-        imports.AddEndpointFilter(async (context, next) =>
-        {
-            var schema = context.HttpContext.RequestServices.GetRequiredService<DatabaseSchema<ModelsDbContext>>();
-            await schema.EnsureAsync(context.HttpContext.RequestAborted);
-            return await next(context);
-        });
+        imports.AddEndpointFilter<SchemaFilter>();
 
         imports.MapPost("/", Create)
             .WithName("CreateImport")

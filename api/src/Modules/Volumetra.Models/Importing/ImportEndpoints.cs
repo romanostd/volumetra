@@ -86,6 +86,7 @@ internal static class ImportEndpoints
             AdmissionOutcome.VisitorLimitReached => ImportProblems.VisitorLimitReached(),
             AdmissionOutcome.NetworkLimitReached => ImportProblems.NetworkLimitReached(),
             AdmissionOutcome.DailyLimitReached => ImportProblems.DailyLimitReached(),
+            AdmissionOutcome.StorageFull => ImportProblems.StorageFull(),
             _ => throw new InvalidOperationException($"Resultado de admissão desconhecido: {outcome}."),
         };
     }
@@ -98,8 +99,13 @@ internal static class ImportEndpoints
         CancellationToken cancellation)
     {
         var options = settings.Value;
-        var imports = await context.VisibleTo(visitor, clock.GetUtcNow())
+        var now = clock.GetUtcNow();
+        var imports = await context.VisibleTo(visitor, now)
             .OrderByDescending(import => import.CreatedAt)
+            .ToListAsync(cancellation);
+        var sent = await context.Uploads
+            .Where(upload => upload.VisitorId == visitor && upload.CountsUntil > now)
+            .Select(upload => upload.SizeBytes)
             .ToListAsync(cancellation);
         return new(
             new(
@@ -107,9 +113,9 @@ internal static class ImportEndpoints
                 options.MaxCompressedBytes,
                 options.PerVisitor,
                 options.PerVisitorBytes,
-                (int)options.Retention.TotalHours),
-            Math.Max(0, options.PerVisitor - imports.Count),
-            Math.Max(0, options.PerVisitorBytes - imports.Sum(import => import.SizeBytes)),
+                (int)options.Window.TotalHours),
+            Math.Max(0, options.PerVisitor - sent.Count),
+            Math.Max(0, options.PerVisitorBytes - sent.Sum()),
             [.. imports.Select(import => ImportView.From(import))]);
     }
 

@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Options;
 using Volumetra.Common;
 
 namespace Volumetra.Models.Projects;
@@ -26,6 +25,8 @@ internal static class ProjectEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesValidationProblem();
+
+        projects.MapDelete("/{id:guid}", Delete).WithName("DeleteProject");
     }
 
     private static Task<IReadOnlyList<ProjectView>> List(
@@ -39,7 +40,7 @@ internal static class ProjectEndpoints
         [FromHeader(Name = Visitor.Header)] Guid visitor,
         ProjectStore store,
         CancellationToken cancellation) =>
-        await store.FindAsync(id, visitor, cancellation) is { } project
+        await store.OpenAsync(id, visitor, cancellation) is { } project
             ? TypedResults.Ok(project)
             : ImportedModels.ProjectNotFound();
 
@@ -48,7 +49,6 @@ internal static class ProjectEndpoints
         [FromHeader(Name = Visitor.Header)] Guid visitor,
         ProjectDefinition definition,
         ProjectStore store,
-        IOptions<ProjectOptions> options,
         CancellationToken cancellation)
     {
         var errors = Validate(definition);
@@ -57,7 +57,7 @@ internal static class ProjectEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        var saving = await store.SaveAsync(id, visitor, definition, options.Value.PerVisitor, cancellation);
+        var saving = await store.SaveAsync(id, visitor, definition, cancellation);
         return saving.Refusal switch
         {
             null => TypedResults.Ok(saving.Project),
@@ -71,6 +71,16 @@ internal static class ProjectEndpoints
         };
     }
 
+    private static async Task<NoContent> Delete(
+        Guid id,
+        [FromHeader(Name = Visitor.Header)] Guid visitor,
+        ProjectStore store,
+        CancellationToken cancellation)
+    {
+        await store.DeleteAsync(id, visitor, cancellation);
+        return TypedResults.NoContent();
+    }
+
     private static Dictionary<string, string[]> Validate(ProjectDefinition definition)
     {
         var errors = new Dictionary<string, string[]>();
@@ -79,9 +89,9 @@ internal static class ProjectEndpoints
             errors["name"] = [$"Informe um nome de até {Project.MaxNameLength} caracteres."];
         }
 
-        if (definition.ModelIds is not { Count: > 0 and <= Project.MaxModels })
+        if (definition.ModelIds is not { Count: <= Project.MaxModels })
         {
-            errors["modelIds"] = [$"Escolha de 1 a {Project.MaxModels} modelos."];
+            errors["modelIds"] = [$"Escolha até {Project.MaxModels} modelos."];
         }
         else if (definition.ModelIds.Distinct().Count() != definition.ModelIds.Count)
         {

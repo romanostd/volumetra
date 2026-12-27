@@ -32,10 +32,9 @@ internal sealed class Import
     }
 
     public Import(
-        Guid visitorId, string? networkHash, string? traceParent, string fileName, string hash, string schema, long size, DateTimeOffset now, TimeSpan retention)
+        Guid visitorId, string? traceParent, string fileName, string hash, string schema, long size, DateTimeOffset now, TimeSpan retention)
     {
         VisitorId = visitorId;
-        NetworkHash = networkHash;
         TraceParent = traceParent;
         FileName = fileName;
         ContentHash = hash;
@@ -47,7 +46,6 @@ internal sealed class Import
 
     public Guid Id { get; private set; } = Guid.NewGuid();
     public Guid VisitorId { get; private set; }
-    public string? NetworkHash { get; private set; }
     public string? TraceParent { get; private set; }
     public string FileName { get; private set; } = "";
     public string ContentHash { get; private set; } = "";
@@ -71,6 +69,20 @@ internal sealed class Import
     public bool IsOutdated => Status == ImportStatus.Completed && Reader != CurrentReader;
 
     public bool IsFinished => Status is ImportStatus.Completed or ImportStatus.Failed;
+
+    public void ReadAgain(DateTimeOffset now)
+    {
+        if (!IsOutdated)
+        {
+            throw new InvalidOperationException($"A importação {Id} já foi lida por esta versão.");
+        }
+
+        Status = ImportStatus.Queued;
+        CreatedAt = now;
+        Attempt = 0;
+        Elements = null;
+        Problems = 0;
+    }
 
     public bool TryStart(DateTimeOffset now, TimeSpan lease)
     {

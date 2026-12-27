@@ -12,13 +12,7 @@ internal static class BudgetEndpoints
 {
     public static void Map(IEndpointRouteBuilder routes)
     {
-        Map(routes, "/api/imports", OwnerKind.Import, "");
-        Map(routes, "/api/projects", OwnerKind.Project, "Project");
-    }
-
-    private static void Map(IEndpointRouteBuilder routes, string owners, OwnerKind kind, string name)
-    {
-        var budget = routes.MapGroup($"{owners}/{{id:guid}}/budget")
+        var budget = routes.MapGroup("/api/projects/{id:guid}/budget")
             .WithTags("Budgets")
             .ProducesProblem(StatusCodes.Status404NotFound);
         budget.MapGet("/", (
@@ -26,16 +20,16 @@ internal static class BudgetEndpoints
                 [FromHeader(Name = Visitor.Header)] Guid visitor,
                 BudgetEditor editor,
                 CancellationToken cancellation) =>
-                editor.GetAsync(new(kind, id), visitor, cancellation))
-            .WithName($"Get{name}Budget");
+                editor.GetAsync(id, visitor, cancellation))
+            .WithName("GetProjectBudget");
         budget.MapPut("/reference", (
                 Guid id,
                 [FromHeader(Name = Visitor.Header)] Guid visitor,
                 ReferenceChoice choice,
                 BudgetEditor editor,
                 CancellationToken cancellation) =>
-                editor.SetReferenceAsync(new(kind, id), visitor, choice.Reference, cancellation))
-            .WithName($"Set{name}BudgetReference")
+                editor.SetReferenceAsync(id, visitor, choice.Reference, cancellation))
+            .WithName("SetProjectBudgetReference")
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
         budget.MapPut("/items", (
                 Guid id,
@@ -43,8 +37,8 @@ internal static class BudgetEndpoints
                 BudgetChoice choice,
                 BudgetEditor editor,
                 CancellationToken cancellation) =>
-                editor.SetItemAsync(new(kind, id), visitor, choice, cancellation))
-            .WithName($"Set{name}BudgetItem")
+                editor.SetItemAsync(id, visitor, choice, cancellation))
+            .WithName("SetProjectBudgetItem")
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
         budget.MapDelete("/items", (
                 Guid id,
@@ -54,7 +48,7 @@ internal static class BudgetEndpoints
                 string composition,
                 BudgetEditor editor,
                 CancellationToken cancellation) =>
-                editor.RemoveItemAsync(new(kind, id), visitor, model, line, composition, cancellation))
-            .WithName($"Remove{name}BudgetItem");
+                editor.RemoveItemAsync(id, visitor, model, line, composition, cancellation))
+            .WithName("RemoveProjectBudgetItem");
     }
 }

@@ -6,9 +6,13 @@ const pt = {
     intro:
       'O Volumetra abre modelos BIM no navegador e liga cada elemento do 3D à quantidade gravada no arquivo IFC e ao custo dela no orçamento.',
     open: 'Explorar exemplo',
-    upload: 'Testar com o meu IFC',
-    examples: 'Escolha um modelo',
-    source: 'Código no GitHub',
+    create: 'Criar novo projeto',
+    yours: 'Seus projetos',
+    ready: 'Projetos prontos',
+    loading: 'Buscando os seus projetos.',
+    listFailed: 'Não foi possível buscar os seus projetos.',
+    models: (count: number) =>
+      count === 0 ? 'Nenhum modelo ainda' : count === 1 ? '1 modelo' : `${count} modelos`,
   },
   examples: {
     federated: {
@@ -33,7 +37,30 @@ const pt = {
     models: 'Modelos do projeto',
     unknown: 'Este projeto não está mais disponível.',
     unknownReason:
-      'Ele vence junto com o primeiro dos seus arquivos e só abre no navegador que o criou.',
+      'Ele pode ter sido apagado, ficado 90 dias sem ser aberto ou ter sido criado em outro navegador.',
+    back: 'Ver os projetos',
+    create: 'Criar novo projeto',
+    createIntro: 'Dê um nome à obra. Na próxima tela você importa os modelos IFC dela.',
+    name: 'Nome do projeto',
+    nameHint: 'Casa da praia',
+    creating: 'Criando o projeto.',
+    createFailed: 'Não foi possível criar o projeto. Tente de novo.',
+    limitReached: 'Você atingiu o limite de projetos. Apague um para criar outro.',
+    kept: 'Não precisa de cadastro. O projeto fica guardado enquanto você o abrir ao menos uma vez a cada 90 dias, e só aparece neste navegador. Limpar os dados do navegador faz você perder o acesso a ele.',
+    empty: 'Importe o primeiro modelo para ver as quantidades e montar o orçamento.',
+    import: 'Importar modelo',
+    no3d: 'Nenhum modelo deste projeto tem o 3D guardado neste navegador.',
+    noElements: 'Os modelos não têm elementos de construção.',
+    tooManyModels: (max: string) => `Um projeto aceita até ${max} modelos.`,
+    manage: 'Gerenciar o projeto',
+    rename: 'Renomear',
+    remove: (name: string) => `Remover ${name}`,
+    removeQuestion:
+      'As quantidades deste modelo saem do projeto, e o que você orçou para ele fica fora do total. Para voltar atrás, só importando o arquivo de novo.',
+    delete: 'Apagar o projeto',
+    deleteQuestion: 'Os modelos e o orçamento são apagados junto. Não dá para desfazer.',
+    deleteNow: 'Apagar',
+    expires: (when: string) => `Guardado até ${when}. Cada vez que você abre, o prazo recomeça.`,
     opening: 'Abrindo o projeto…',
     building: (current: number, total: number) =>
       `Montando o 3D neste navegador: modelo ${current} de ${total}.`,
@@ -67,9 +94,7 @@ const pt = {
     clearMeasurements: 'Apagar as medidas',
   },
   upload: {
-    title: 'Teste com o seu modelo.',
-    intro:
-      'Envie um IFC exportado do Revit, do Archicad ou de outro programa e veja o que ele traz de quantidade.',
+    title: 'Importar modelos IFC',
     choose: 'Escolher arquivos IFC',
     drop: 'ou solte os arquivos aqui',
     together: 'Vários arquivos da mesma obra, como arquitetura e estrutura, abrem juntos.',
@@ -87,7 +112,7 @@ const pt = {
           ? 'Resta 1 envio.'
           : `Restam ${count} envios.`,
     privacy:
-      'O arquivo sai do servidor assim que é lido. As quantidades são apagadas em 24 horas, e o 3D fica só neste navegador. Para contar os envios, um código gerado do endereço da sua rede é guardado pelo mesmo prazo.',
+      'O arquivo sai do servidor assim que é lido. As quantidades ficam guardadas com o projeto, e o 3D fica só neste navegador. Para contar os envios, um código gerado do endereço da sua rede é guardado por 24 horas.',
     waking: 'Acordando o servidor. Depois de um tempo parado, leva cerca de um minuto.',
     unavailable: 'O servidor não respondeu.',
     compressing: 'Compactando o arquivo…',
@@ -95,20 +120,6 @@ const pt = {
     checking: 'Conferindo o conteúdo do arquivo…',
     position: (current: number, total: number, name: string) => `${current} de ${total}: ${name}`,
     notSent: (name: string, reason: string) => `${name}: ${reason}`,
-    openTogether: 'Abrir juntos',
-    chooseTogether: (max: string) => `Marque de 2 a ${max} envios para abrir no mesmo projeto.`,
-    joinFile: (name: string) => `Juntar ${name}`,
-    joinFailed: 'Não foi possível criar o projeto. Tente de novo.',
-    projectLimit: 'Você atingiu o limite de projetos em 24 horas. Abra um dos que já criou.',
-    projects: 'Seus projetos',
-    models: (count: string) => `${count} modelos`,
-    yours: 'Seus envios',
-    status: {
-      Queued: 'na fila',
-      Processing: 'em leitura',
-      Completed: 'pronto',
-      Failed: 'não foi lido',
-    },
     errors: {
       'not-ifc':
         'Este arquivo não é um IFC. Só são aceitos arquivos de texto .ifc, sem compactação.',
@@ -120,23 +131,20 @@ const pt = {
         'A sua rede atingiu o limite de envios em 24 horas. Tente mais tarde ou de outra conexão.',
       'too-many-requests': 'Foram muitos envios seguidos. Tente de novo em uma hora.',
       'daily-limit': 'O site atingiu o limite de envios de hoje. Tente amanhã.',
+      'storage-full':
+        'O espaço gratuito do site para projetos está cheio. Os projetos que já existem continuam funcionando.',
       unavailable: 'Não foi possível enviar. Tente de novo em alguns minutos.',
     } as Record<string, string>,
     malformed: (line: string) => `O arquivo tem um erro de escrita na linha ${line}.`,
   },
   imported: {
-    opening: 'Abrindo o envio…',
-    unknown: 'Este envio não está mais disponível.',
-    unknownReason: 'Ele pode ter vencido ou ter sido feito em outro navegador.',
-    uploadAnother: 'Enviar um arquivo',
-    converting: 'Montando o 3D neste navegador…',
-    conversionFailed: 'Não foi possível montar o 3D deste arquivo.',
-    notHere: 'O 3D fica guardado só no navegador que enviou o arquivo, e não está neste.',
+    conversionFailed: (names: string) => `Não foi possível montar o 3D de: ${names}.`,
+    notHere: (names: string) =>
+      `Sem 3D neste navegador: ${names}. Importe o arquivo de novo para vê-lo; não gasta outro envio.`,
     outdated:
-      'Este arquivo foi lido por uma versão anterior do site. Envie-o de novo para ver os quantitativos; não gasta outro envio.',
+      'Este arquivo foi lido por uma versão anterior do site. Importe-o de novo para ver os quantitativos; não gasta outro envio.',
     queued: 'Na fila para leitura das quantidades.',
     reading: 'Lendo as quantidades',
-    noElements: 'O arquivo não tem elementos de construção.',
     problems: (count: string) =>
       `Trechos do arquivo que não puderam ser lidos: ${count}. Pode faltar elemento ou quantidade.`,
     failures: {
@@ -144,7 +152,6 @@ const pt = {
       TooComplex: 'O modelo é grande demais para a memória do servidor.',
       Interrupted: 'A leitura caiu três vezes e foi encerrada.',
     },
-    expires: (when: string) => `Disponível até ${when}.`,
   },
   explore: {
     unknown: 'Este exemplo não existe.',
@@ -224,6 +231,9 @@ const pt = {
     directCost: 'custo direto, sem BDI',
     coverage: (costed: string, total: string) => `${costed} de ${total} elementos com custo`,
     reference: 'Tabela de preços',
+    chooseReference: 'Escolha outra tabela',
+    pricesGone:
+      'A tabela de preços deste orçamento não está mais guardada. Envie-a de novo ou escolha outra: as composições que você escolheu continuam aqui.',
     service: 'Serviço',
     cost: 'Custo',
     empty: 'Nenhuma composição escolhida.',
@@ -235,7 +245,7 @@ const pt = {
     partial: (measured: string, total: string) =>
       `Cobre só ${measured} de ${total}: os outros não têm esta quantidade no arquivo.`,
     exampleNote:
-      'Os preços deste exemplo são inventados e as composições já vieram escolhidas. Para usar o SINAPI e escolher as suas, envie um IFC.',
+      'Os preços deste exemplo são inventados e as composições já vieram escolhidas. Para usar o SINAPI e escolher as suas, crie um projeto.',
     add: 'Adicionar composição',
     addTo: (line: string) => `Adicionar composição a ${line}`,
     remove: 'Remover',
@@ -287,13 +297,15 @@ const pt = {
     },
     send: 'Ler os preços',
     sending: 'Enviando e lendo a planilha. Pode levar um minuto…',
-    privacy: 'Os preços ficam visíveis só neste navegador e saem do servidor em 24 horas.',
+    privacy:
+      'Os preços ficam visíveis só neste navegador e guardados enquanto um projeto seu os usa. Sem uso, saem do servidor em 24 horas.',
     errors: {
       'not-sinapi':
         'Este arquivo não é a planilha mensal do SINAPI, na forma que a Caixa usa desde 2025.',
       'too-large': 'O arquivo passa de 25 MB. Envie o relatório em formato XLSX, e não o de PDF.',
       'too-many-requests': 'Foram muitos envios seguidos. Tente de novo em uma hora.',
-      'reference-limit': 'O limite de tabelas foi atingido. Tente de novo amanhã.',
+      'reference-limit':
+        'O limite de tabelas guardadas foi atingido. Use uma das que você já enviou.',
       unavailable: 'Não foi possível ler os preços. Tente de novo em alguns minutos.',
     } as Record<string, string>,
   },
@@ -400,9 +412,13 @@ const en: Messages = {
     intro:
       'Volumetra opens BIM models in the browser and links each 3D element to the quantity recorded in the IFC file and to its cost in the budget.',
     open: 'Explore an example',
-    upload: 'Try my own IFC',
-    examples: 'Choose a model',
-    source: 'Source on GitHub',
+    create: 'Create a new project',
+    yours: 'Your projects',
+    ready: 'Ready-made projects',
+    loading: 'Fetching your projects.',
+    listFailed: 'Your projects could not be fetched.',
+    models: (count) =>
+      count === 0 ? 'No models yet' : count === 1 ? '1 model' : `${count} models`,
   },
   examples: {
     federated: {
@@ -428,7 +444,30 @@ const en: Messages = {
     models: 'Models in the project',
     unknown: 'This project is no longer available.',
     unknownReason:
-      'It expires with the first of its files and only opens in the browser that created it.',
+      'It may have been deleted, gone 90 days without being opened, or been created in another browser.',
+    back: 'See the projects',
+    create: 'Create a new project',
+    createIntro: 'Name the building. On the next screen you import its IFC models.',
+    name: 'Project name',
+    nameHint: 'Beach house',
+    creating: 'Creating the project.',
+    createFailed: 'The project could not be created. Try again.',
+    limitReached: 'You have reached the limit of projects. Delete one to create another.',
+    kept: 'No sign-up needed. The project is kept as long as you open it at least once every 90 days, and it only shows in this browser. Clearing the browser data makes you lose access to it.',
+    empty: 'Import the first model to see the quantities and build the budget.',
+    import: 'Import a model',
+    no3d: 'No model in this project has its 3D kept in this browser.',
+    noElements: 'The models have no building elements.',
+    tooManyModels: (max) => `A project takes up to ${max} models.`,
+    manage: 'Manage the project',
+    rename: 'Rename',
+    remove: (name) => `Remove ${name}`,
+    removeQuestion:
+      'The quantities of this model leave the project, and what you budgeted for it is left out of the total. The only way back is importing the file again.',
+    delete: 'Delete the project',
+    deleteQuestion: 'Its models and budget are deleted too. This cannot be undone.',
+    deleteNow: 'Delete',
+    expires: (when) => `Kept until ${when}. Opening it restarts the period.`,
     opening: 'Opening the project…',
     building: (current, total) => `Building the 3D in this browser: model ${current} of ${total}.`,
     notRead: 'The project totals need every file to be read.',
@@ -460,9 +499,7 @@ const en: Messages = {
     clearMeasurements: 'Clear the measurements',
   },
   upload: {
-    title: 'Try it with your own model.',
-    intro:
-      'Send an IFC exported from Revit, Archicad or another program and see which quantities it carries.',
+    title: 'Import IFC models',
     choose: 'Choose IFC files',
     drop: 'or drop the files here',
     together:
@@ -481,7 +518,7 @@ const en: Messages = {
           ? '1 upload left.'
           : `${count} uploads left.`,
     privacy:
-      'The file leaves the server as soon as it is read. The quantities are deleted within 24 hours, and the 3D stays only in this browser. To count uploads, a code made from your network address is kept for the same period.',
+      'The file leaves the server as soon as it is read. The quantities are kept with the project, and the 3D stays only in this browser. To count uploads, a code made from your network address is kept for 24 hours.',
     waking: 'Waking the server. After some idle time, it takes about a minute.',
     unavailable: 'The server did not answer.',
     compressing: 'Compressing the file…',
@@ -489,20 +526,6 @@ const en: Messages = {
     checking: 'Checking the file contents…',
     position: (current, total, name) => `${current} of ${total}: ${name}`,
     notSent: (name, reason) => `${name}: ${reason}`,
-    openTogether: 'Open together',
-    chooseTogether: (max) => `Tick 2 to ${max} uploads to open them in the same project.`,
-    joinFile: (name) => `Join ${name}`,
-    joinFailed: 'The project could not be created. Try again.',
-    projectLimit: 'You have reached the limit of projects in 24 hours. Open one you already have.',
-    projects: 'Your projects',
-    models: (count) => `${count} models`,
-    yours: 'Your uploads',
-    status: {
-      Queued: 'queued',
-      Processing: 'being read',
-      Completed: 'ready',
-      Failed: 'not read',
-    },
     errors: {
       'not-ifc':
         'This file is not an IFC. Only plain text .ifc files are accepted, not compressed ones.',
@@ -515,23 +538,20 @@ const en: Messages = {
         'Your network has reached the upload limit for 24 hours. Try later or from another connection.',
       'too-many-requests': 'Too many uploads in a row. Try again in an hour.',
       'daily-limit': 'The site has reached its upload limit for today. Try again tomorrow.',
+      'storage-full':
+        'The free space of the site for projects is full. Existing projects keep working.',
       unavailable: 'The file could not be sent. Try again in a few minutes.',
     },
     malformed: (line) => `The file has a syntax error on line ${line}.`,
   },
   imported: {
-    opening: 'Opening the upload…',
-    unknown: 'This upload is no longer available.',
-    unknownReason: 'It may have expired or been sent from another browser.',
-    uploadAnother: 'Upload a file',
-    converting: 'Building the 3D in this browser…',
-    conversionFailed: 'The 3D for this file could not be built.',
-    notHere: 'The 3D is kept only in the browser that sent the file, and it is not in this one.',
+    conversionFailed: (names) => `The 3D could not be built for: ${names}.`,
+    notHere: (names) =>
+      `No 3D in this browser: ${names}. Import the file again to see it; it does not use another upload.`,
     outdated:
-      'This file was read by an earlier version of the site. Send it again to see the quantities; it does not use another upload.',
+      'This file was read by an earlier version of the site. Import it again to see the quantities; it does not use another upload.',
     queued: 'Queued for reading the quantities.',
     reading: 'Reading the quantities',
-    noElements: 'The file has no building elements.',
     problems: (count) =>
       `Parts of the file that could not be read: ${count}. Elements or quantities may be missing.`,
     failures: {
@@ -539,7 +559,6 @@ const en: Messages = {
       TooComplex: 'The model is too large for the memory of the server.',
       Interrupted: 'Reading stopped three times and was given up.',
     },
-    expires: (when) => `Available until ${when}.`,
   },
   explore: {
     unknown: 'This example does not exist.',
@@ -618,6 +637,9 @@ const en: Messages = {
     directCost: 'direct cost, without overhead and profit',
     coverage: (costed, total) => `${costed} of ${total} elements with a cost`,
     reference: 'Price table',
+    chooseReference: 'Choose another table',
+    pricesGone:
+      'The price table of this budget is no longer kept. Send it again or choose another: the compositions you chose are still here.',
     service: 'Work item',
     cost: 'Cost',
     empty: 'No cost item chosen.',
@@ -629,7 +651,7 @@ const en: Messages = {
     partial: (measured, total) =>
       `Covers only ${measured} of ${total}: the others do not have this quantity in the file.`,
     exampleNote:
-      'The prices in this example are made up and the cost items were chosen beforehand. To use SINAPI and choose your own, upload an IFC.',
+      'The prices in this example are made up and the cost items were chosen beforehand. To use SINAPI and choose your own, create a project.',
     add: 'Add cost item',
     addTo: (line) => `Add cost item to ${line}`,
     remove: 'Remove',
@@ -680,13 +702,15 @@ const en: Messages = {
     },
     send: 'Read the prices',
     sending: 'Sending and reading the spreadsheet. It may take a minute…',
-    privacy: 'The prices are visible only in this browser and leave the server within 24 hours.',
+    privacy:
+      'The prices are visible only in this browser and kept while a project of yours uses them. Unused, they leave the server within 24 hours.',
     errors: {
       'not-sinapi':
         'This file is not the monthly SINAPI spreadsheet, in the form Caixa has used since 2025.',
       'too-large': 'The file is over 25 MB. Send the XLSX report, not the PDF one.',
       'too-many-requests': 'Too many uploads in a row. Try again in an hour.',
-      'reference-limit': 'The limit of price tables has been reached. Try again tomorrow.',
+      'reference-limit':
+        'The limit of stored price tables has been reached. Use one you already sent.',
       unavailable: 'The prices could not be read. Try again in a few minutes.',
     },
   },

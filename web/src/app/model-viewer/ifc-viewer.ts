@@ -122,6 +122,10 @@ export class IfcViewer {
     return { elements: elements.flat(), farFromFirst: this.farFromFirst().map(({ id }) => id) };
   }
 
+  async photograph(): Promise<Blob | null> {
+    return this.scene?.photograph() ?? null;
+  }
+
   dispose(): void {
     this.aborter.abort();
     this.scene?.dispose();

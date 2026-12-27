@@ -1,0 +1,32 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+span {
+  flex-basis: 100%;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 650;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.danger {
+  color: var(--selected);
+}
+
+button:disabled {
+  color: var(--ink-soft);
+  text-decoration: none;
+  cursor: default;
+}

@@ -11,17 +11,17 @@ internal sealed class BudgetEditor(ImportedModels models, CostReferences referen
     private const decimal LargestFactor = 100;
 
     public async Task<Results<Ok<Budget>, ProblemHttpResult>> GetAsync(
-        BudgetOwner owner, Guid visitor, CancellationToken cancellation) =>
-        await FindTakeoffs(owner, visitor, cancellation) is { } takeoffs
-            ? await Calculate(owner, visitor, takeoffs, cancellation)
-            : NotFound(owner);
+        Guid project, Guid visitor, CancellationToken cancellation) =>
+        await FindTakeoffs(project, visitor, cancellation) is { } takeoffs
+            ? await Calculate(project, visitor, takeoffs, cancellation)
+            : ImportedModels.ProjectNotFound();
 
     public async Task<Results<Ok<Budget>, ProblemHttpResult>> SetReferenceAsync(
-        BudgetOwner owner, Guid visitor, string reference, CancellationToken cancellation)
+        Guid project, Guid visitor, string reference, CancellationToken cancellation)
     {
-        if (await FindTakeoffs(owner, visitor, cancellation) is not { } takeoffs)
+        if (await FindTakeoffs(project, visitor, cancellation) is not { } takeoffs)
         {
-            return NotFound(owner);
+            return ImportedModels.ProjectNotFound();
         }
 
         if (await references.FindAsync(visitor, reference, cancellation) is null)
@@ -29,42 +29,44 @@ internal sealed class BudgetEditor(ImportedModels models, CostReferences referen
             return Refuse("unknown-reference", "Referência de preços não encontrada");
         }
 
-        await references.KeepAsync(visitor, reference, cancellation);
-        return await store.SetReferenceAsync(owner, reference, cancellation)
-            ? await Calculate(owner, visitor, takeoffs, cancellation)
-            : NotFound(owner);
+        return await store.SetReferenceAsync(project, reference, cancellation)
+            ? await Calculate(project, visitor, takeoffs, cancellation)
+            : ImportedModels.ProjectNotFound();
     }
 
     public async Task<Results<Ok<Budget>, ProblemHttpResult>> SetItemAsync(
-        BudgetOwner owner, Guid visitor, BudgetChoice choice, CancellationToken cancellation)
+        Guid project, Guid visitor, BudgetChoice choice, CancellationToken cancellation)
     {
-        if (await FindTakeoffs(owner, visitor, cancellation) is not { } takeoffs)
+        if (await FindTakeoffs(project, visitor, cancellation) is not { } takeoffs)
         {
-            return NotFound(owner);
+            return ImportedModels.ProjectNotFound();
         }
 
-        var prices = await PricesOf(owner, visitor, cancellation);
+        if (await PricesOf(project, visitor, cancellation) is not { } prices)
+        {
+            return PricesGone();
+        }
+
         if (Refusal(choice, takeoffs, prices) is { } refusal)
         {
             return refusal;
         }
 
-        await references.KeepAsync(visitor, prices.Reference.Id, cancellation);
-        return await store.SetItemAsync(owner, prices.Reference.Id, choice, cancellation)
-            ? await Calculate(owner, visitor, takeoffs, cancellation)
-            : NotFound(owner);
+        return await store.SetItemAsync(project, prices.Reference.Id, choice, cancellation)
+            ? await Calculate(project, visitor, takeoffs, cancellation)
+            : ImportedModels.ProjectNotFound();
     }
 
     public async Task<Results<Ok<Budget>, ProblemHttpResult>> RemoveItemAsync(
-        BudgetOwner owner, Guid visitor, string model, string line, string composition, CancellationToken cancellation)
+        Guid project, Guid visitor, string model, string line, string composition, CancellationToken cancellation)
     {
-        if (await FindTakeoffs(owner, visitor, cancellation) is not { } takeoffs)
+        if (await FindTakeoffs(project, visitor, cancellation) is not { } takeoffs)
         {
-            return NotFound(owner);
+            return ImportedModels.ProjectNotFound();
         }
 
-        await store.RemoveItemAsync(owner, model, line, composition, cancellation);
-        return await Calculate(owner, visitor, takeoffs, cancellation);
+        await store.RemoveItemAsync(project, model, line, composition, cancellation);
+        return await Calculate(project, visitor, takeoffs, cancellation);
     }
 
     private static ProblemHttpResult? Refusal(
@@ -94,37 +96,37 @@ internal sealed class BudgetEditor(ImportedModels models, CostReferences referen
     }
 
     private async Task<IReadOnlyList<ModelTakeoffEntry>?> FindTakeoffs(
-        BudgetOwner owner, Guid visitor, CancellationToken cancellation)
+        Guid project, Guid visitor, CancellationToken cancellation)
     {
-        if (owner.Kind == OwnerKind.Import)
-        {
-            return await models.ElementsAsync(owner.Id, visitor, cancellation) is { } elements
-                ? [new(owner.Id.ToString(), "", TakeoffCalculator.Calculate(elements))]
-                : null;
-        }
-
-        return await models.ProjectAsync(owner.Id, visitor, cancellation) is { } project
-            ? ProjectTakeoffCalculator.Calculate(project.Models, project.CountRepetitions).Models
+        return await models.ProjectAsync(project, visitor, cancellation) is { } found
+            ? ProjectTakeoffCalculator.Calculate(found.Models, found.CountRepetitions).Models
             : null;
     }
 
-    private async Task<Ok<Budget>> Calculate(
-        BudgetOwner owner, Guid visitor, IReadOnlyList<ModelTakeoffEntry> takeoffs, CancellationToken cancellation) =>
-        TypedResults.Ok(BudgetCalculator.Calculate(
-            takeoffs,
-            await PricesOf(owner, visitor, cancellation),
-            await store.ChoicesAsync(owner, cancellation)));
-
-    private async Task<PriceTable> PricesOf(BudgetOwner owner, Guid visitor, CancellationToken cancellation)
+    private async Task<Results<Ok<Budget>, ProblemHttpResult>> Calculate(
+        Guid project, Guid visitor, IReadOnlyList<ModelTakeoffEntry> takeoffs, CancellationToken cancellation)
     {
-        var chosen = await store.ReferenceAsync(owner, cancellation)
-            ?? (await references.ListAsync(visitor, cancellation))[0].Id;
-        return await references.FindAsync(visitor, chosen, cancellation)
-            ?? throw new InvalidOperationException($"A referência {chosen} de um orçamento deixou de existir.");
+        if (await PricesOf(project, visitor, cancellation) is not { } prices)
+        {
+            return PricesGone();
+        }
+
+        await references.KeepAsync(visitor, prices.Reference.Id, cancellation);
+        return TypedResults.Ok(BudgetCalculator.Calculate(
+            takeoffs, prices, await store.ChoicesAsync(project, cancellation)));
     }
 
-    private static ProblemHttpResult NotFound(BudgetOwner owner) =>
-        owner.Kind == OwnerKind.Import ? ImportedModels.NotFound() : ImportedModels.ProjectNotFound();
+    private async Task<PriceTable?> PricesOf(Guid project, Guid visitor, CancellationToken cancellation)
+    {
+        var chosen = await store.ReferenceAsync(project, cancellation)
+            ?? (await references.ListAsync(visitor, cancellation))[0].Id;
+        return await references.FindAsync(visitor, chosen, cancellation);
+    }
+
+    private static ProblemHttpResult PricesGone() => TypedResults.Problem(
+        statusCode: StatusCodes.Status409Conflict,
+        title: "A tabela de preços deste orçamento não está mais guardada",
+        extensions: new Dictionary<string, object?> { ["code"] = "prices-gone" });
 
     private static ProblemHttpResult Refuse(string code, string title) => TypedResults.Problem(
         statusCode: StatusCodes.Status422UnprocessableEntity,

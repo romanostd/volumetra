@@ -9,6 +9,8 @@ namespace Volumetra.Costs;
 
 public sealed class CostReferences : IDisposable
 {
+    private static readonly TimeSpan RenewalStep = TimeSpan.FromDays(1);
+
     private readonly IDbContextFactory<CostsDbContext> _contexts;
     private readonly DatabaseSchema<CostsDbContext> _schema;
     private readonly PublishedReferences _published;
@@ -81,10 +83,11 @@ public sealed class CostReferences : IDisposable
 
     public async Task KeepAsync(Guid visitor, string id, CancellationToken cancellation)
     {
-        var until = _clock.GetUtcNow() + _options.Retention;
+        var until = _clock.GetUtcNow() + _options.RetentionInUse;
+        var renewal = until - RenewalStep;
         await using var context = await _contexts.CreateDbContextAsync(cancellation);
         await Visible(context, visitor)
-            .Where(reference => reference.ReferenceId == id)
+            .Where(reference => reference.ReferenceId == id && reference.ExpiresAt < renewal)
             .ExecuteUpdateAsync(set => set.SetProperty(reference => reference.ExpiresAt, until), cancellation);
     }
 

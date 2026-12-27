@@ -2,13 +2,17 @@
 
 Processamento de modelos 3D e motor de custos, com BIM como caso de uso.
 
-Estado: **orçamento e modelos federados**. Quatro exemplos, ou o seu próprio IFC, abrem no navegador. Ao escolher um
+Estado: **projetos guardados**. Quatro projetos prontos abrem no navegador, e dá para criar os seus e
+importar os modelos IFC deles. Ao escolher um
 elemento no 3D, aparecem o material, as quantidades que o .NET leu do arquivo e o custo. Ao escolher
 uma linha do orçamento, os elementos dela se destacam no 3D. A lista de materiais sai para a
 construção inteira ou só para o que está escolhido. O elo entre os dois é o `GlobalId`.
 
 No 3D dá para medir, cortar, esmaecer o resto, selecionar vários elementos ou todos os similares e voltar
 à vista inicial, com o mouse ou só com o teclado ([ADR 0013](docs/adr/0013-ferramentas-do-viewer.md)).
+
+Os projetos criados ficam guardados sem cadastro, no navegador de quem criou, por 90 dias desde a última
+vez que foram abertos ([ADR 0017](docs/adr/0017-projetos-guardados.md)).
 
 Vários IFCs da mesma obra, como arquitetura e estrutura, abrem juntos num projeto. Dá para escolher
 quais aparecem no 3D, e o elemento que está em mais de um arquivo conta uma vez só
@@ -107,6 +111,7 @@ docker build -f api/Dockerfile -t volumetra-api . && api/smoke-test.sh volumetra
 - [ADR 0014: limites de uso em duas camadas](docs/adr/0014-limites-de-uso.md)
 - [ADR 0015: OpenTelemetry que só liga quando há destino](docs/adr/0015-observabilidade.md)
 - [ADR 0016: o viewer desenha só quando algo muda](docs/adr/0016-viewer-desenha-so-quando-muda.md)
+- [ADR 0017: projetos guardados, sem cadastro](docs/adr/0017-projetos-guardados.md)
 - [Por que a configuração é assim](docs/configuracao.md)
 - [Publicação](docs/publicacao.md)
 - [Medições da etapa 0](docs/medicoes-etapa-0.md)

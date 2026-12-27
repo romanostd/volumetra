@@ -1,5 +1,6 @@
 import { Page, expect as base, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { importIntoNewProject, newProject } from './project';
 import { clickableGlobalIds, modelReady, showTakeoff } from './viewer';
 
 test.use({ locale: 'pt-BR' });
@@ -9,13 +10,17 @@ const sample = 'public/sample.ifc';
 const COLD_API_TIMEOUT_MS = 20_000;
 const expect = base.configure({ timeout: COLD_API_TIMEOUT_MS });
 
-test('an uploaded file opens in 3D with the quantities the API read', async ({ page }) => {
+test('a model imported into a new project opens in 3D with the quantities the API read', async ({
+  page,
+}) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Testar com o meu IFC' }).click();
+  await page.getByRole('link', { name: 'Criar novo projeto' }).click();
+  await page.getByLabel('Nome do projeto').fill('Casa da praia');
+  await page.getByRole('button', { name: 'Criar novo projeto' }).click();
   await expect(page.getByText('Restam 10 envios.')).toBeVisible();
   await page.getByLabel('Escolher arquivos IFC').setInputFiles(sample);
 
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('sample.ifc');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Casa da praia');
   await expect(page.getByText('8 de 13 elementos com quantidade confiável')).toBeVisible();
   await modelReady(page);
 
@@ -29,22 +34,59 @@ test('an uploaded file opens in 3D with the quantities the API read', async ({ p
   );
 });
 
-test('reloading keeps the upload, and sending it again does not use another one', async ({
-  page,
-}) => {
-  await page.goto('/upload');
-  await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
+test('the project is still there after leaving, with its picture and its 3D', async ({ page }) => {
+  await importIntoNewProject(page, sample);
   await modelReady(page);
-  const address = page.url();
+  await expect.poll(() => savedPictures(page)).toBe(1);
 
-  await page.reload();
+  await page.goto('/');
+  const project = page.getByRole('link', { name: 'Casa da praia' });
+  await expect(project).toContainText('1 modelo');
+  await expect(project.getByRole('presentation')).toBeVisible();
+  await project.click();
+
   await modelReady(page);
   await expect(page.getByText('8 de 13 elementos com quantidade confiável')).toBeVisible();
+});
 
-  await page.goto('/upload');
+test('importing a file again brings the 3D back without using another upload', async ({ page }) => {
+  await importIntoNewProject(page, sample);
+  await modelReady(page);
+  await page.evaluate(() => caches.delete('volumetra-models'));
+  await page.reload();
+  await expect(page.getByText('Sem 3D neste navegador: sample.ifc.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Importar modelo' }).click();
   await expect(page.getByText('Restam 9 envios.')).toBeVisible();
-  await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
-  await expect(page).toHaveURL(address);
+  await page.getByLabel('Escolher arquivos IFC').setInputFiles(sample);
+
+  await modelReady(page);
+  await page.getByRole('button', { name: 'Importar modelo' }).click();
+  await expect(page.getByText('Restam 9 envios.')).toBeVisible();
+});
+
+test('a project grows, loses a model, changes its name and is deleted', async ({ page }) => {
+  await importIntoNewProject(page, sample);
+  await modelReady(page);
+  await page.getByRole('button', { name: 'Importar modelo' }).click();
+  await page.getByLabel('Escolher arquivos IFC').setInputFiles('public/sample-structural.ifc');
+  await expect(page.getByTestId('repetitions')).toContainText('contam uma vez');
+
+  await page.locator('summary', { hasText: 'Gerenciar o projeto' }).click();
+  await page.getByLabel('Nome do projeto').fill('Casa do campo');
+  await page.getByRole('button', { name: 'Renomear' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Casa do campo');
+
+  await page.getByRole('button', { name: 'Remover sample-structural.ifc' }).click();
+  await page.getByRole('button', { name: 'Apagar', exact: true }).click();
+  await expect(page.getByTestId('repetitions')).toBeHidden();
+  await modelReady(page);
+
+  await page.getByRole('button', { name: 'Apagar o projeto' }).click();
+  await page.getByRole('button', { name: 'Apagar', exact: true }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('heading', { name: 'Projetos prontos' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Casa do campo' })).toBeHidden();
 });
 
 test('a file read by an older version asks to be sent again', async ({ page }) => {
@@ -53,22 +95,20 @@ test('a file read by an older version asks to be sent again', async ({ page }) =
     const body = (await response.text()).replaceAll('"outdated":false', '"outdated":true');
     await route.fulfill({ response, body });
   });
-  await page.goto('/upload');
-  await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
+  await importIntoNewProject(page, sample);
 
   await expect(page.getByText('lido por uma versão anterior')).toBeVisible();
   await expect(page.getByText('Não foi possível carregar')).toBeHidden();
 });
 
-test('the upload is seen only by the browser that sent it', async ({ page, browser }) => {
-  await page.goto('/upload');
-  await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
+test('the project is seen only by the browser that created it', async ({ page, browser }) => {
+  await importIntoNewProject(page, sample);
   await modelReady(page);
 
   const other = await browser.newPage({ locale: 'pt-BR' });
   await other.goto(page.url());
 
-  await expect(other.getByText('Este envio não está mais disponível.')).toBeVisible();
+  await expect(other.getByText('Este projeto não está mais disponível.')).toBeVisible();
   await other.close();
 });
 
@@ -78,7 +118,7 @@ test('a refused file says why and lets the person choose another', async ({ page
     page
       .getByLabel('Escolher arquivos IFC')
       .setInputFiles({ name: 'a.ifc', mimeType: '', buffer: Buffer.from(content) });
-  await page.goto('/upload');
+  await newProject(page);
 
   await send('não é um ifc');
   await expect(page.getByRole('alert')).toContainText('não é um IFC');
@@ -94,7 +134,7 @@ test('while the API does not answer, the page says it is waking up and then reco
 }) => {
   let asleep = true;
   await page.route('**/api/imports', (route) => (asleep ? route.abort() : route.continue()));
-  await page.goto('/upload');
+  await newProject(page);
   await expect(page.getByText('Acordando o servidor.')).toBeVisible();
 
   asleep = false;
@@ -103,8 +143,7 @@ test('while the API does not answer, the page says it is waking up and then reco
 });
 
 test('a budget is built by confirming compositions, and it survives a reload', async ({ page }) => {
-  await page.goto('/upload');
-  await page.getByRole('button', { name: 'Enviar o arquivo de exemplo' }).click();
+  await importIntoNewProject(page, sample);
   const total = page.getByTestId('budget-total');
   await expect(total).toHaveText(/R\$\s0,00/);
 
@@ -119,14 +158,9 @@ test('a budget is built by confirming compositions, and it survives a reload', a
   await expect(total).toHaveText(/R\$\s0,00/);
 });
 
-test('files of the same building open as one project', async ({ page }) => {
-  await page.goto('/upload');
-  await page
-    .getByLabel('Escolher arquivos IFC')
-    .setInputFiles([sample, 'public/sample-structural.ifc']);
+test('files of the same building are measured together', async ({ page }) => {
+  await importIntoNewProject(page, [sample, 'public/sample-structural.ifc']);
 
-  await expect(page).toHaveURL(/\/projects\//);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('sample + sample-structural');
   await modelReady(page);
   const repetitions = page.getByTestId('repetitions');
   await expect(repetitions).toContainText('contam uma vez');
@@ -136,17 +170,10 @@ test('files of the same building open as one project', async ({ page }) => {
   await expect(repetitions).toContainText('contam em todos');
   await page.reload();
   await expect(repetitions).toContainText('contam em todos');
-
-  await page.goto('/upload');
-  await expect(page.getByText('Restam 8 envios.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'sample + sample-structural' })).toBeVisible();
 });
 
 test('a project has one budget, which warns when a line leaves it', async ({ page }) => {
-  await page.goto('/upload');
-  await page
-    .getByLabel('Escolher arquivos IFC')
-    .setInputFiles([sample, 'public/sample-structural.ifc']);
+  await importIntoNewProject(page, [sample, 'public/sample-structural.ifc']);
   const total = page.getByTestId('budget-total');
   await expect(total).toHaveText(/R\$\s0,00/);
 
@@ -170,24 +197,6 @@ test('a project has one budget, which warns when a line leaves it', async ({ pag
   await expect(total).toHaveText(/R\$\s592,06/);
 });
 
-test('earlier uploads can be opened together', async ({ page }) => {
-  await page.goto('/upload');
-  await page.getByRole('button', { name: 'Enviar três modelos da mesma casa' }).click();
-  await expect(page).toHaveURL(/\/projects\//);
-  await page.goto('/upload');
-  const together = page.getByRole('button', { name: 'Abrir juntos' });
-  await expect(together).toBeDisabled();
-
-  await page.getByLabel('Juntar casa-exemplo-climatizacao.ifc').check();
-  await page.getByLabel('Juntar casa-exemplo.ifc').check();
-  await together.click();
-
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'casa-exemplo-climatizacao + casa-exemplo',
-  );
-  await modelReady(page);
-});
-
 async function addComposition(page: Page, line: string, search: string): Promise<void> {
   await page
     .getByRole('button', { name: `Adicionar composição a ${line}` })
@@ -199,4 +208,11 @@ async function addComposition(page: Page, line: string, search: string): Promise
     .first()
     .check();
   await page.getByRole('button', { name: 'Confirmar' }).click();
+}
+
+function savedPictures(page: Page): Promise<number> {
+  return page.evaluate(async () => {
+    const saved = await (await caches.open('volumetra-models')).keys();
+    return saved.filter(({ url }) => url.endsWith('.webp')).length;
+  });
 }

@@ -1,0 +1,17 @@
+@let text = i18n.messages().project;
+<main>
+  <h1>{{ text.create }}</h1>
+  <p>{{ text.createIntro }}</p>
+  <form novalidate (submit)="create($event)">
+    <label for="name">{{ text.name }}</label>
+    <input id="name" autocomplete="off" [placeholder]="text.nameHint" [formField]="fields.name" />
+    <button type="submit" [disabled]="!name() || creating()">{{ text.create }}</button>
+  </form>
+  @if (creating()) {
+    <p role="status">{{ text.creating }} {{ i18n.messages().upload.waking }}</p>
+  }
+  @if (problem(); as reason) {
+    <p class="problem" role="alert">{{ text[reason] }}</p>
+  }
+  <p class="note">{{ text.kept }}</p>
+</main>

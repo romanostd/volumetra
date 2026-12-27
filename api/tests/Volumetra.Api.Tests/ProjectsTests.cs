@@ -71,7 +71,6 @@ public sealed class ProjectsTests(ApiFixture api) : IClassFixture<ApiFixture>
         {
             new(" ", [model], false),
             new(new string('a', 101), [model], false),
-            new("Casa", [], false),
             new("Casa", null!, false),
             new("Casa", [model, model], false),
             new("Casa", [.. Enumerable.Range(0, 11).Select(_ => Guid.NewGuid())], false),
@@ -94,7 +93,7 @@ public sealed class ProjectsTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    public async Task Project_ends_with_the_first_of_its_models_instead_of_shrinking()
+    public async Task Project_that_lost_a_model_is_not_shown_smaller_than_it_was()
     {
         var database = await api.CreateDatabaseAsync();
         await using var app = api.Start(database);
@@ -108,6 +107,66 @@ public sealed class ProjectsTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Equal(HttpStatusCode.NotFound, await Status(client.GetAsync($"/api/projects/{project.Id}", Cancellation)));
         Assert.Equal(HttpStatusCode.NotFound, await Status(client.GetAsync($"/api/projects/{project.Id}/takeoff", Cancellation)));
         Assert.Empty((await client.GetFromJsonAsync<List<ProjectView>>("/api/projects", Cancellation))!);
+    }
+
+    [Fact]
+    public async Task Project_starts_empty_and_receives_models_later()
+    {
+        await using var app = api.Start(await api.CreateDatabaseAsync());
+        using var client = ClientFor(app, Guid.NewGuid());
+        var project = await Saved(client, Guid.NewGuid(), new("Casa", [], false));
+
+        var listed = Assert.Single((await client.GetFromJsonAsync<List<ProjectView>>("/api/projects", Cancellation))!);
+        var model = await Import(client, Ifcs.Sample, "arquitetura.ifc");
+        var filled = await Saved(client, project.Id, new("Casa", [model], false));
+
+        Assert.Empty(listed.Models);
+        Assert.Equal([model], filled.Models.Select(view => view.Id));
+    }
+
+    [Fact]
+    public async Task Project_outlives_the_upload_window_and_opening_it_renews_the_deadline()
+    {
+        var database = await api.CreateDatabaseAsync();
+        await using var app = api.Start(database, ("Imports:Retention", "00:00:20"), ("Projects:Retention", "90.00:00:00"));
+        using var client = ClientFor(app, Guid.NewGuid());
+        var model = await Import(client, Ifcs.Sample, "arquitetura.ifc");
+        var project = await Saved(client, Guid.NewGuid(), new("Casa", [model], false));
+        await ExecuteAsync(database, """
+            UPDATE models.projects SET "ExpiresAt" = now() + interval '1 day';
+            UPDATE models.imports SET "ExpiresAt" = now() + interval '1 day';
+            """);
+
+        var opened = await client.GetFromJsonAsync<ProjectView>($"/api/projects/{project.Id}", Cancellation);
+
+        Assert.True(project.ExpiresAt > DateTimeOffset.UtcNow.AddDays(89));
+        Assert.True(opened!.ExpiresAt > DateTimeOffset.UtcNow.AddDays(89));
+        Assert.Equal(1, await ScalarAsync<long>(database, """
+            SELECT count(*) FROM models.projects p JOIN models.imports i ON i."Id" = ANY (p."ModelIds")
+            WHERE p."ExpiresAt" = i."ExpiresAt" AND p."ExpiresAt" > now() + interval '89 days'
+            """));
+    }
+
+    [Fact]
+    public async Task Model_is_deleted_with_the_last_project_that_uses_it()
+    {
+        var database = await api.CreateDatabaseAsync();
+        await using var app = api.Start(database);
+        using var client = ClientFor(app, Guid.NewGuid());
+        using var other = ClientFor(app, Guid.NewGuid());
+        var model = await Import(client, Ifcs.Sample, "arquitetura.ifc");
+        var first = await Saved(client, Guid.NewGuid(), new("Casa", [model], false));
+        var second = await Saved(client, Guid.NewGuid(), new("Reforma", [model], false));
+
+        Assert.Equal(HttpStatusCode.NoContent, await Status(other.DeleteAsync($"/api/projects/{first.Id}", Cancellation)));
+        Assert.Equal(2, await ScalarAsync<long>(database, "SELECT count(*) FROM models.projects"));
+
+        await client.DeleteAsync($"/api/projects/{first.Id}", Cancellation);
+        Assert.Equal(1, await ScalarAsync<long>(database, "SELECT count(*) FROM models.import_results"));
+
+        await client.DeleteAsync($"/api/projects/{second.Id}", Cancellation);
+        Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM models.import_results"));
+        Assert.Equal(HttpStatusCode.NotFound, await Status(client.GetAsync($"/api/projects/{second.Id}", Cancellation)));
     }
 
     private static Task<HttpResponseMessage> Put(HttpClient client, Guid id, ProjectDefinition definition) =>

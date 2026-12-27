@@ -20,9 +20,9 @@ internal sealed class Project
     public bool CountRepetitions { get; private set; }
     public DateTimeOffset ExpiresAt { get; private set; }
 
-    public void Define(string name, IReadOnlyList<Import> models, bool countRepetitions)
+    public void Define(string name, IReadOnlyList<Import> models, bool countRepetitions, DateTimeOffset expiresAt)
     {
-        if (models.Count is 0 or > MaxModels)
+        if (models.Count > MaxModels)
         {
             throw new ArgumentOutOfRangeException(nameof(models), models.Count, null);
         }
@@ -30,6 +30,6 @@ internal sealed class Project
         Name = name;
         ModelIds = [.. models.Select(model => model.Id)];
         CountRepetitions = countRepetitions;
-        ExpiresAt = models.Min(model => model.ExpiresAt);
+        ExpiresAt = expiresAt;
     }
 }

@@ -4,7 +4,7 @@ import { modelReady } from './viewer';
 const { viewport, userAgent, isMobile, hasTouch } = devices['Pixel 7'];
 test.use({ viewport, userAgent, isMobile, hasTouch, locale: 'pt-BR' });
 
-for (const address of ['/', '/upload', '/explore/house']) {
+for (const address of ['/', '/projects/new', '/explore/house']) {
   test(`${address} fits a phone without scrolling sideways`, async ({ page }) => {
     await page.goto(address);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

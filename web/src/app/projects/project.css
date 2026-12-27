@@ -1,8 +1,13 @@
 .instead {
   display: grid;
-  place-items: center;
+  place-items: safe center;
   height: 100%;
   padding: 1.5rem;
+  overflow: auto;
+}
+
+.instead app-model-import {
+  max-width: 44rem;
 }
 
 .instead p {
@@ -61,4 +66,18 @@ progress {
 
 .state label {
   width: 100%;
+}
+
+.state > button {
+  padding: 0.45rem 0.9rem;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.state > button:hover {
+  background: var(--ink);
+  color: #fff;
 }

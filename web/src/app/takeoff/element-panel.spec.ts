@@ -35,8 +35,8 @@ describe('ElementPanel', () => {
     fixture = TestBed.createComponent(ElementPanel);
   });
 
-  it('asks for a choice while nothing is selected', async () => {
-    expect(await show(null)).toContain('Clique num elemento');
+  it('takes no room while nothing is selected', async () => {
+    expect((await show(null)).trim()).toBe('');
   });
 
   it('shows identity, material and quantities with their units', async () => {

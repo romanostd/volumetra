@@ -7,6 +7,7 @@ export interface WorkspaceModel {
   readonly id: string;
   readonly name: string;
   readonly url: string | null;
+  readonly sizeBytes?: number;
   readonly takeoff: ModelTakeoff | undefined;
 }
 

@@ -3,6 +3,7 @@ import {
   clickableGlobalIds,
   highlightedCount,
   modelReady,
+  openTab,
   openExample,
   pointsByGlobalId,
   showTakeoff,
@@ -172,7 +173,7 @@ test('a budget line highlights all of its elements', async ({ page }) => {
 test('materials cover the whole building or only what is selected', async ({ page }) => {
   await openExample(page, 'house');
   await page.locator('.line').first().click();
-  await page.getByRole('radio', { name: 'Materiais' }).check();
+  await openTab(page, 'Materiais');
   const doors = page.getByRole('row', { name: /Porta de madeira/ });
   const steel = page.getByRole('row', { name: /Aço para armação/ });
   await expect(steel).toBeVisible();
@@ -186,6 +187,7 @@ test('materials cover the whole building or only what is selected', async ({ pag
 test('several models open together, and what repeats counts once', async ({ page }) => {
   await openExample(page, 'federated');
   await expect(page.getByText('18 de 33 elementos com quantidade confiável')).toBeVisible();
+  await openTab(page, 'Modelos');
   const repetitions = page.getByTestId('repetitions');
   await expect(repetitions).toContainText('4 elementos estão em mais de um arquivo');
 
@@ -210,7 +212,7 @@ test('one budget covers several models, and a selection may cross them', async (
   await expect(page.getByTestId('model')).toBeHidden();
   await expect.poll(() => highlightedCount(page)).toBe(1);
 
-  await page.getByRole('radio', { name: 'Materiais' }).check();
+  await openTab(page, 'Materiais');
   await page.getByRole('radio', { name: 'Só a seleção (1)' }).check();
   await expect(page.getByTestId('estimate-total')).toHaveText(/R\$\s2\.856,04/);
 });
@@ -219,6 +221,7 @@ test('a hidden model leaves the 3D and stays in the totals', async ({ page }) =>
   await openExample(page, 'federated');
   const before = (await clickableGlobalIds(page)).length;
 
+  await openTab(page, 'Modelos');
   await page.getByRole('checkbox', { name: 'Paisagismo' }).uncheck();
 
   await expect(page.getByTestId('hidden-models')).toHaveText(
@@ -237,7 +240,7 @@ test('a hidden model leaves the 3D and stays in the totals', async ({ page }) =>
 
 test('Ctrl adds elements to the selection', async ({ page }) => {
   await openExample(page, 'federated');
-  await page.getByRole('radio', { name: 'Quantitativos' }).check();
+  await showTakeoff(page);
   await page.locator('summary', { hasText: 'Parede' }).click();
   await page.locator('.line').first().click();
   await page.locator('.element').first().click();

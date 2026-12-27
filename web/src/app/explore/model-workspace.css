@@ -9,68 +9,136 @@
 }
 
 .data {
-  overflow: auto;
-  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   background: var(--paper);
 }
 
-.about {
-  padding-bottom: 1rem;
-  border-bottom: 1.5px solid var(--ink);
+header {
+  padding: 1rem 1.25rem 0;
 }
 
 h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.375rem;
   font-stretch: 85%;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
-.about p {
-  margin: 0.25rem 0 0.5rem;
+header p {
+  margin: 0.25rem 0 0;
   color: var(--ink-soft);
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
-label {
+.view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  padding: 0.35rem 0 0.85rem;
+  font-size: 0.875rem;
+}
+
+.view label {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;
 }
 
-input {
+.view input {
   width: 1.1rem;
   height: 1.1rem;
   accent-color: var(--missing);
 }
 
-input[type='radio'] {
-  accent-color: var(--ink);
-}
-
-fieldset {
+.tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
   min-width: 0;
-  margin: 0;
-  padding: 0.75rem 0 0;
+  margin: 0 -1.25rem;
+  padding: 0 0.5rem;
   border: 0;
-  border-top: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
 }
 
 legend {
-  float: left;
-  padding: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.tabs label {
+  position: relative;
+  flex: 1 1 auto;
+  padding: 0.6rem 0.4rem;
   color: var(--ink-soft);
+  font-size: 0.9375rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.tabs input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tabs label:hover {
+  color: var(--ink);
+}
+
+.tabs label:has(:checked) {
+  box-shadow: inset 0 -4px var(--selected);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.tabs label:has(:focus-visible) {
+  outline: 3px solid var(--selected);
+  outline-offset: -3px;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  padding: 1rem 1.25rem;
+  overflow: auto;
+}
+
+app-element-panel {
+  flex: none;
+  max-height: 50%;
+  padding: 0.85rem 1.25rem;
+  border-top: 1.5px solid var(--ink);
+  overflow: auto;
+  background: #fff;
+}
+
+app-element-panel.empty {
+  padding: 0;
+  border: 0;
 }
 
 @media (max-width: 52rem) {
   :host {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 55dvh auto;
     height: auto;
+  }
+
+  app-element-panel {
+    order: -1;
+    max-height: none;
+    border-top: 0;
+    border-bottom: 1.5px solid var(--ink);
   }
 }

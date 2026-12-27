@@ -94,7 +94,6 @@ export class Project {
   protected readonly costs = new BudgetEditor(() => (this.isReadable() ? this.id() : undefined));
 
   protected readonly maxModels = MAX_MODELS;
-  protected readonly importing = signal(false);
   private readonly timesImported = signal(0);
   protected readonly building = signal(1);
   protected readonly blobs = resource({
@@ -120,9 +119,10 @@ export class Project {
     return new Map([...blobs].map(([id, blob]) => [id, URL.createObjectURL(blob)]));
   });
   protected readonly models = computed<WorkspaceModel[]>(() =>
-    this.files().map(({ id, fileName }) => ({
+    this.files().map(({ id, fileName, sizeBytes }) => ({
       id,
       name: fileName,
+      sizeBytes,
       url: this.urls().get(id) ?? null,
       takeoff: this.measured()?.models.find(({ modelId }) => modelId === id)?.takeoff,
     })),
@@ -147,7 +147,6 @@ export class Project {
     const modelIds = [...new Set([...(this.modelIds() ?? []), ...imported.map(({ id }) => id)])];
     this.hasTooMany.set(modelIds.length > MAX_MODELS);
     if (this.hasTooMany()) return;
-    this.importing.set(false);
     this.timesImported.update((times) => times + 1);
     this.change({ modelIds });
   }

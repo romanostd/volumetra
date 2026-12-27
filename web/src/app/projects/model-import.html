@@ -40,18 +40,20 @@
       {{ text.choose }}
     </label>
     <span>{{ text.drop }}</span>
-    <p class="note">{{ text.together }}</p>
-    <p class="note">
-      {{ text.noFile }}
-      <button type="button" [disabled]="disabled()" (click)="sendSample()">
-        {{ text.useSample }}
-      </button>
-      <button type="button" [disabled]="disabled()" (click)="sendSampleSet()">
-        {{ text.useSampleSet }}
-      </button>
-      <a [href]="sample.url" [download]="sample.name">{{ text.downloadSample }}</a>
-      <small>{{ text.sampleCredit }}</small>
-    </p>
+    @if (!compact()) {
+      <p class="note">{{ text.together }}</p>
+      <p class="note">
+        {{ text.noFile }}
+        <button type="button" [disabled]="disabled()" (click)="sendSample()">
+          {{ text.useSample }}
+        </button>
+        <button type="button" [disabled]="disabled()" (click)="sendSampleSet()">
+          {{ text.useSampleSet }}
+        </button>
+        <a [href]="sample.url" [download]="sample.name">{{ text.downloadSample }}</a>
+        <small>{{ text.sampleCredit }}</small>
+      </p>
+    }
   }
   @if (problemMessage(); as message) {
     <p class="problem" role="alert">{{ message }}</p>
@@ -60,16 +62,7 @@
 
 <div class="terms">
   @if (quota.hasValue()) {
-    @let limits = quota.value().limits;
     <p>
-      {{
-        text.limits(
-          i18n.megabytes(limits.maxFileBytes),
-          i18n.number(limits.perVisitor),
-          i18n.megabytes(limits.perVisitorBytes),
-          i18n.number(limits.windowHours)
-        )
-      }}
       <strong>{{ text.remaining(quota.value().remaining) }}</strong>
     </p>
   } @else if (quota.error()) {
@@ -80,5 +73,21 @@
   } @else {
     <p role="status">{{ text.waking }}</p>
   }
-  <p>{{ text.privacy }}</p>
+  <details [open]="!compact()">
+    <summary>{{ text.terms }}</summary>
+    @if (quota.hasValue()) {
+      @let limits = quota.value().limits;
+      <p>
+        {{
+          text.limits(
+            i18n.megabytes(limits.maxFileBytes),
+            i18n.number(limits.perVisitor),
+            i18n.megabytes(limits.perVisitorBytes),
+            i18n.number(limits.windowHours)
+          )
+        }}
+      </p>
+    }
+    <p>{{ text.privacy }}</p>
+  </details>
 </div>

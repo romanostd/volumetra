@@ -1,34 +1,53 @@
 @let text = i18n.messages().federation;
-<fieldset>
-  <legend>{{ text.models }}</legend>
+@let project = i18n.messages().project;
+<h2>{{ isFederated() ? text.models : project.models }}</h2>
+<ul>
   @for (model of models(); track model.id) {
-    <div>
-      <label>
-        <input
-          type="checkbox"
-          [checked]="!hidden().includes(model.id)"
-          [disabled]="!model.url"
-          (change)="toggle(model.id)"
-        />
-        {{ model.name }}
-      </label>
-      @if (model.url) {
-        <button
-          type="button"
-          [attr.aria-label]="text.onlyThis(model.name)"
-          (click)="showOnly(model.id)"
-        >
-          {{ text.only }}
-        </button>
+    <li>
+      @if (isFederated()) {
+        <label>
+          <input
+            type="checkbox"
+            [checked]="!hidden().includes(model.id)"
+            [disabled]="!model.url"
+            (change)="toggle(model.id)"
+          />
+          {{ model.name }}
+        </label>
       } @else {
-        <small>{{ text.withoutModel }}</small>
+        <span class="name">{{ model.name }}</span>
       }
-    </div>
+      <div class="details">
+        @if (model.sizeBytes; as size) {
+          <small>{{ i18n.megabytes(size) }}</small>
+        }
+        @if (!model.url) {
+          <small>{{ text.withoutModel }}</small>
+        } @else if (isFederated()) {
+          <button
+            type="button"
+            [attr.aria-label]="text.onlyThis(model.name)"
+            (click)="showOnly(model.id)"
+          >
+            {{ text.only }}
+          </button>
+        }
+        @if (removable()) {
+          <app-confirm-button
+            [label]="project.removeModel"
+            [name]="project.remove(model.name)"
+            [question]="project.removeQuestion"
+            [disabled]="busy()"
+            (confirmed)="removed.emit(model.id)"
+          />
+        }
+      </div>
+    </li>
   }
-  @if (hidden().length) {
-    <button type="button" (click)="hiddenChange.emit([])">{{ text.showAll }}</button>
-  }
-</fieldset>
+</ul>
+@if (hidden().length) {
+  <button type="button" (click)="hiddenChange.emit([])">{{ text.showAll }}</button>
+}
 <div aria-live="polite">
   @if (hiddenNames(); as names) {
     <p data-testid="hidden-models">{{ text.stillCounted(names) }}</p>

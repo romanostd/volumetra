@@ -19,6 +19,7 @@ export class ElementPanel {
   readonly items = input<readonly BudgetItem[]>([]);
   readonly selectedLine = input<number>();
   readonly budgetRequested = output<string>();
+  readonly cleared = output();
 
   protected readonly i18n = inject(I18n);
 

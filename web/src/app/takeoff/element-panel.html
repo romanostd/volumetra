@@ -1,10 +1,13 @@
 @let text = i18n.messages().element;
-<h2>{{ text.title }}</h2>
+@if (globalId()) {
+  <div class="heading">
+    <h2>{{ text.title }}</h2>
+    <button type="button" (click)="cleared.emit()">{{ text.clear }}</button>
+  </div>
+}
 <div aria-live="polite">
   @if (selectedLine(); as count) {
     <p>{{ text.lineSelected(i18n.number(count)) }}</p>
-  } @else if (!globalId()) {
-    <p>{{ text.empty }}</p>
   } @else if (selectedCount() > 1) {
     <p>{{ text.manySelected(i18n.number(selectedCount())) }}</p>
   } @else if (element(); as found) {
@@ -92,7 +95,7 @@
       </table>
       <p class="note">{{ text.asRecorded }}</p>
     }
-  } @else {
+  } @else if (globalId()) {
     <p>{{ text.notFound }}</p>
   }
 </div>

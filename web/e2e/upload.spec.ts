@@ -1,7 +1,7 @@
 import { Page, expect as base, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { importIntoNewProject, newProject } from './project';
-import { clickableGlobalIds, modelReady, showTakeoff } from './viewer';
+import { clickableGlobalIds, modelReady, openTab, showTakeoff } from './viewer';
 
 test.use({ locale: 'pt-BR' });
 
@@ -56,23 +56,24 @@ test('importing a file again brings the 3D back without using another upload', a
   await page.reload();
   await expect(page.getByText('Sem 3D neste navegador: sample.ifc.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Importar modelo' }).click();
+  await openTab(page, 'Modelos');
   await expect(page.getByText('Restam 9 envios.')).toBeVisible();
   await page.getByLabel('Escolher arquivos IFC').setInputFiles(sample);
 
   await modelReady(page);
-  await page.getByRole('button', { name: 'Importar modelo' }).click();
+  await openTab(page, 'Modelos');
   await expect(page.getByText('Restam 9 envios.')).toBeVisible();
 });
 
 test('a project grows, loses a model, changes its name and is deleted', async ({ page }) => {
   await importIntoNewProject(page, sample);
   await modelReady(page);
-  await page.getByRole('button', { name: 'Importar modelo' }).click();
+  await openTab(page, 'Modelos');
   await page.getByLabel('Escolher arquivos IFC').setInputFiles('public/sample-structural.ifc');
+  await modelReady(page);
+  await openTab(page, 'Modelos');
   await expect(page.getByTestId('repetitions')).toContainText('contam uma vez');
 
-  await page.locator('summary', { hasText: 'Gerenciar o projeto' }).click();
   await page.getByLabel('Nome do projeto').fill('Casa do campo');
   await page.getByRole('button', { name: 'Renomear' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Casa do campo');
@@ -82,6 +83,7 @@ test('a project grows, loses a model, changes its name and is deleted', async ({
   await expect(page.getByTestId('repetitions')).toBeHidden();
   await modelReady(page);
 
+  await openTab(page, 'Modelos');
   await page.getByRole('button', { name: 'Apagar o projeto' }).click();
   await page.getByRole('button', { name: 'Apagar', exact: true }).click();
   await expect(page).toHaveURL('/');
@@ -162,6 +164,7 @@ test('files of the same building are measured together', async ({ page }) => {
   await importIntoNewProject(page, [sample, 'public/sample-structural.ifc']);
 
   await modelReady(page);
+  await openTab(page, 'Modelos');
   const repetitions = page.getByTestId('repetitions');
   await expect(repetitions).toContainText('contam uma vez');
 
@@ -169,6 +172,7 @@ test('files of the same building are measured together', async ({ page }) => {
   await page.getByLabel('Contar em todos os arquivos').check();
   await expect(repetitions).toContainText('contam em todos');
   await page.reload();
+  await openTab(page, 'Modelos');
   await expect(repetitions).toContainText('contam em todos');
 });
 
@@ -180,15 +184,22 @@ test('a project has one budget, which warns when a line leaves it', async ({ pag
   await addComposition(page, 'house - inner wall', 'reboco');
   await expect(total).toHaveText(/R\$\s592,06/);
 
+  await openTab(page, 'Modelos');
   const repetitions = page.getByTestId('repetitions');
   await repetitions.locator('summary').click();
   const countAll = page.getByLabel('Contar em todos os arquivos');
   await countAll.check();
   await expect(repetitions).toContainText('contam em todos');
+  await openTab(page, 'Orçamento');
+  await page.locator('summary', { hasText: 'Linhas sem composição' }).click();
   await addComposition(page, 'house - chimney', 'alumínio');
   await expect(total).toHaveText(/R\$\s2\.057,56/);
 
+  await openTab(page, 'Modelos');
+  await repetitions.locator('summary').click();
   await countAll.uncheck();
+  await expect(repetitions).toContainText('contam uma vez');
+  await openTab(page, 'Orçamento');
   await expect(page.getByTestId('without-line')).toContainText('Janela de alumínio');
   await expect(total).toHaveText(/R\$\s592,06/);
   await page.reload();

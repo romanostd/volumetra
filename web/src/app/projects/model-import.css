@@ -109,3 +109,31 @@ progress {
   font-size: 0.875rem;
   color: var(--ink-soft);
 }
+
+summary {
+  cursor: pointer;
+}
+
+:host(.compact) {
+  gap: 0.5rem;
+}
+
+:host(.compact) .drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.75rem;
+  font-size: 0.875rem;
+}
+
+:host(.compact) .choose {
+  margin: 0;
+  padding: 0.4rem 0.9rem;
+}
+
+:host(.compact) [role='status'],
+:host(.compact) .problem {
+  flex-basis: 100%;
+  margin: 0;
+}

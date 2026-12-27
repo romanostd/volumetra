@@ -66,7 +66,7 @@
   @for (row of asRows(rows); track row.line.key) {
     <tbody [class.current]="row.line.key === currentLine()">
       <tr>
-        <th scope="rowgroup" colspan="2">
+        <th scope="rowgroup" [attr.colspan]="editable() && adding() !== row.line.key ? 1 : 2">
           <button
             type="button"
             class="line"
@@ -87,6 +87,20 @@
             <span class="visually-hidden">{{ text.containsSelected }}</span>
           }
         </th>
+        @if (editable() && adding() !== row.line.key) {
+          <td class="add">
+            <button
+              type="button"
+              class="small"
+              [disabled]="busy()"
+              [attr.data-add]="row.line.key"
+              [attr.aria-label]="text.addTo(row.line.typeName ?? i18n.typeName(row.line.type))"
+              (click)="adding.set(row.line.key)"
+            >
+              {{ text.add }}
+            </button>
+          </td>
+        }
       </tr>
       @for (item of row.items; track item.code) {
         <tr class="item">
@@ -132,29 +146,16 @@
           </td>
         </tr>
       }
-      @if (editable()) {
+      @if (adding() === row.line.key) {
         <tr class="item">
           <td colspan="2">
-            @if (adding() === row.line.key) {
-              @defer {
-                <app-composition-picker
-                  [line]="row.line"
-                  [reference]="current.reference.id"
-                  (confirmed)="confirm($event)"
-                  (canceled)="stopAdding(row.line.key)"
-                />
-              }
-            } @else {
-              <button
-                type="button"
-                class="small"
-                [disabled]="busy()"
-                [attr.data-add]="row.line.key"
-                [attr.aria-label]="text.addTo(row.line.typeName ?? i18n.typeName(row.line.type))"
-                (click)="adding.set(row.line.key)"
-              >
-                {{ text.add }}
-              </button>
+            @defer {
+              <app-composition-picker
+                [line]="row.line"
+                [reference]="current.reference.id"
+                (confirmed)="confirm($event)"
+                (canceled)="stopAdding(row.line.key)"
+              />
             }
           </td>
         </tr>

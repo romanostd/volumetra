@@ -102,6 +102,26 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Clearing_the_browser_does_not_give_a_network_more_uploads()
+    {
+        var database = await api.CreateDatabaseAsync();
+        await using var app = api.Start(database, ("Imports:PerNetwork", "2"));
+        using var first = ClientFrom(app, "203.0.113.7");
+        using var second = ClientFrom(app, "203.0.113.7");
+        using var third = ClientFrom(app, "203.0.113.7");
+        using var elsewhere = ClientFrom(app, "203.0.113.8");
+
+        await Send(first, Numbered(0));
+        await Send(second, Numbered(1));
+        using var refused = await Post(third, Numbered(2));
+        await Send(elsewhere, Numbered(2));
+
+        Assert.Equal(["network-limit"], await Codes([refused]));
+        Assert.Equal(2, await ScalarAsync<long>(database, "SELECT count(DISTINCT \"NetworkHash\") FROM models.imports"));
+        Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM models.imports WHERE \"NetworkHash\" LIKE '%203%113%'"));
+    }
+
+    [Fact]
     public async Task Visitor_may_send_many_small_files_but_not_too_much_in_total()
     {
         var size = Numbered(0).Length;
@@ -235,15 +255,5 @@ public sealed class ImportsTests(ApiFixture api) : IClassFixture<ApiFixture>
                 "Attempt" = {attempts}, "LeaseUntil" = now() + interval '{leaseSeconds} seconds';
             """);
         return id;
-    }
-
-    private static async Task Eventually(Func<Task<bool>> condition)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (!await condition())
-        {
-            Assert.True(DateTime.UtcNow < deadline, "A condição não foi atingida em 30 segundos.");
-            await Task.Delay(100, Cancellation);
-        }
     }
 }

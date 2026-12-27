@@ -60,6 +60,13 @@ public sealed class ApiFixture : IAsyncLifetime
         return client;
     }
 
+    public static HttpClient ClientFrom(WebApplicationFactory<Program> app, string address, Guid? visitor = null)
+    {
+        var client = ClientFor(app, visitor ?? Guid.NewGuid());
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", address);
+        return client;
+    }
+
     public static MultipartFormDataContent Form(byte[] gzip, string name = "casa.ifc")
     {
         var file = new ByteArrayContent(gzip);
@@ -89,5 +96,15 @@ public sealed class ApiFixture : IAsyncLifetime
 
         Assert.NotNull(last);
         return last;
+    }
+
+    public static async Task Eventually(Func<Task<bool>> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (!await condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "A condição não foi atingida em 30 segundos.");
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
     }
 }

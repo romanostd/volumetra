@@ -207,6 +207,24 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
     }
 
     [Fact]
+    public async Task Expired_prices_are_deleted_even_when_nobody_sends_others()
+    {
+        Publish(October, wall: 100);
+        var database = await api.CreateDatabaseAsync();
+        await using (var app = Start(database))
+        {
+            using var client = ClientFor(app, Guid.NewGuid());
+            await SendPrices(client, Sinapi.Workbook());
+        }
+
+        await ExecuteAsync(database, """UPDATE costs.references SET "ExpiresAt" = now()""");
+        await using var restarted = Start(database);
+        using var _ = restarted.CreateClient();
+
+        await Eventually(async () => await ScalarAsync<long>(database, "SELECT count(*) FROM costs.references") == 0);
+    }
+
+    [Fact]
     public async Task Compositions_are_searched_by_text_and_unit()
     {
         Publish(October, wall: 100);

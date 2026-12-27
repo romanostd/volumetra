@@ -1,30 +1,49 @@
 @let text = i18n.messages().budget;
-@let references = editor().references;
 @if (editor().pricesAreGone()) {
   <p role="alert">{{ text.pricesGone }}</p>
 }
 @if (editor().current() || editor().pricesAreGone()) {
-  @let used = editor().current()?.reference?.id;
-  @if (references.hasValue() && (references.value().length > 1 || !used)) {
-    <label>
-      {{ text.reference }}
-      <select
-        [disabled]="editor().saving()"
-        (change)="editor().changeReference($any($event.target).value)"
-      >
-        @if (!used) {
-          <option value="" disabled selected>{{ text.chooseReference }}</option>
+  <details [open]="editor().pricesAreGone()">
+    <summary>{{ text.changeReference }}</summary>
+    @if (groups().length > 1 || !group() || fields().length) {
+      <div class="fields">
+        @if (groups().length > 1 || !group()) {
+          <label>
+            {{ text.reference }}
+            <select
+              [disabled]="editor().saving()"
+              (change)="changeTable($any($event.target).value)"
+            >
+              @if (!group()) {
+                <option value="" disabled selected>{{ text.chooseReference }}</option>
+              }
+              @for (option of groups(); track option.key) {
+                <option [value]="option.key" [selected]="option.key === group()?.key">
+                  {{ option.source }}, {{ i18n.month(option.month) }}
+                </option>
+              }
+            </select>
+          </label>
         }
-        @for (reference of references.value(); track reference.id) {
-          <option [value]="reference.id" [selected]="reference.id === used">
-            {{ reference.source }} {{ reference.state }}, {{ i18n.month(reference.month) }},
-            {{ reference.basis }}
-          </option>
+        @for (choice of fields(); track choice.field) {
+          <label>
+            {{ text.priceFields[choice.field] }}
+            <select
+              [disabled]="editor().saving()"
+              (change)="change(choice.field, $any($event.target).value)"
+            >
+              @for (option of choice.options; track option) {
+                <option [value]="option" [selected]="option === used()![choice.field]">
+                  {{ option }}
+                </option>
+              }
+            </select>
+          </label>
         }
-      </select>
-    </label>
-  }
-  <app-sinapi-upload (loaded)="editor().useNewReference($event)" />
+      </div>
+    }
+    <app-sinapi-upload (loaded)="editor().useNewReference($event)" />
+  </details>
 }
 @if (editor().saveFailed()) {
   <p role="alert">{{ text.changeFailed }}</p>

@@ -1,11 +1,14 @@
 :host {
   display: block;
-  padding-top: 0.75rem;
+  position: relative;
 }
 
 h2 {
-  margin: 0;
-  font-size: 1rem;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 p,

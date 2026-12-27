@@ -1,34 +1,38 @@
 :host {
   display: block;
-  padding: 0.75rem 0;
-  border-bottom: 1.5px solid var(--ink);
+  margin-bottom: 1rem;
 }
 
-fieldset {
+h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+ul {
   margin: 0;
   padding: 0;
-  border: 0;
+  list-style: none;
 }
 
-legend {
-  padding: 0;
-  font-weight: 650;
+li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
 }
 
-fieldset > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-label {
+label,
+.name {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.2rem 0;
   overflow-wrap: anywhere;
+}
+
+label {
   cursor: pointer;
+}
+
+.name {
+  font-weight: 650;
 }
 
 input {
@@ -38,8 +42,19 @@ input {
   accent-color: var(--ink);
 }
 
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+  font-size: 0.875rem;
+}
+
+label + .details {
+  padding-left: 1.6rem;
+}
+
 button {
-  flex: none;
   padding: 0.2rem 0;
   border: 0;
   background: none;
@@ -53,6 +68,7 @@ button {
 small {
   font-size: 0.8125rem;
   color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 p {

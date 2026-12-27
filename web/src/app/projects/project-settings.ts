@@ -9,8 +9,7 @@ import {
 } from '@angular/core';
 import { FormField, form, maxLength } from '@angular/forms/signals';
 import { I18n } from '../i18n/i18n';
-import { ImportView } from '../imports/imports-api';
-import { ConfirmButton } from './confirm-button';
+import { ConfirmButton } from '../confirm-button/confirm-button';
 import { MAX_NAME_LENGTH } from './projects-api';
 
 @Component({
@@ -22,10 +21,8 @@ import { MAX_NAME_LENGTH } from './projects-api';
 })
 export class ProjectSettings {
   readonly name = input.required<string>();
-  readonly files = input.required<readonly ImportView[]>();
   readonly busy = input(false);
   readonly renamed = output<string>();
-  readonly modelRemoved = output<string>();
   readonly deleted = output();
 
   protected readonly i18n = inject(I18n);

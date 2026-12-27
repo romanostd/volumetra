@@ -1,31 +1,13 @@
 @let text = i18n.messages().project;
-<details>
-  <summary>{{ text.manage }}</summary>
-  <form novalidate (submit)="rename($event)">
-    <label for="project-name">{{ text.name }}</label>
-    <input id="project-name" autocomplete="off" [formField]="fields.name" />
-    <button type="submit" [disabled]="!canRename()">{{ text.rename }}</button>
-  </form>
-  @if (files().length) {
-    <ul [attr.aria-label]="text.models">
-      @for (file of files(); track file.id) {
-        <li>
-          <span>{{ file.fileName }}</span>
-          <small>{{ i18n.megabytes(file.sizeBytes) }}</small>
-          <app-confirm-button
-            [label]="text.remove(file.fileName)"
-            [question]="text.removeQuestion"
-            [disabled]="busy()"
-            (confirmed)="modelRemoved.emit(file.id)"
-          />
-        </li>
-      }
-    </ul>
-  }
-  <app-confirm-button
-    [label]="text.delete"
-    [question]="text.deleteQuestion"
-    [disabled]="busy()"
-    (confirmed)="deleted.emit()"
-  />
-</details>
+<h2>{{ text.manage }}</h2>
+<form novalidate (submit)="rename($event)">
+  <label for="project-name">{{ text.name }}</label>
+  <input id="project-name" autocomplete="off" [formField]="fields.name" />
+  <button type="submit" [disabled]="!canRename()">{{ text.rename }}</button>
+</form>
+<app-confirm-button
+  [label]="text.delete"
+  [question]="text.deleteQuestion"
+  [disabled]="busy()"
+  (confirmed)="deleted.emit()"
+/>

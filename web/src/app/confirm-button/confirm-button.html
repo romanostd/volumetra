@@ -4,5 +4,12 @@
   <button type="button" class="danger" (click)="confirm()">{{ text.deleteNow }}</button>
   <button type="button" (click)="asking.set(false)">{{ i18n.messages().budget.cancel }}</button>
 } @else {
-  <button type="button" [disabled]="disabled()" (click)="asking.set(true)">{{ label() }}</button>
+  <button
+    type="button"
+    [attr.aria-label]="name()"
+    [disabled]="disabled()"
+    (click)="asking.set(true)"
+  >
+    {{ label() }}
+  </button>
 }

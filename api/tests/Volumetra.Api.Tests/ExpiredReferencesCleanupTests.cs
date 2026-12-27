@@ -15,8 +15,14 @@ public sealed class ExpiredReferencesCleanupTests
         var contexts = new ContextsThatFailWhenStopped();
         var options = Options.Create(new CostOptions());
         using var schema = new DatabaseSchema<CostsDbContext>(contexts);
+        using var sinapi = new SinapiMonths(contexts, schema, TimeProvider.System);
         using var references = new CostReferences(
-            contexts, schema, PublishedReferences.Load(PublishedReferences.DefaultDirectory), options, TimeProvider.System);
+            contexts,
+            schema,
+            PublishedReferences.Load(PublishedReferences.DefaultDirectory),
+            sinapi,
+            options,
+            TimeProvider.System);
         using var cleanup = new ExpiredReferencesCleanup(
             references, options, TimeProvider.System, NullLogger<ExpiredReferencesCleanup>.Instance);
 

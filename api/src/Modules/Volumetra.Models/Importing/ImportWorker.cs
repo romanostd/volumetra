@@ -11,6 +11,7 @@ internal sealed partial class ImportWorker(
     DatabaseSchema<ModelsDbContext> schema,
     ImportUpdates updates,
     ImportTelemetry telemetry,
+    HeavyWork heavyWork,
     TimeProvider clock,
     ILogger<ImportWorker> logger) : BackgroundService
 {
@@ -31,7 +32,7 @@ internal sealed partial class ImportWorker(
                 TimeSpan wait;
                 try
                 {
-                    wait = await ProcessNextAsync(stoppingToken);
+                    wait = await heavyWork.RunAsync(() => ProcessNextAsync(stoppingToken), stoppingToken);
                     retry = FirstRetry;
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)

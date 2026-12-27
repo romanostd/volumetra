@@ -16,7 +16,7 @@ partial class CostsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227001301_CreateReferences";
+    public override string LastMigrationId => "20261227060739_AddSinapiMonths";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,72 @@ partial class CostsDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Volumetra.Costs.StoredSinapiCheck", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("At")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.ToTable("sinapi_checks", "costs");
+            });
+
+        modelBuilder.Entity("Volumetra.Costs.StoredSinapiMonth", b =>
+            {
+                b.Property<string>("Month")
+                    .HasMaxLength(7)
+                    .HasColumnType("character varying(7)");
+
+                b.Property<byte[]>("Catalogue")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.Property<DateTimeOffset>("ImportedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Issued")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.HasKey("Month");
+
+                b.ToTable("sinapi_months", "costs");
+            });
+
+        modelBuilder.Entity("Volumetra.Costs.StoredSinapiPrices", b =>
+            {
+                b.Property<string>("ReferenceId")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Basis")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<byte[]>("Costs")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.Property<string>("Month")
+                    .IsRequired()
+                    .HasColumnType("character varying(7)");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)");
+
+                b.HasKey("ReferenceId");
+
+                b.HasIndex("Month");
+
+                b.ToTable("sinapi_prices", "costs");
+            });
 
         modelBuilder.Entity("Volumetra.Costs.UploadedReference", b =>
             {
@@ -52,6 +118,15 @@ partial class CostsDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ExpiresAt");
 
                 b.ToTable("references", "costs");
+            });
+
+        modelBuilder.Entity("Volumetra.Costs.StoredSinapiPrices", b =>
+            {
+                b.HasOne("Volumetra.Costs.StoredSinapiMonth", null)
+                    .WithMany()
+                    .HasForeignKey("Month")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 #pragma warning restore 612, 618
     }

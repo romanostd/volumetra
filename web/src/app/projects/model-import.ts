@@ -25,9 +25,11 @@ const SAMPLE_SET: readonly SampleFile[] = [
   providers: [IfcUploader],
   templateUrl: './model-import.html',
   styleUrl: './model-import.css',
+  host: { '[class.compact]': 'compact()' },
 })
 export class ModelImport {
   readonly disabled = input(false);
+  readonly compact = input(false);
   readonly imported = output<readonly ImportView[]>();
 
   protected readonly i18n = inject(I18n);

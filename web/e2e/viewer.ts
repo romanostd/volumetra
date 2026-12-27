@@ -61,6 +61,13 @@ export async function pointsByGlobalId(
   }, gridSize);
 }
 
+export async function openTab(
+  page: Page,
+  name: 'Orçamento' | 'Materiais' | 'Quantitativos' | 'Modelos',
+): Promise<void> {
+  await page.getByRole('radio', { name }).check();
+}
+
 export async function showTakeoff(page: Page): Promise<void> {
-  await page.getByRole('radio', { name: 'Quantitativos' }).check();
+  await openTab(page, 'Quantitativos');
 }

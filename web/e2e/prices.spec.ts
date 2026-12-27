@@ -70,6 +70,7 @@ async function openSample(page: Page): Promise<void> {
 }
 
 async function sendPrices(page: Page, name: string, buffer: Buffer): Promise<void> {
+  await page.locator('summary', { hasText: 'Mudar a tabela de preços' }).click();
   const form = page.locator('app-sinapi-upload');
   await form.locator('summary').click();
   await form.getByLabel('Arquivo da Caixa').setInputFiles({ name, mimeType: '', buffer });

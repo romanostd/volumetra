@@ -21,53 +21,115 @@
   }
 </section>
 <section class="data">
-  <div class="about">
+  <header>
     <h1>{{ heading() }}</h1>
     @if (coverage(); as count) {
       <p>{{ text.coverage(i18n.number(count.withQuantity), i18n.number(count.total)) }}</p>
     }
-    @if (elements().length) {
-      <label>
-        <input
-          type="checkbox"
-          [checked]="markMissing()"
-          (change)="markMissing.set(!markMissing())"
+    <div class="view">
+      @if (elements().length) {
+        <label>
+          <input
+            type="checkbox"
+            [checked]="markMissing()"
+            (change)="markMissing.set(!markMissing())"
+          />
+          {{ text.explore.markMissing }}
+        </label>
+      }
+      @if (roof().length) {
+        <label>
+          <input type="checkbox" [checked]="hideRoof()" (change)="hideRoof.set(!hideRoof())" />
+          {{ text.explore.hideRoof }}
+        </label>
+      }
+    </div>
+    @if (tabs().length > 1) {
+      <fieldset class="tabs">
+        <legend>{{ text.budget.show }}</legend>
+        @for (option of tabs(); track option) {
+          <label>
+            <input
+              type="radio"
+              name="tab"
+              [checked]="tab() === option"
+              (change)="chosenTab.set(option); content.scrollTop = 0"
+            />
+            {{ option === 'models' ? text.federation.tab : text[option].title }}
+          </label>
+        }
+      </fieldset>
+    }
+  </header>
+  <div #content class="content">
+    <ng-content />
+    @switch (tab()) {
+      @case ('models') {
+        @if (models().length) {
+          <app-model-list
+            [models]="models()"
+            [hidden]="hiddenModels()"
+            [far]="placement()?.farFromFirst ?? []"
+            [removable]="editable()"
+            [busy]="busy()"
+            (hiddenChange)="hiddenModels.set($event)"
+            (removed)="modelRemoved.emit($event)"
+          />
+        }
+        @if (isFederated()) {
+          <app-repetitions
+            [models]="models()"
+            [elements]="elements()"
+            [repetitions]="project()?.repetitions ?? []"
+            [overlaps]="overlaps()"
+            [countsAll]="project()?.countRepetitions ?? false"
+            [editable]="editable()"
+            [busy]="busy()"
+            (countsAllChange)="countRepetitionsChange.emit($event)"
+            (picked)="pickTogether($event)"
+          />
+        }
+        <ng-content select="[manage-models]" />
+      }
+      @case ('takeoff') {
+        <app-takeoff-table
+          [models]="models()"
+          [selection]="selection.items()"
+          (picked)="pickInList($event)"
+          (lineSelected)="pickLine($event)"
         />
-        {{ text.explore.markMissing }}
-      </label>
+      }
+      @default {
+        @if (budget(); as costs) {
+          @if (tab() === 'materials') {
+            <app-material-list [budget]="costs" [selection]="selection.items()" />
+          } @else if (tab() === 'budget') {
+            <app-budget-table
+              [models]="models()"
+              [budget]="costs"
+              [currentLine]="currentLine()"
+              [selectedLine]="selectedLine()"
+              [editable]="editable()"
+              [busy]="busy()"
+              (lineSelected)="pickBudgetLine($event)"
+              (added)="itemAdded.emit($event)"
+              (removed)="itemRemoved.emit($event)"
+            >
+              <ng-content select="[budget-note]" />
+            </app-budget-table>
+          }
+        }
+        @if (tab()) {
+          <ng-content select="[instead-of-budget]" />
+        }
+      }
     }
-    @if (roof().length) {
-      <label>
-        <input type="checkbox" [checked]="hideRoof()" (change)="hideRoof.set(!hideRoof())" />
-        {{ text.explore.hideRoof }}
-      </label>
-    }
+    <ng-content select="[credit]" />
   </div>
-  <ng-content />
-  @if (isFederated() && inViewer().length) {
-    <app-model-list
-      [models]="models()"
-      [hidden]="hiddenModels()"
-      [far]="placement()?.farFromFirst ?? []"
-      (hiddenChange)="hiddenModels.set($event)"
-    />
-  }
-  @if (isFederated()) {
-    <app-repetitions
-      [models]="models()"
-      [elements]="elements()"
-      [repetitions]="project()?.repetitions ?? []"
-      [overlaps]="overlaps()"
-      [countsAll]="project()?.countRepetitions ?? false"
-      [editable]="editable()"
-      [busy]="busy()"
-      (countsAllChange)="countRepetitionsChange.emit($event)"
-      (picked)="pickTogether($event)"
-    />
-  }
   @if (hasTakeoffs()) {
     @let chosen = current();
     <app-element-panel
+      [class.empty]="!chosen"
       [globalId]="chosen?.globalId ?? null"
       [element]="chosen?.element"
       [modelName]="chosen?.modelName"
@@ -77,48 +139,7 @@
       [line]="budget() && currentLine()"
       [items]="currentItems()"
       (budgetRequested)="showInBudget($event)"
+      (cleared)="select([])"
     />
-    <fieldset>
-      <legend>{{ text.budget.show }}</legend>
-      @for (option of tables; track option) {
-        <label>
-          <input
-            type="radio"
-            name="table"
-            [checked]="table() === option"
-            (change)="table.set(option)"
-          />
-          {{ text[option].title }}
-        </label>
-      }
-    </fieldset>
-    @if (table() === 'takeoff') {
-      <app-takeoff-table
-        [models]="models()"
-        [selection]="selection.items()"
-        (picked)="pickInList($event)"
-        (lineSelected)="pickLine($event)"
-      />
-    } @else if (table() === 'materials' && budget()) {
-      <app-material-list [budget]="budget()!" [selection]="selection.items()" />
-    } @else {
-      @if (budget(); as costs) {
-        <app-budget-table
-          [models]="models()"
-          [budget]="costs"
-          [currentLine]="currentLine()"
-          [selectedLine]="selectedLine()"
-          [editable]="editable()"
-          [busy]="busy()"
-          (lineSelected)="pickBudgetLine($event)"
-          (added)="itemAdded.emit($event)"
-          (removed)="itemRemoved.emit($event)"
-        >
-          <ng-content select="[budget-note]" />
-        </app-budget-table>
-      }
-      <ng-content select="[instead-of-budget]" />
-    }
   }
-  <ng-content select="[credit]" />
 </section>

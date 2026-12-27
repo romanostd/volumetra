@@ -1,0 +1,43 @@
+fieldset {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.75rem;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  font-size: 0.875rem;
+}
+
+legend {
+  padding: 0 0.3rem;
+  background: var(--paper);
+  font-weight: 600;
+}
+
+.axes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+
+label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+input {
+  accent-color: var(--selected);
+}
+
+.position input {
+  flex: 1;
+  min-width: 6rem;
+}
+
+output {
+  min-width: 4rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

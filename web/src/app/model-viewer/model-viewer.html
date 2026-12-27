@@ -1,12 +1,35 @@
-<div #canvas class="canvas" (pointerdown)="press($event)" (click)="pick($event)"></div>
+@let text = i18n.messages().viewer;
+<div
+  #canvas
+  class="canvas"
+  role="application"
+  tabindex="0"
+  aria-describedby="viewer-keys"
+  [class.measuring]="tools.measuring()"
+  [attr.aria-label]="text.region"
+  (pointerdown)="press($event)"
+  (click)="pick($event)"
+  (keydown)="useKeyboard($event)"
+  (blur)="crosshair.set(null)"
+></div>
 @switch (state()) {
   @case ('loading') {
-    <p role="status">{{ i18n.messages().viewer.loading }}</p>
+    <p class="notice" role="status">{{ text.loading }}</p>
   }
   @case ('ready') {
-    <p class="hint">{{ i18n.messages().viewer.hint }}</p>
+    <app-measurement-overlay [projection]="viewer.projection()" />
+    @if (crosshair(); as point) {
+      <div class="crosshair" [style.left.px]="point.x" [style.top.px]="point.y"></div>
+    }
+    <div class="tools">
+      <ng-content />
+      <app-section-panel [size]="viewer.sectionSize()" />
+      <app-measurement-panel />
+    </div>
+    <p class="hint">{{ text.hint }}</p>
   }
   @case ('error') {
-    <p role="alert">{{ i18n.messages().viewer.error }}</p>
+    <p class="notice" role="alert">{{ text.error }}</p>
   }
 }
+<p id="viewer-keys" class="keys">{{ text.keys }}</p>

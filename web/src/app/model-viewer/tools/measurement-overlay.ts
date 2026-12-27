@@ -1,14 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { I18n } from '../../i18n/i18n';
-import { Point3, measure } from './measurement';
+import type { Projection } from '../projection';
+import { measure } from './measurement';
 import { ViewerTools } from './viewer-tools';
-
-export interface ScreenPoint {
-  readonly x: number;
-  readonly y: number;
-}
-
-export type Projection = (point: Point3) => ScreenPoint | null;
 
 @Component({
   selector: 'app-measurement-overlay',

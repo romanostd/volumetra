@@ -1,10 +1,9 @@
 import { Vector3 } from 'three';
-
-export type Point3 = readonly [x: number, y: number, z: number];
+import type { Point } from '../viewer-model';
 
 export interface Measurement {
-  readonly start: Point3;
-  readonly end: Point3;
+  readonly start: Point;
+  readonly end: Point;
 }
 
 export interface MeasuredDistance {

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { I18n } from '../../i18n/i18n';
-import { Point3 } from './measurement';
+import type { Point } from '../viewer-model';
 import { SectionAxis } from './section';
 import { ViewerTools } from './viewer-tools';
 
@@ -13,7 +13,7 @@ const AXES: readonly SectionAxis[] = ['y', 'x', 'z'];
   styleUrl: './section-panel.css',
 })
 export class SectionPanel {
-  readonly size = input.required<Point3>();
+  readonly size = input.required<Point>();
 
   protected readonly i18n = inject(I18n);
   protected readonly tools = inject(ViewerTools);

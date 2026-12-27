@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { Measurement, Point3 } from './measurement';
+import type { Point } from '../viewer-model';
+import { Measurement } from './measurement';
 import { Section } from './section';
 
 const FIRST_SECTION: Section = { axis: 'y', position: 0.5, flipped: false };
@@ -8,7 +9,7 @@ const FIRST_SECTION: Section = { axis: 'y', position: 0.5, flipped: false };
 export class ViewerTools {
   private readonly currentSection = signal<Section | null>(null);
   private readonly finished = signal<readonly Measurement[]>([]);
-  private readonly firstPoint = signal<Point3 | null>(null);
+  private readonly firstPoint = signal<Point | null>(null);
   private readonly isMeasuring = signal(false);
   private readonly fadePinned = signal(false);
   private readonly fadeSuggested = signal(false);
@@ -32,7 +33,7 @@ export class ViewerTools {
     this.firstPoint.set(null);
   }
 
-  addPoint(point: Point3): void {
+  addPoint(point: Point): void {
     const start = this.firstPoint();
     this.firstPoint.set(start ? null : point);
     if (start) this.finished.update((measurements) => [...measurements, { start, end: point }]);

@@ -8,7 +8,13 @@
       [appearance]="appearance()"
       (picked)="pickInModel($event)"
       (placed)="placement.set($event)"
-    />
+    >
+      <app-viewer-toolbar
+        [canSelectSimilar]="similar().length > 0"
+        (selectSimilar)="select(similar())"
+        (resetView)="reset()"
+      />
+    </app-model-viewer>
   } @else {
     <ng-content select="[instead-of-model]" />
   }

@@ -1,4 +1,4 @@
-import { ScreenPoint } from './measurement-overlay';
+import type { ScreenPoint } from '../projection';
 
 const STEP_PX = 12;
 const TURN = Math.PI / 24;
@@ -31,7 +31,7 @@ export function keyboardAction(
   width: number,
   height: number,
 ): KeyboardAction | null {
-  const arrow = ARROWS[key];
+  const arrow = ctrlKey || metaKey ? undefined : ARROWS[key];
   if (arrow && shiftKey) {
     return { kind: 'orbit', azimuth: arrow[0] * TURN, polar: arrow[1] * TURN };
   }
@@ -44,6 +44,7 @@ export function keyboardAction(
       },
     };
   }
+  if (key !== 'Enter' && (ctrlKey || metaKey)) return null;
   if (key === '+' || key === '=') return { kind: 'zoom', amount: ZOOM };
   if (key === '-') return { kind: 'zoom', amount: -ZOOM };
   if (key === 'Enter' || key === ' ') {

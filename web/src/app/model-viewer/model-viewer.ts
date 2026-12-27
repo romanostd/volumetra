@@ -15,6 +15,12 @@ import { I18n } from '../i18n/i18n';
 import { isAdding } from '../selection/is-adding';
 import { Appearance } from './appearance';
 import { IfcViewer } from './ifc-viewer';
+import type { ScreenPoint } from './projection';
+import { keyboardAction } from './tools/keyboard-pointer';
+import { MeasurementOverlay } from './tools/measurement-overlay';
+import { MeasurementPanel } from './tools/measurement-panel';
+import { SectionPanel } from './tools/section-panel';
+import { ViewerTools } from './tools/viewer-tools';
 import { ViewDirection } from './view-direction';
 import { ElementPick, ModelPlacement, ViewerFile, ViewerModel } from './viewer-model';
 
@@ -22,6 +28,7 @@ const DRAG_TOLERANCE_PX = 4;
 
 @Component({
   selector: 'app-model-viewer',
+  imports: [MeasurementOverlay, MeasurementPanel, SectionPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [IfcViewer],
   templateUrl: './model-viewer.html',
@@ -39,7 +46,9 @@ export class ModelViewer {
   protected readonly i18n = inject(I18n);
   protected readonly state = signal<'loading' | 'ready' | 'error'>('loading');
 
-  private readonly viewer = inject(IfcViewer);
+  protected readonly tools = inject(ViewerTools);
+  protected readonly viewer = inject(IfcViewer);
+  protected readonly crosshair = signal<ScreenPoint | null>(null);
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
   private readonly aborter = new AbortController();
   private pressedAt = { x: 0, y: 0 };
@@ -54,21 +63,60 @@ export class ModelViewer {
       const hidden = this.hiddenModels();
       if (this.state() === 'ready') void this.viewer.hideModels(hidden);
     });
+    effect(() => {
+      const section = this.tools.section();
+      this.viewer.sectionSize();
+      if (this.state() === 'ready') void this.viewer.cut(section);
+    });
     inject(DestroyRef).onDestroy(() => {
       this.aborter.abort();
       this.viewer.dispose();
     });
   }
 
+  async resetView(): Promise<void> {
+    await this.viewer.lookFrom(this.from());
+  }
+
   protected press({ clientX, clientY }: PointerEvent): void {
     this.pressedAt = { x: clientX, y: clientY };
+    this.crosshair.set(null);
   }
 
   protected async pick(event: MouseEvent): Promise<void> {
     const { clientX, clientY } = event;
     if (this.state() !== 'ready' || this.wasDragged(clientX, clientY)) return;
+    await this.choose(clientX, clientY, isAdding(event));
+  }
+
+  protected async useKeyboard(event: KeyboardEvent): Promise<void> {
+    if (this.state() !== 'ready') return;
+    const { left, top, width, height } = this.canvas().nativeElement.getBoundingClientRect();
+    const from = this.crosshair() ?? { x: width / 2, y: height / 2 };
+    const action = keyboardAction(event, from, width, height);
+    if (!action) return;
+    event.preventDefault();
+    this.crosshair.set(action.kind === 'move' ? action.to : from);
+    switch (action.kind) {
+      case 'orbit':
+        return this.viewer.orbit(action.azimuth, action.polar);
+      case 'zoom':
+        return this.viewer.zoom(action.amount);
+      case 'press':
+        return this.choose(left + from.x, top + from.y, action.adding);
+      case 'cancel':
+        return this.tools.cancel();
+    }
+  }
+
+  private async choose(clientX: number, clientY: number, adding: boolean): Promise<void> {
+    if (this.tools.measuring()) {
+      const point = await this.viewer.measurablePoint(clientX, clientY);
+      if (point && !this.aborter.signal.aborted) this.tools.addPoint(point);
+      return;
+    }
     const element = await this.viewer.pick(clientX, clientY);
-    if (!this.aborter.signal.aborted) this.picked.emit({ element, adding: isAdding(event) });
+    if (!this.aborter.signal.aborted) this.picked.emit({ element, adding });
   }
 
   private wasDragged(x: number, y: number): boolean {

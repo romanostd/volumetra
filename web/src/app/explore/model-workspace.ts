@@ -25,11 +25,14 @@ import {
 import { I18n } from '../i18n/i18n';
 import { Appearance } from '../model-viewer/appearance';
 import { ModelViewer } from '../model-viewer/model-viewer';
+import { ViewerToolbar } from '../model-viewer/tools/viewer-toolbar';
+import { ViewerTools } from '../model-viewer/tools/viewer-tools';
 import { ViewDirection } from '../model-viewer/view-direction';
 import { ElementPick, ModelPlacement } from '../model-viewer/viewer-model';
 import { ElementRef, elementKey } from '../selection/element-ref';
 import { ElementSelection } from '../selection/element-selection';
 import { ElementPanel } from '../takeoff/element-panel';
+import { similarElements } from '../takeoff/similar-elements';
 import { ProjectTakeoff, isMeasured } from '../takeoff/takeoff';
 import { ElementChoice, TakeoffTable } from '../takeoff/takeoff-table';
 
@@ -43,9 +46,10 @@ import { ElementChoice, TakeoffTable } from '../takeoff/takeoff-table';
     ModelViewer,
     Repetitions,
     TakeoffTable,
+    ViewerToolbar,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [ElementSelection],
+  providers: [ElementSelection, ViewerTools],
   templateUrl: './model-workspace.html',
   styleUrl: './model-workspace.css',
 })
@@ -74,7 +78,8 @@ export class ModelWorkspace {
   protected readonly hideRoof = linkedSignal(() => this.startsWithoutRoof());
   protected readonly hiddenModels = signal<readonly string[]>([]);
   protected readonly placement = signal<ModelPlacement | undefined>(undefined);
-  private readonly isolate = signal(false);
+  private readonly tools = inject(ViewerTools);
+  private readonly viewer = viewChild(ModelViewer);
   private readonly budgetTable = viewChild(BudgetTable);
   private readonly injector = inject(Injector);
 
@@ -120,6 +125,9 @@ export class ModelWorkspace {
   protected readonly selectedIds = computed(() =>
     this.selection.items().map(({ globalId }) => globalId),
   );
+  protected readonly similar = computed(() =>
+    similarElements(this.models(), this.selection.items()),
+  );
   protected readonly currentLine = computed(() => {
     const id = this.selection.last()?.globalId;
     return id
@@ -135,25 +143,34 @@ export class ModelWorkspace {
   });
   protected readonly appearance = computed<Appearance>(() => ({
     selected: this.selection.items(),
-    isolate: this.isolate(),
+    isolate: this.tools.fading(),
     marked: this.markMissing() ? this.missing() : [],
     hidden: this.hidden(),
   }));
 
   protected pickInModel({ element, adding }: ElementPick): void {
-    this.isolate.set(false);
+    this.tools.suggestFade(false);
     if (element) this.choose({ element, adding });
     else if (!adding) this.select([]);
   }
 
   protected pickInList(choice: ElementChoice): void {
-    this.isolate.set(true);
+    this.tools.suggestFade(true);
     this.choose(choice);
   }
 
   protected pickTogether(elements: readonly ElementRef[]): void {
-    this.isolate.set(true);
+    this.tools.suggestFade(true);
     this.select(elements);
+  }
+
+  protected reset(): void {
+    this.tools.reset();
+    this.select([]);
+    this.hiddenModels.set([]);
+    this.markMissing.set(false);
+    this.hideRoof.set(this.startsWithoutRoof());
+    void this.viewer()?.resetView();
   }
 
   protected pickLine(elements: readonly ElementRef[]): void {
@@ -178,7 +195,7 @@ export class ModelWorkspace {
     this.selection.toggle(element);
   }
 
-  private select(elements: readonly ElementRef[]): void {
+  protected select(elements: readonly ElementRef[]): void {
     this.selectedLine.set(undefined);
     this.selection.replace(elements);
   }

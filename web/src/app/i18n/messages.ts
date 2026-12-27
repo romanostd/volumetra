@@ -46,7 +46,8 @@ const pt = {
     loading: 'Abrindo o modelo…',
     error: 'Não foi possível abrir o modelo.',
     retry: 'Tentar de novo',
-    hint: 'Arraste para girar, role para aproximar e clique num elemento.',
+    hint: 'Arraste para girar, role para aproximar e clique num elemento. Ctrl + clique soma à seleção.',
+    keys: 'Setas movem a mira, Shift + setas giram, + e - aproximam e afastam. Enter escolhe, Ctrl + Enter soma à seleção e Esc cancela a medida.',
   },
   tools: {
     title: 'Ferramentas do 3D',
@@ -430,7 +431,8 @@ const en: Messages = {
     loading: 'Opening the model…',
     error: 'The model could not be opened.',
     retry: 'Try again',
-    hint: 'Drag to orbit, scroll to zoom and click an element.',
+    hint: 'Drag to orbit, scroll to zoom and click an element. Ctrl + click adds to the selection.',
+    keys: 'Arrows move the crosshair, Shift + arrows orbit, + and - zoom. Enter picks, Ctrl + Enter adds to the selection and Esc cancels the measurement.',
   },
   tools: {
     title: '3D tools',

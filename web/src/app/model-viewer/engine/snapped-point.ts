@@ -1,32 +1,15 @@
-import {
-  type FragmentsModel,
-  type RaycastData,
-  type RaycastResult,
-  SnappingClass,
-} from '@thatopen/fragments';
+import { type RaycastData, type RaycastResult, SnappingClass } from '@thatopen/fragments';
 import { Line3, Plane, Vector3 } from 'three';
-import { SnapCandidate, nearestSnap } from './snap';
+import { SnapCandidate, nearestSnap } from '../tools/snap';
 
-const SNAP_REACH = 0.02;
+const REACH = 0.02;
 
-export async function closestHit(
-  models: readonly FragmentsModel[],
+export async function snappedPoint(
+  hit: RaycastResult,
   ray: RaycastData,
-): Promise<RaycastResult | null> {
-  const hits = await Promise.all(models.map((model) => model.raycast(ray)));
-  return hits.reduce(
-    (closest, hit) => (hit && (!closest || hit.distance < closest.distance) ? hit : closest),
-    null,
-  );
-}
-
-export async function measurablePoint(
-  models: readonly FragmentsModel[],
-  ray: RaycastData,
+  eye: Vector3,
   clippingPlanes: readonly Plane[],
-): Promise<Vector3 | null> {
-  const hit = await closestHit(models, ray);
-  if (!hit) return null;
+): Promise<Vector3> {
   const snaps = await hit.fragments.raycastWithSnapping({
     ...ray,
     snappingClasses: [SnappingClass.POINT, SnappingClass.LINE],
@@ -34,7 +17,7 @@ export async function measurablePoint(
   const candidates = (snaps ?? [])
     .map((snap) => candidateFrom(snap, hit.point))
     .filter(({ point }) => clippingPlanes.every((plane) => plane.distanceToPoint(point) >= 0));
-  return nearestSnap(hit.point, candidates, hit.distance * SNAP_REACH);
+  return nearestSnap(hit.point, candidates, hit.point.distanceTo(eye) * REACH);
 }
 
 function candidateFrom(snap: RaycastResult, hit: Vector3): SnapCandidate {

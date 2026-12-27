@@ -22,5 +22,6 @@ describe('keyboardAction', () => {
 
   it('leaves other keys to the browser', () => {
     expect(press('Tab')).toBeNull();
+    expect(press('+', { ctrlKey: true })).toBeNull();
   });
 });

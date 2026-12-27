@@ -1,4 +1,4 @@
-import { HttpClient, HttpEvent, HttpEventType, HttpResourceRequest } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, distinctUntilChanged, filter, map, repeat, takeWhile } from 'rxjs';
 import type { components } from '../api/contract';
@@ -58,10 +58,6 @@ export class ImportsApi {
         retryWhileAway(Infinity),
         takeWhile((view) => !isFinished(view), true),
       );
-  }
-
-  takeoff(id: string): HttpResourceRequest {
-    return { url: `${IMPORTS}/${id}/takeoff`, headers: this.headers };
   }
 }
 

@@ -1,15 +1,18 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Volumetra.Models.Importing;
 
 namespace Volumetra.Models.Projects;
 
-internal sealed class ProjectStore(ModelsDbContext context, TimeProvider clock)
+internal sealed class ProjectStore(ModelsDbContext context, IOptions<ProjectOptions> options, TimeProvider clock)
 {
+    private static readonly TimeSpan RenewalStep = TimeSpan.FromDays(1);
+
     public async Task<IReadOnlyList<ProjectView>> ListAsync(Guid visitor, CancellationToken cancellation)
     {
-        var projects = await Visible(visitor).OrderBy(project => project.Name).ToListAsync(cancellation);
-        var imports = await context.VisibleTo(visitor, clock.GetUtcNow())
-            .ToDictionaryAsync(import => import.Id, cancellation);
+        var now = clock.GetUtcNow();
+        var projects = await Visible(context, visitor, now).OrderBy(project => project.Name).ToListAsync(cancellation);
+        var imports = await context.VisibleTo(visitor, now).ToDictionaryAsync(import => import.Id, cancellation);
         return
         [
             .. projects
@@ -18,16 +21,40 @@ internal sealed class ProjectStore(ModelsDbContext context, TimeProvider clock)
         ];
     }
 
-    public async Task<ProjectView?> FindAsync(Guid id, Guid visitor, CancellationToken cancellation) =>
-        await Visible(visitor).SingleOrDefaultAsync(project => project.Id == id, cancellation) is { } project
-        && await ModelsAsync(project.ModelIds, visitor, cancellation) is { } models
+    public static async Task<ProjectView?> FindAsync(
+        ModelsDbContext context, Guid id, Guid visitor, DateTimeOffset now, CancellationToken cancellation) =>
+        await Visible(context, visitor, now).SingleOrDefaultAsync(project => project.Id == id, cancellation) is { } project
+        && await ModelsAsync(context, project.ModelIds, visitor, now, cancellation) is { } models
             ? ProjectView.From(project, models)
             : null;
 
-    public async Task<ProjectSaving> SaveAsync(
-        Guid id, Guid visitor, ProjectDefinition definition, int mostPerVisitor, CancellationToken cancellation)
+    public async Task<ProjectView?> OpenAsync(Guid id, Guid visitor, CancellationToken cancellation)
     {
-        if (await ModelsAsync(definition.ModelIds, visitor, cancellation) is not { } models)
+        var now = clock.GetUtcNow();
+        var until = now + options.Value.Retention;
+        var found = await FindAsync(context, id, visitor, now, cancellation);
+        if (found is null || found.ExpiresAt > until - RenewalStep)
+        {
+            return found;
+        }
+
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellation);
+        await context.LockVisitorAsync(visitor, cancellation);
+        await KeepAsync([.. found.Models.Select(model => model.Id)], until, cancellation);
+        await context.Projects
+            .Where(project => project.Id == id)
+            .ExecuteUpdateAsync(set => set.SetProperty(project => project.ExpiresAt, until), cancellation);
+        await transaction.CommitAsync(cancellation);
+        return found with { ExpiresAt = until };
+    }
+
+    public async Task<ProjectSaving> SaveAsync(
+        Guid id, Guid visitor, ProjectDefinition definition, CancellationToken cancellation)
+    {
+        var now = clock.GetUtcNow();
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellation);
+        await context.LockVisitorAsync(visitor, cancellation);
+        if (await ModelsAsync(context, definition.ModelIds, visitor, now, cancellation) is not { } models)
         {
             return new(ProjectRefusal.UnknownModel);
         }
@@ -35,7 +62,7 @@ internal sealed class ProjectStore(ModelsDbContext context, TimeProvider clock)
         var project = await context.Projects.SingleOrDefaultAsync(project => project.Id == id, cancellation);
         if (project is null)
         {
-            if (await Visible(visitor).CountAsync(cancellation) >= mostPerVisitor)
+            if (await Visible(context, visitor, now).CountAsync(cancellation) >= options.Value.PerVisitor)
             {
                 return new(ProjectRefusal.LimitReached);
             }
@@ -48,25 +75,56 @@ internal sealed class ProjectStore(ModelsDbContext context, TimeProvider clock)
             return new(ProjectRefusal.NotFound);
         }
 
-        project.Define(definition.Name.Trim(), models, definition.CountRepetitions);
+        var until = now + options.Value.Retention;
+        var left = project.ModelIds.Except(definition.ModelIds).ToList();
+        project.Define(definition.Name.Trim(), models, definition.CountRepetitions, until);
         await context.SaveChangesAsync(cancellation);
+        await KeepAsync(definition.ModelIds, until, cancellation);
+        await DeleteUnusedAsync(left, visitor, cancellation);
+        await transaction.CommitAsync(cancellation);
         return new(ProjectView.From(project, models));
     }
 
-    private IQueryable<Project> Visible(Guid visitor)
+    public async Task DeleteAsync(Guid id, Guid visitor, CancellationToken cancellation)
     {
-        var now = clock.GetUtcNow();
-        return context.Projects.AsNoTracking().Where(project => project.VisitorId == visitor && project.ExpiresAt > now);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellation);
+        await context.LockVisitorAsync(visitor, cancellation);
+        var project = await context.Projects.SingleOrDefaultAsync(
+            project => project.Id == id && project.VisitorId == visitor, cancellation);
+        if (project is null)
+        {
+            return;
+        }
+
+        context.Remove(project);
+        await context.SaveChangesAsync(cancellation);
+        await DeleteUnusedAsync(project.ModelIds, visitor, cancellation);
+        await transaction.CommitAsync(cancellation);
     }
 
-    private async Task<IReadOnlyList<Import>?> ModelsAsync(
-        IReadOnlyList<Guid> ids, Guid visitor, CancellationToken cancellation)
+    private static IQueryable<Project> Visible(ModelsDbContext context, Guid visitor, DateTimeOffset now) =>
+        context.Projects.AsNoTracking().Where(project => project.VisitorId == visitor && project.ExpiresAt > now);
+
+    private static async Task<IReadOnlyList<Import>?> ModelsAsync(
+        ModelsDbContext context, IReadOnlyList<Guid> ids, Guid visitor, DateTimeOffset now, CancellationToken cancellation)
     {
-        var found = await context.VisibleTo(visitor, clock.GetUtcNow())
+        var found = await context.VisibleTo(visitor, now)
             .Where(import => ids.Contains(import.Id))
             .ToDictionaryAsync(import => import.Id, cancellation);
         return ids.All(found.ContainsKey) ? [.. ids.Select(id => found[id])] : null;
     }
+
+    private Task<int> KeepAsync(IReadOnlyList<Guid> models, DateTimeOffset until, CancellationToken cancellation) =>
+        context.Imports
+            .Where(import => models.Contains(import.Id) && import.ExpiresAt < until)
+            .ExecuteUpdateAsync(set => set.SetProperty(import => import.ExpiresAt, until), cancellation);
+
+    private Task<int> DeleteUnusedAsync(IReadOnlyList<Guid> models, Guid visitor, CancellationToken cancellation) =>
+        context.Imports
+            .Where(import => models.Contains(import.Id))
+            .Where(import => !context.Projects.Any(
+                project => project.VisitorId == visitor && project.ModelIds.Contains(import.Id)))
+            .ExecuteDeleteAsync(cancellation);
 }
 
 internal enum ProjectRefusal

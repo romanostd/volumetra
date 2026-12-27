@@ -11,7 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { concatMap, finalize, from, scan } from 'rxjs';
 import { BudgetEditor } from '../budget/budget-editor';
 import { BudgetPrices } from '../budget/budget-prices';
@@ -22,11 +22,13 @@ import { I18n } from '../i18n/i18n';
 import { ImportView, ImportsApi } from '../imports/imports-api';
 import { LocalModels } from '../imports/local-models';
 import { ProjectTakeoff } from '../takeoff/takeoff';
-import { ProjectDefinition, ProjectView, ProjectsApi } from './projects-api';
+import { ModelImport } from './model-import';
+import { ProjectSettings } from './project-settings';
+import { MAX_MODELS, ProjectDefinition, ProjectView, ProjectsApi } from './projects-api';
 
 @Component({
   selector: 'app-project',
-  imports: [BudgetPrices, BudgetStatus, ModelWorkspace, RouterLink],
+  imports: [BudgetPrices, BudgetStatus, ModelImport, ModelWorkspace, ProjectSettings, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project.html',
   styleUrl: './project.css',
@@ -38,6 +40,7 @@ export class Project {
   private readonly projects = inject(ProjectsApi);
   private readonly imports = inject(ImportsApi);
   private readonly localModels = inject(LocalModels);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly loaded = rxResource({
@@ -73,6 +76,7 @@ export class Project {
   protected readonly unread = computed(() =>
     this.files().reduce((total, { problems }) => total + problems, 0),
   );
+  protected readonly isEmpty = computed(() => this.project()?.models.length === 0);
   private readonly isReadable = computed(
     () => this.files().length > 0 && !this.unfinished().length,
   );
@@ -83,15 +87,34 @@ export class Project {
     this.takeoff.hasValue() ? this.takeoff.value() : undefined,
   );
 
-  protected readonly costs = new BudgetEditor(() =>
-    this.isReadable() ? { kind: 'projects', id: this.id() } : undefined,
+  protected readonly hasNoElements = computed(() =>
+    this.measured()?.models.every(({ takeoff }) => !takeoff.elements.length),
   );
 
+  protected readonly costs = new BudgetEditor(() => (this.isReadable() ? this.id() : undefined));
+
+  protected readonly maxModels = MAX_MODELS;
+  protected readonly importing = signal(false);
+  private readonly timesImported = signal(0);
   protected readonly building = signal(1);
   protected readonly blobs = resource({
-    params: () => this.modelIds(),
-    loader: ({ params, abortSignal }) => this.openLocally(params, abortSignal),
+    params: () => {
+      const ids = this.modelIds();
+      return ids && { ids, timesImported: this.timesImported() };
+    },
+    loader: ({ params, abortSignal }) => this.openLocally(params.ids, abortSignal),
   });
+  private readonly unbuilt = signal<readonly string[]>([]);
+  private readonly without3d = computed(() => {
+    const blobs = this.blobs.hasValue() ? this.blobs.value() : undefined;
+    return blobs ? this.files().filter(({ id }) => !blobs.has(id)) : [];
+  });
+  protected readonly notHere = computed(() =>
+    this.without3d().filter(({ id }) => !this.unbuilt().includes(id)),
+  );
+  protected readonly notConverted = computed(() =>
+    this.without3d().filter(({ id }) => this.unbuilt().includes(id)),
+  );
   private readonly urls = computed(() => {
     const blobs = this.blobs.hasValue() ? this.blobs.value() : new Map<string, Blob>();
     return new Map([...blobs].map(([id, blob]) => [id, URL.createObjectURL(blob)]));
@@ -107,12 +130,49 @@ export class Project {
 
   protected readonly saving = signal(false);
   protected readonly saveFailed = signal(false);
+  protected readonly hasTooMany = signal(false);
 
   constructor() {
     effect((onCleanup) => {
       const urls = this.urls();
       onCleanup(() => urls.forEach((url) => URL.revokeObjectURL(url)));
     });
+  }
+
+  protected namesOf(files: readonly ImportView[]): string {
+    return this.i18n.list(files.map(({ fileName }) => fileName));
+  }
+
+  protected addModels(imported: readonly ImportView[]): void {
+    const modelIds = [...new Set([...(this.modelIds() ?? []), ...imported.map(({ id }) => id)])];
+    this.hasTooMany.set(modelIds.length > MAX_MODELS);
+    if (this.hasTooMany()) return;
+    this.importing.set(false);
+    this.timesImported.update((times) => times + 1);
+    this.change({ modelIds });
+  }
+
+  protected rename(name: string): void {
+    this.change({ name });
+  }
+
+  protected delete(): void {
+    this.saving.set(true);
+    this.saveFailed.set(false);
+    this.projects
+      .delete(this.id())
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.saving.set(false)),
+      )
+      .subscribe({
+        next: () => void this.router.navigate(['/'], { replaceUrl: true }),
+        error: () => this.saveFailed.set(true),
+      });
+  }
+
+  protected savePreview(image: Blob): void {
+    void this.localModels.savePreview(this.id(), image);
   }
 
   protected countRepetitions(countRepetitions: boolean): void {
@@ -149,12 +209,18 @@ export class Project {
     signal: AbortSignal,
   ): Promise<ReadonlyMap<string, Blob>> {
     const blobs = new Map<string, Blob>();
+    const unbuilt: string[] = [];
     for (const [index, id] of ids.entries()) {
       this.building.set(index + 1);
-      const blob = await this.localModels.open(id, signal).catch(() => null);
+      try {
+        const blob = await this.localModels.open(id, signal);
+        if (blob) blobs.set(id, blob);
+      } catch {
+        unbuilt.push(id);
+      }
       signal.throwIfAborted();
-      if (blob) blobs.set(id, blob);
     }
+    this.unbuilt.set(unbuilt);
     return blobs;
   }
 }

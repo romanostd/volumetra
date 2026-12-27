@@ -1,0 +1,84 @@
+@let text = i18n.messages().upload;
+<section
+  class="drop"
+  [class.over]="dragging()"
+  [attr.aria-label]="text.title"
+  (dragover)="$event.preventDefault(); dragging.set(true)"
+  (dragleave)="dragging.set(false)"
+  (drop)="drop($event)"
+>
+  @if (uploader.step(); as current) {
+    <div role="status">
+      @if (uploader.position(); as position) {
+        @if (position.total > 1) {
+          <p>{{ text.position(position.current, position.total, position.fileName) }}</p>
+        }
+      }
+      @switch (current) {
+        @case ('compressing') {
+          <p>{{ text.compressing }}</p>
+        }
+        @case ('sending') {
+          <label for="sent">{{ text.sending }}</label>
+          <progress id="sent" max="1" [value]="uploader.sent()"></progress>
+        }
+        @case ('checking') {
+          <p>{{ text.checking }}</p>
+        }
+      }
+    </div>
+  } @else {
+    <label class="choose" [class.disabled]="disabled()">
+      <input
+        #file
+        type="file"
+        accept=".ifc"
+        multiple
+        [disabled]="disabled()"
+        (change)="send(file.files); file.value = ''"
+      />
+      {{ text.choose }}
+    </label>
+    <span>{{ text.drop }}</span>
+    <p class="note">{{ text.together }}</p>
+    <p class="note">
+      {{ text.noFile }}
+      <button type="button" [disabled]="disabled()" (click)="sendSample()">
+        {{ text.useSample }}
+      </button>
+      <button type="button" [disabled]="disabled()" (click)="sendSampleSet()">
+        {{ text.useSampleSet }}
+      </button>
+      <a [href]="sample.url" [download]="sample.name">{{ text.downloadSample }}</a>
+      <small>{{ text.sampleCredit }}</small>
+    </p>
+  }
+  @if (problemMessage(); as message) {
+    <p class="problem" role="alert">{{ message }}</p>
+  }
+</section>
+
+<div class="terms">
+  @if (quota.hasValue()) {
+    @let limits = quota.value().limits;
+    <p>
+      {{
+        text.limits(
+          i18n.megabytes(limits.maxFileBytes),
+          i18n.number(limits.perVisitor),
+          i18n.megabytes(limits.perVisitorBytes),
+          i18n.number(limits.windowHours)
+        )
+      }}
+      <strong>{{ text.remaining(quota.value().remaining) }}</strong>
+    </p>
+  } @else if (quota.error()) {
+    <p role="alert">
+      {{ text.unavailable }}
+      <button type="button" (click)="quota.reload()">{{ i18n.messages().viewer.retry }}</button>
+    </p>
+  } @else {
+    <p role="status">{{ text.waking }}</p>
+  }
+  <p>{{ text.privacy }}</p>
+</div>

@@ -10,12 +10,18 @@ export type ProjectDefinition = components['schemas']['ProjectDefinition'];
 
 declare const API_URL: string;
 
+export const MAX_NAME_LENGTH = 100;
+export const MAX_MODELS = 10;
+
 const PROJECTS = `${API_URL}/api/projects`;
 
 @Injectable({ providedIn: 'root' })
 export class ProjectsApi {
   private readonly http = inject(HttpClient);
-  private readonly headers = { 'X-Visitor': visitorId() };
+
+  private get headers(): { 'X-Visitor': string } {
+    return { 'X-Visitor': visitorId() };
+  }
 
   list(): Observable<ProjectView[]> {
     return this.http
@@ -32,7 +38,13 @@ export class ProjectsApi {
   save(id: string, definition: ProjectDefinition): Observable<ProjectView> {
     return this.http
       .put<ProjectView>(`${PROJECTS}/${id}`, definition, { headers: this.headers })
-      .pipe(retryWhileAway(3));
+      .pipe(retryWhileAway(5));
+  }
+
+  delete(id: string): Observable<null> {
+    return this.http
+      .delete<null>(`${PROJECTS}/${id}`, { headers: this.headers })
+      .pipe(retryWhileAway(5));
   }
 
   takeoff(id: string): HttpResourceRequest {

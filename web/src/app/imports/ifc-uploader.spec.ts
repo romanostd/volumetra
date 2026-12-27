@@ -27,11 +27,11 @@ describe('IfcUploader', () => {
   beforeEach(() => save.mockClear());
 
   it('keeps the file in the browser once the API accepts it', async () => {
-    const accepted = { id: 'a', expiresAt: '2026-12-28T00:00:00Z' } as ImportView;
+    const accepted = { id: 'a' } as ImportView;
     const uploader = uploaderAnswering(of({ sent: 1 }, { accepted }));
 
     expect(await uploader.uploadAll([IFC])).toEqual([accepted]);
-    expect(save).toHaveBeenCalledWith('a', IFC, accepted.expiresAt);
+    expect(save).toHaveBeenCalledWith('a', IFC);
     expect(uploader.step()).toBeNull();
   });
 
@@ -43,6 +43,18 @@ describe('IfcUploader', () => {
 
     expect(await uploader.uploadAll([IFC, IFC, IFC])).toEqual([first, second]);
     expect(uploader.position()).toBeNull();
+  });
+
+  it('keeps the files sent before the one that was refused', async () => {
+    const first = { id: 'a' } as ImportView;
+    const refused = new HttpErrorResponse({ status: 429, error: { code: 'visitor-limit' } });
+    const uploader = uploaderAnswering(
+      of({ accepted: first }),
+      throwError(() => refused),
+    );
+
+    expect(await uploader.uploadAll([IFC, IFC, IFC])).toEqual([first]);
+    expect(uploader.problem()).toEqual({ code: 'visitor-limit', fileName: 'house.ifc' });
   });
 
   it('refuses a large file without sending it', async () => {

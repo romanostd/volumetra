@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Volumetra.Common;
-using Volumetra.Models.Importing;
 using Volumetra.Models.Projects;
 
 namespace Volumetra.Models;
@@ -17,22 +16,11 @@ public sealed class ImportedModels
     internal ImportedModels(IDbContextFactory<ModelsDbContext> contexts, DatabaseSchema<ModelsDbContext> schema, TimeProvider clock) =>
         (_contexts, _schema, _clock) = (contexts, schema, clock);
 
-    public async Task<IReadOnlyList<BuildingElement>?> ElementsAsync(Guid import, Guid visitor, CancellationToken cancellation)
-    {
-        await _schema.EnsureAsync(cancellation);
-        await using var context = await _contexts.CreateDbContextAsync(cancellation);
-        var json = await context.VisibleTo(visitor, _clock.GetUtcNow())
-            .Where(visible => visible.Id == import && visible.Reader == Import.CurrentReader)
-            .Join(context.Results, visible => visible.Id, result => result.ImportId, (_, result) => result.ElementsJson)
-            .SingleOrDefaultAsync(cancellation);
-        return json is null ? null : Deserialize(json);
-    }
-
     public async Task<ProjectModels?> ProjectAsync(Guid id, Guid visitor, CancellationToken cancellation)
     {
         await _schema.EnsureAsync(cancellation);
         await using var context = await _contexts.CreateDbContextAsync(cancellation);
-        if (await new ProjectStore(context, _clock).FindAsync(id, visitor, cancellation) is not { } project)
+        if (await ProjectStore.FindAsync(context, id, visitor, _clock.GetUtcNow(), cancellation) is not { } project)
         {
             return null;
         }
@@ -53,7 +41,7 @@ public sealed class ImportedModels
     public static ProblemHttpResult ProjectNotFound() => TypedResults.Problem(
         statusCode: StatusCodes.Status404NotFound,
         title: "Projeto não encontrado",
-        detail: "Ele vence junto com o primeiro dos seus arquivos e só abre no navegador que o criou.",
+        detail: "Ele pode ter sido apagado, ou ter sido criado em outro navegador.",
         extensions: new Dictionary<string, object?> { ["code"] = "not-found" });
 
     public static ProblemHttpResult NotFound() => TypedResults.Problem(

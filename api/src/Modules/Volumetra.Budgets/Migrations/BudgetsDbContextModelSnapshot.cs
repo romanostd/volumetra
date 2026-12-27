@@ -16,7 +16,7 @@ partial class BudgetsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227005725_BudgetProjects";
+    public override string LastMigrationId => "20261227053551_BudgetsOnlyForProjects";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -33,10 +33,7 @@ partial class BudgetsDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
-                b.Property<Guid?>("ImportId")
-                    .HasColumnType("uuid");
-
-                b.Property<Guid?>("ProjectId")
+                b.Property<Guid>("ProjectId")
                     .HasColumnType("uuid");
 
                 b.Property<string>("Reference")
@@ -46,16 +43,10 @@ partial class BudgetsDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("ImportId")
-                    .IsUnique();
-
                 b.HasIndex("ProjectId")
                     .IsUnique();
 
-                b.ToTable("budgets", "budgets", t =>
-                    {
-                        t.HasCheckConstraint("CK_budgets_owner", "num_nonnulls(\"ImportId\", \"ProjectId\") = 1");
-                    });
+                b.ToTable("budgets", "budgets");
             });
 
         modelBuilder.Entity("Volumetra.Budgets.SavedItem", b =>

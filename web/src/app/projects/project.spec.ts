@@ -1,11 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { EMPTY, of } from 'rxjs';
 import { I18n } from '../i18n/i18n';
 import { ImportView, ImportsApi } from '../imports/imports-api';
 import { LocalModels } from '../imports/local-models';
+import { ModelImport } from './model-import';
 import { Project } from './project';
 import { ProjectView } from './projects-api';
 
@@ -45,7 +47,10 @@ describe('Project', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: ImportsApi, useValue: { follow: (id: string) => of(views.get(id)) } },
+        {
+          provide: ImportsApi,
+          useValue: { follow: (id: string) => of(views.get(id)), list: () => EMPTY },
+        },
         { provide: LocalModels, useValue: { open: () => Promise.resolve(null) } },
       ],
     });
@@ -85,6 +90,46 @@ describe('Project', () => {
     });
     http.expectOne(`${URL}/budget`);
     expect(host().textContent).not.toContain('estrutura.ifc');
+  });
+
+  it('offers the import while empty, and saves the models that arrive', async () => {
+    http.expectOne(URL).flush(project());
+    const panel = await vi.waitFor(() => {
+      fixture.detectChanges();
+      const found = fixture.debugElement.query(By.directive(ModelImport));
+      expect(found).not.toBeNull();
+      return found.componentInstance as ModelImport;
+    });
+    http.expectNone(`${URL}/takeoff`);
+
+    panel.imported.emit([walls, walls]);
+
+    const saving = http.expectOne({ method: 'PUT', url: URL });
+    expect(saving.request.body).toEqual({
+      name: 'Casa',
+      modelIds: ['arquitetura'],
+      countRepetitions: false,
+    });
+  });
+
+  it('asks before deleting the project', async () => {
+    http.expectOne(URL).flush(project(walls));
+    const press = async (label: string) => {
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        const button = [...host().querySelectorAll('button')].find(
+          ({ textContent }) => textContent.trim() === label,
+        );
+        expect(button).toBeDefined();
+        button?.click();
+      });
+    };
+
+    await press('Apagar o projeto');
+    http.expectNone({ method: 'DELETE', url: URL });
+    await press('Apagar');
+
+    http.expectOne({ method: 'DELETE', url: URL });
   });
 
   it('says so when the project expired', async () => {

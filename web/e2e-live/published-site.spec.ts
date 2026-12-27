@@ -11,7 +11,9 @@ test('an example opens in 3D with its budget', async ({ page }) => {
 
 test('a file goes to the API and comes back measured', async ({ page }) => {
   test.skip(!process.env['API_EXPECTED'], 'There is no published API');
-  await page.goto('upload');
+  await page.goto('projects/new');
+  await page.getByLabel('Nome do projeto').fill('Teste da publicação');
+  await page.getByRole('button', { name: 'Criar novo projeto' }).click();
   await expect(page.getByText(/Restam? \d+ envios?/)).toBeVisible({
     timeout: SLEEPING_API_TIMEOUT_MS,
   });
@@ -22,6 +24,10 @@ test('a file goes to the API and comes back measured', async ({ page }) => {
     timeout: SLEEPING_API_TIMEOUT_MS,
   });
   await modelReady(page);
+  await page.locator('summary', { hasText: 'Gerenciar o projeto' }).click();
+  await page.getByRole('button', { name: 'Apagar o projeto' }).click();
+  await page.getByRole('button', { name: 'Apagar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Projetos prontos' })).toBeVisible();
 });
 
 async function modelReady(page: Page): Promise<void> {

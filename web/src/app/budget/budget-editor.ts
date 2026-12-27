@@ -1,40 +1,41 @@
-import { HttpResourceRef, httpResource } from '@angular/common/http';
+import { HttpErrorResponse, HttpResourceRef, httpResource } from '@angular/common/http';
 import { DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, finalize } from 'rxjs';
 import { Budget, BudgetChoice, BudgetItem, CostReference } from './budget';
-import { BudgetOwner, BudgetsApi } from './budgets-api';
+import { BudgetsApi } from './budgets-api';
 
 export class BudgetEditor {
   readonly budget: HttpResourceRef<Budget | undefined>;
   readonly references: HttpResourceRef<CostReference[] | undefined>;
   readonly current = computed(() => (this.budget.hasValue() ? this.budget.value() : undefined));
+  readonly pricesAreGone = computed(() => isPricesGone(this.budget.error()));
   readonly saving = signal(false);
   readonly saveFailed = signal(false);
 
   private readonly api = inject(BudgetsApi);
   private readonly destroyed = inject(DestroyRef);
 
-  constructor(private readonly owner: () => BudgetOwner | undefined) {
+  constructor(private readonly project: () => string | undefined) {
     this.budget = httpResource<Budget>(() => {
-      const current = owner();
-      return current && this.api.budget(current);
+      const current = project();
+      return current ? this.api.budget(current) : undefined;
     });
     this.references = httpResource<CostReference[]>(() =>
-      owner() ? this.api.references() : undefined,
+      project() ? this.api.references() : undefined,
     );
   }
 
   add(choice: BudgetChoice): void {
-    this.save((owner) => this.api.setItem(owner, choice));
+    this.save((project) => this.api.setItem(project, choice));
   }
 
   remove(item: BudgetItem): void {
-    this.save((owner) => this.api.removeItem(owner, item));
+    this.save((project) => this.api.removeItem(project, item));
   }
 
   changeReference(reference: string): void {
-    this.save((owner) => this.api.setReference(owner, reference));
+    this.save((project) => this.api.setReference(project, reference));
   }
 
   useNewReference(reference: string): void {
@@ -42,12 +43,12 @@ export class BudgetEditor {
     this.changeReference(reference);
   }
 
-  private save(change: (owner: BudgetOwner) => Observable<Budget>): void {
-    const owner = this.owner();
-    if (!owner) return;
+  private save(change: (project: string) => Observable<Budget>): void {
+    const project = this.project();
+    if (!project) return;
     this.saving.set(true);
     this.saveFailed.set(false);
-    change(owner)
+    change(project)
       .pipe(
         takeUntilDestroyed(this.destroyed),
         finalize(() => this.saving.set(false)),
@@ -57,4 +58,8 @@ export class BudgetEditor {
         error: () => this.saveFailed.set(true),
       });
   }
+}
+
+function isPricesGone(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.error?.code === 'prices-gone';
 }

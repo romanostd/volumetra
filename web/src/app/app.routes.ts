@@ -8,16 +8,13 @@ export const routes: Routes = [
     loadComponent: () => import('./explore/explore').then((module) => module.Explore),
   },
   {
-    path: 'upload',
-    loadComponent: () => import('./imports/upload').then((module) => module.Upload),
-  },
-  {
-    path: 'models/:id',
-    loadComponent: () => import('./imports/imported-model').then((module) => module.ImportedModel),
+    path: 'projects/new',
+    loadComponent: () => import('./projects/new-project').then((module) => module.NewProject),
   },
   {
     path: 'projects/:id',
     loadComponent: () => import('./projects/project').then((module) => module.Project),
   },
+  { path: 'upload', redirectTo: 'projects/new' },
   { path: '**', redirectTo: '' },
 ];

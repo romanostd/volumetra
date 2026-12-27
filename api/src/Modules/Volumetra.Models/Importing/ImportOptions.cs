@@ -14,6 +14,10 @@ internal sealed class ImportOptions
 
     public int PerDay { get; init; } = 60;
 
+    public long StoredBytes { get; init; } = 300 * 1024 * 1024;
+
+    public TimeSpan Window { get; init; } = TimeSpan.FromHours(24);
+
     public TimeSpan Retention { get; init; } = TimeSpan.FromHours(24);
 
     public TimeSpan Lease { get; init; } = TimeSpan.FromMinutes(2);

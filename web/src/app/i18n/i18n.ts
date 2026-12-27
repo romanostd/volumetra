@@ -23,7 +23,7 @@ export class I18n {
       }),
   );
   private readonly dateFormat = computed(
-    () => new Intl.DateTimeFormat(this.language(), { dateStyle: 'short', timeStyle: 'short' }),
+    () => new Intl.DateTimeFormat(this.language(), { dateStyle: 'long' }),
   );
   private readonly moneyFormat = computed(
     () => new Intl.NumberFormat(this.language(), { style: 'currency', currency: 'BRL' }),
@@ -66,7 +66,7 @@ export class I18n {
     return `${this.number(Math.round((bytes / 1024 / 1024) * 10) / 10)} MB`;
   }
 
-  dateTime(iso: string): string {
+  date(iso: string): string {
     return this.dateFormat().format(new Date(iso));
   }
 

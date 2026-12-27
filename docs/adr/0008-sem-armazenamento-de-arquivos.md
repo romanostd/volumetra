@@ -1,6 +1,6 @@
 # ADR 0008: sem serviço de armazenamento de arquivos
 
-- Status: proposta
+- Status: proposta; o prazo de 24 horas foi trocado pelo do [ADR 0017](0017-projetos-guardados.md)
 - Data: 2026-12-26
 
 ## Contexto

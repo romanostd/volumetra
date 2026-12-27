@@ -34,4 +34,4 @@ public sealed record ImportList(
     IReadOnlyList<ImportView> Imports);
 
 public sealed record ImportLimits(
-    long MaxFileBytes, long MaxCompressedBytes, int PerVisitor, long PerVisitorBytes, int RetentionHours);
+    long MaxFileBytes, long MaxCompressedBytes, int PerVisitor, long PerVisitorBytes, int WindowHours);

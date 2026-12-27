@@ -14,11 +14,9 @@ internal sealed class BudgetsDbContext(DbContextOptions<BudgetsDbContext> option
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.Entity<SavedBudget>(budget =>
         {
-            budget.ToTable("budgets", table => table.HasCheckConstraint(
-                "CK_budgets_owner", """num_nonnulls("ImportId", "ProjectId") = 1"""));
+            budget.ToTable("budgets");
             budget.Property(b => b.Id).ValueGeneratedNever();
             budget.Property(b => b.Reference).HasMaxLength(100);
-            budget.HasIndex(b => b.ImportId).IsUnique();
             budget.HasIndex(b => b.ProjectId).IsUnique();
         });
         modelBuilder.Entity<SavedItem>(item =>
@@ -35,7 +33,7 @@ internal sealed class BudgetsDbContext(DbContextOptions<BudgetsDbContext> option
     }
 }
 
-internal sealed record SavedBudget(Guid Id, Guid? ImportId, Guid? ProjectId, string Reference);
+internal sealed record SavedBudget(Guid Id, Guid ProjectId, string Reference);
 
 internal sealed record SavedItem(
     Guid BudgetId, string Model, string Line, string Composition, string Measure, decimal Factor)

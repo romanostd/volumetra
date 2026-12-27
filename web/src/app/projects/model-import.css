@@ -1,33 +1,15 @@
-main {
+:host {
   display: grid;
-  align-content: start;
-  gap: 2rem;
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem);
-}
-
-h1 {
-  margin: 0 0 1rem;
-  font-size: clamp(2rem, 5vw, 3.5rem);
-  font-weight: 750;
-  font-stretch: 82%;
-  line-height: 1.02;
-  text-wrap: balance;
+  gap: 1rem;
 }
 
 p {
   margin: 0 0 0.5rem;
 }
 
-.intro p {
-  font-size: 1.125rem;
-}
-
 .drop {
   --corner: linear-gradient(var(--ink) 0 0);
-  min-height: 12rem;
-  padding: 2rem;
+  padding: 1.5rem;
   background:
     var(--corner) 0 0 / 1.5rem 1.5px,
     var(--corner) 0 0 / 1.5px 1.5rem,
@@ -61,6 +43,11 @@ p {
   background: var(--ink);
 }
 
+.choose.disabled {
+  background: var(--line);
+  color: var(--ink-soft);
+}
+
 .choose:focus-within {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
@@ -74,7 +61,7 @@ p {
 }
 
 .note {
-  margin-top: 1.5rem;
+  margin-top: 1rem;
   color: var(--ink-soft);
 }
 
@@ -84,18 +71,22 @@ p {
 }
 
 button {
+  margin-right: 0.75rem;
   padding: 0;
   border: 0;
   background: none;
   color: var(--ink);
   font-weight: 650;
+  text-align: left;
   text-decoration: underline;
   text-underline-offset: 0.2em;
   cursor: pointer;
 }
 
-.note button {
-  margin-right: 0.75rem;
+button:disabled {
+  color: var(--ink-soft);
+  text-decoration: none;
+  cursor: default;
 }
 
 progress {
@@ -111,56 +102,10 @@ progress {
   padding-left: 0.75rem;
   border-left: 4px solid var(--selected);
   font-weight: 650;
-}
-
-.terms {
-  color: var(--ink-soft);
-}
-
-h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.375rem;
-  font-stretch: 90%;
-}
-
-ul {
-  margin: 0;
-  padding: 0;
-  border-top: 1.5px solid var(--ink);
-  list-style: none;
-}
-
-li {
-  display: flex;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--line);
-  font-variant-numeric: tabular-nums;
-}
-
-li a {
-  flex: 1;
   overflow-wrap: anywhere;
 }
 
-li input {
-  flex: none;
-  width: 1.1rem;
-  height: 1.1rem;
-  align-self: center;
-  accent-color: var(--ink);
-}
-
-.join {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin-top: 0.75rem;
+.terms {
+  font-size: 0.875rem;
   color: var(--ink-soft);
-}
-
-button:disabled {
-  color: var(--ink-soft);
-  text-decoration: none;
-  cursor: default;
 }

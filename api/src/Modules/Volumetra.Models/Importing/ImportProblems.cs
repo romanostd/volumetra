@@ -18,6 +18,9 @@ internal static class ImportProblems
     public static ProblemHttpResult DailyLimitReached() =>
         Problem(StatusCodes.Status429TooManyRequests, "daily-limit", "O site atingiu o limite diário de envios");
 
+    public static ProblemHttpResult StorageFull() =>
+        Problem(StatusCodes.Status429TooManyRequests, "storage-full", "O espaço para projetos do site acabou");
+
     public static ProblemHttpResult Rejected(IfcRejection rejection, int? line = null) => rejection switch
     {
         IfcRejection.TooLarge =>

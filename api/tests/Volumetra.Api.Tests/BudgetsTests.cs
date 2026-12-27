@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Volumetra.Budgets;
 using Volumetra.Costs;
-using Volumetra.Models.Projects;
 using Volumetra.Takeoff;
 using Xunit;
 using static Volumetra.Api.Tests.ApiFixture;
@@ -101,7 +100,7 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
     }
 
     [Fact]
-    public async Task Budget_belongs_to_whoever_sent_the_file_and_goes_away_with_it()
+    public async Task Budget_belongs_to_whoever_created_the_project_and_goes_away_with_it()
     {
         Publish(October, wall: 100);
         var database = await api.CreateDatabaseAsync();
@@ -114,7 +113,7 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
         using var read = await other.GetAsync(wall.Path, Cancellation);
         using var written = await other.PutAsJsonAsync(
             $"{wall.Path}/items", wall.With("PAREDE", "NetSideArea", 5), Cancellation);
-        await ExecuteAsync(database, "DELETE FROM models.imports");
+        using var deleted = await owner.DeleteAsync(wall.Path[..^"/budget".Length], Cancellation);
 
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (read.StatusCode, written.StatusCode));
         Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM budgets.items"));
@@ -130,14 +129,15 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
         using var other = ClientFor(app, Guid.NewGuid());
         var wall = await Import(client);
         var second = await Import(client, Ifcs.Structure, Ifcs.InnerWallId);
-        var project = $"/api/projects/{Guid.NewGuid()}";
-        await Save(wall.Model, second.Model);
+        var id = Guid.NewGuid();
+        var project = $"/api/projects/{id}";
+        await SaveProject(client, id, wall.Model, second.Model);
 
         await Put(client, $"{project}/budget", wall.With("PAREDE", "NetSideArea", 1));
         await Put(client, $"{project}/budget", second.With("PAREDE", "NetSideArea", 1));
         var both = await client.GetFromJsonAsync<Budget>($"{project}/budget", Cancellation);
         var alone = await client.GetFromJsonAsync<Budget>(wall.Path, Cancellation);
-        await Save(wall.Model);
+        await SaveProject(client, id, wall.Model);
         var left = await client.GetFromJsonAsync<Budget>($"{project}/budget", Cancellation);
         using var hidden = await other.GetAsync($"{project}/budget", Cancellation);
 
@@ -149,13 +149,6 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
 
         await ExecuteAsync(database, "DELETE FROM models.projects");
         Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM budgets.items"));
-
-        async Task Save(params Guid[] models)
-        {
-            using var response = await client.PutAsJsonAsync(
-                project, new ProjectDefinition("Casa", models, false), Cancellation);
-            response.EnsureSuccessStatusCode();
-        }
     }
 
     [Fact]
@@ -181,6 +174,29 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
     }
 
     [Fact]
+    public async Task Prices_in_use_stay_with_the_budget_and_their_absence_is_explained()
+    {
+        Publish(October, wall: 100);
+        var database = await api.CreateDatabaseAsync();
+        await using var app = Start(database);
+        using var client = ClientFor(app, Guid.NewGuid());
+        var wall = await Import(client);
+        await SendPrices(client, Sinapi.Workbook());
+        await Put(client, wall.Path, wall.With("101", "NetSideArea", 1));
+
+        Assert.Equal(1, await ScalarAsync<long>(
+            database, """SELECT count(*) FROM costs.references WHERE "ExpiresAt" > now() + interval '89 days'"""));
+
+        await ExecuteAsync(database, "DELETE FROM costs.references");
+        using var gone = await client.GetAsync(wall.Path, Cancellation);
+        using var replaced = await client.PutAsJsonAsync($"{wall.Path}/reference", new ReferenceChoice(October), Cancellation);
+        var budget = await replaced.Content.ReadFromJsonAsync<Budget>(Cancellation);
+
+        Assert.Equal((HttpStatusCode.Conflict, "prices-gone"), (gone.StatusCode, await Code(gone)));
+        Assert.Equal((October, CostIssue.NotInReference), (budget!.Reference.Id, Assert.Single(budget.Items).Issue));
+    }
+
+    [Fact]
     public async Task Upload_of_prices_is_limited_and_refuses_other_files()
     {
         Publish(October, wall: 100);
@@ -189,18 +205,18 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
         using var client = ClientFor(app, Guid.NewGuid());
 
         using var other = await PostPrices(client, "texto"u8.ToArray());
-        foreach (var month in new[] { "09/2026", "10/2026", "11/2026", "11/2026" })
+        foreach (var month in new[] { "06/2026", "07/2026", "08/2026", "09/2026", "10/2026", "11/2026", "11/2026" })
         {
             await SendPrices(client, Sinapi.Workbook(month));
         }
 
-        using var fourth = await PostPrices(client, Sinapi.Workbook("12/2026"));
+        using var seventh = await PostPrices(client, Sinapi.Workbook("12/2026"));
         await ExecuteAsync(database, """UPDATE costs.references SET "ExpiresAt" = now()""");
         var left = await References(client);
         using var renewed = await PostPrices(client, Sinapi.Workbook("12/2026"));
 
         Assert.Equal("not-sinapi", await Code(other));
-        Assert.Equal((HttpStatusCode.TooManyRequests, "reference-limit"), (fourth.StatusCode, await Code(fourth)));
+        Assert.Equal((HttpStatusCode.TooManyRequests, "reference-limit"), (seventh.StatusCode, await Code(seventh)));
         Assert.Equal([October], left.Select(reference => reference.Id));
         Assert.Equal(HttpStatusCode.OK, renewed.StatusCode);
         Assert.Equal(1, await ScalarAsync<long>(database, "SELECT count(*) FROM costs.references"));
@@ -256,8 +272,9 @@ public sealed class BudgetsTests(ApiFixture api) : IClassFixture<ApiFixture>, ID
     {
         var import = await Send(client, ifc);
         await Finished(client, import.Id);
-        var takeoff = await client.GetFromJsonAsync<ModelTakeoff>($"/api/imports/{import.Id}/takeoff", Cancellation);
-        return new($"/api/imports/{import.Id}/budget", import.Id, takeoff!.Lines.Single(line => line.ElementIds.Contains(wall)).Id);
+        var project = await SaveProject(client, Guid.NewGuid(), import.Id);
+        var takeoff = await client.GetFromJsonAsync<ProjectTakeoff>($"/api/projects/{project.Id}/takeoff", Cancellation);
+        return new($"/api/projects/{project.Id}/budget", import.Id, Assert.Single(takeoff!.Models).Takeoff.Lines.Single(line => line.ElementIds.Contains(wall)).Id);
     }
 
     private sealed record ImportedWall(string Path, Guid Model, string Line)

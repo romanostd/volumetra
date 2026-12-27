@@ -4,17 +4,12 @@ import { convertIfc } from '../model-viewer/convert-ifc';
 const CACHE = 'volumetra-models';
 const EXPIRES = 'X-Expires';
 
-/**
- * O 3D de um arquivo enviado fica só neste navegador; o servidor guarda apenas as quantidades.
- * O IFC é salvo antes de converter, para que recarregar a página no meio não perca nada.
- */
 @Injectable({ providedIn: 'root' })
 export class LocalModels {
-  /** Reserva para quando o navegador recusa guardar, como em algumas janelas anônimas. */
-  private latest?: { id: string; ifc: Blob };
+  private lastSent?: { id: string; ifc: Blob };
 
   async save(id: string, ifc: Blob, expiresAt: string): Promise<void> {
-    this.latest = { id, ifc };
+    this.lastSent = { id, ifc };
     try {
       await this.put(ifcKey(id), ifc, expiresAt);
     } catch {
@@ -22,13 +17,12 @@ export class LocalModels {
     }
   }
 
-  /** @returns null quando o arquivo não está neste navegador. */
   async open(id: string, signal: AbortSignal): Promise<Blob | null> {
     const converted = await this.match(fragmentsKey(id));
     if (converted) return converted.blob();
 
     const saved = await this.match(ifcKey(id));
-    const ifc = (await saved?.blob()) ?? (this.latest?.id === id ? this.latest.ifc : undefined);
+    const ifc = (await saved?.blob()) ?? (this.lastSent?.id === id ? this.lastSent.ifc : undefined);
     if (!ifc) return null;
 
     const fragments = await convertIfc(new Uint8Array(await ifc.arrayBuffer()), signal);
@@ -44,8 +38,7 @@ export class LocalModels {
     return model;
   }
 
-  /** Apaga o que já venceu no servidor. */
-  async prune(now = Date.now()): Promise<void> {
+  async deleteExpired(now = Date.now()): Promise<void> {
     try {
       const cache = await caches.open(CACHE);
       for (const request of await cache.keys()) {

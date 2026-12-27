@@ -18,7 +18,6 @@ export async function modelReady(page: Page): Promise<void> {
   });
 }
 
-/** Lê o viewer pela API de depuração do Angular, que só existe no build de desenvolvimento. */
 export function clickableGlobalIds(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const { ng } = window as unknown as { ng: AngularDebug };
@@ -34,7 +33,6 @@ export function highlightedCount(page: Page): Promise<number> {
   });
 }
 
-/** Varre o canvas e devolve um ponto da tela onde cada elemento está visível. */
 export async function pointsByGlobalId(
   page: Page,
   gridSize = 24,
@@ -47,7 +45,6 @@ export async function pointsByGlobalId(
     const points: Record<string, [number, number]> = {};
     for (let row = 1; row < steps; row++) {
       for (let column = 1; column < steps; column++) {
-        // O evento de clique traz coordenadas inteiras; na borda, a fração muda o elemento.
         const x = Math.round(left + (width * column) / steps);
         const y = Math.round(top + (height * row) / steps);
         const id = await viewer.pick(x, y);

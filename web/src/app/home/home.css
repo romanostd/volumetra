@@ -67,7 +67,6 @@ img {
   background: #dfe6e2;
 }
 
-/* Linha de cota: o trecho cheio é o que tem quantidade. */
 .measure {
   display: flex;
   height: 0.75rem;

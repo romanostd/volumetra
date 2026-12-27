@@ -9,7 +9,7 @@
       [budget]="budget.hasValue() ? budget.value() : undefined"
       [roof]="current.roof"
       [startsWithoutRoof]="current.startsWithoutRoof"
-      [outOfTheWay]="current.outOfTheWay"
+      [shownOnlyWhenChosen]="current.shownOnlyWhenChosen"
     >
       @if (takeoff.error()) {
         <div class="failure">

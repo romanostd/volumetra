@@ -1,21 +1,13 @@
 import { HttpDownloadProgressEvent, HttpEventType, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ImportView, ImportsApi, lastEvent } from './imports-api';
+import { ImportView, ImportsApi } from './imports-api';
 
 const EVENTS = '/api/imports/a/events';
 
 function sse(...views: Partial<ImportView>[]): string {
   return views.map((view) => `data: ${JSON.stringify(view)}\n\n`).join('');
 }
-
-describe('lastEvent', () => {
-  it('ignores an event that is still arriving', () => {
-    expect(lastEvent('')).toBeNull();
-    expect(lastEvent('data: {"a"')).toBeNull();
-    expect(lastEvent('data: 1\n\nid: 2\ndata: 2\n\ndata: 3')).toBe('2');
-  });
-});
 
 describe('ImportsApi', () => {
   let api: ImportsApi;

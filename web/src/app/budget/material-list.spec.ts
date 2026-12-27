@@ -31,6 +31,7 @@ const budget: Budget = {
       measuredElements: 2,
       elementCosts: { a: 100, b: 200 },
       elementQuantities: { a: 1, b: 2 },
+      suggestedFrom: null,
       inputs: [
         { input: { code: 'I1', description: 'Bloco', unit: 'un', kind: 'Material' }, quantity: 13 },
         { input: { code: 'I2', description: 'Pedreiro', unit: 'h', kind: 'Labor' }, quantity: 1 },

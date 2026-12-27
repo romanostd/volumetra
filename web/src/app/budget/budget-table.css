@@ -139,6 +139,26 @@ button:disabled {
   outline-offset: -3px;
 }
 
+.suggestions {
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-left: 0.25rem solid var(--selected);
+  font-size: 0.875rem;
+}
+
+.suggestions p {
+  margin: 0;
+}
+
+.to-check {
+  font-style: italic;
+}
+
+.item .small + .small {
+  margin-left: 0.9rem;
+}
+
 .without-line {
   margin-bottom: 0.75rem;
   padding: 0.6rem 0.75rem;

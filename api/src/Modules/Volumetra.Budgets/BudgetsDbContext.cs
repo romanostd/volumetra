@@ -8,6 +8,7 @@ internal sealed class BudgetsDbContext(DbContextOptions<BudgetsDbContext> option
 
     public DbSet<SavedBudget> Budgets => Set<SavedBudget>();
     public DbSet<SavedItem> Items => Set<SavedItem>();
+    public DbSet<Dismissal> Dismissals => Set<Dismissal>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -30,10 +31,20 @@ internal sealed class BudgetsDbContext(DbContextOptions<BudgetsDbContext> option
             item.Property(i => i.Order).UseIdentityAlwaysColumn();
             item.HasOne<SavedBudget>().WithMany().HasForeignKey(i => i.BudgetId);
         });
+        modelBuilder.Entity<Dismissal>(dismissal =>
+        {
+            dismissal.ToTable("dismissals");
+            dismissal.HasKey(d => new { d.BudgetId, d.Model, d.Line, d.Composition });
+            dismissal.Property(d => d.Model).HasMaxLength(50);
+            dismissal.Property(d => d.Composition).HasMaxLength(50);
+            dismissal.HasOne<SavedBudget>().WithMany().HasForeignKey(d => d.BudgetId);
+        });
     }
 }
 
 internal sealed record SavedBudget(Guid Id, Guid ProjectId, string Reference);
+
+internal sealed record Dismissal(Guid BudgetId, string Model, string Line, string Composition);
 
 internal sealed record SavedItem(
     Guid BudgetId, string Model, string Line, string Composition, string Measure, decimal Factor)

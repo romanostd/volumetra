@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WorkspaceModel } from '../federation/workspace-model';
 import { I18n } from '../i18n/i18n';
 import { ModelTakeoff, TakeoffLine } from '../takeoff/takeoff';
-import { Budget, BudgetItem } from './budget';
+import { Budget, BudgetChoice, BudgetItem } from './budget';
 import { BudgetTable } from './budget-table';
 
 const line = (id: string, typeName: string, ...elementIds: string[]): TakeoffLine => ({
@@ -38,6 +38,7 @@ const item: BudgetItem = {
   elementCosts: { a: 3001.5 },
   elementQuantities: {},
   inputs: null,
+  suggestedFrom: null,
 };
 
 const budget = (...items: BudgetItem[]): Budget => ({
@@ -147,5 +148,31 @@ describe('BudgetTable', () => {
 
     expect(removed).toEqual([item]);
     expect(document.activeElement?.textContent).toContain('Parede 15 cm');
+  });
+
+  it('shows what was suggested, why and how much, until the person confirms', async () => {
+    const suggestion: BudgetItem = { ...item, line: 'l20', total: 500, suggestedFrom: 'Bloco 14' };
+    const confirmed: BudgetChoice[] = [];
+    let all = 0;
+    fixture.componentInstance.added.subscribe((value) => confirmed.push(value));
+    fixture.componentInstance.suggestionsConfirmed.subscribe(() => all++);
+    fixture.componentRef.setInput('budget', budget(item, suggestion));
+    await fixture.whenStable();
+
+    expect(read('[data-testid="suggestions"] strong')).toBe(
+      'Sugestões a conferir: 1, somando R$ 500,00.',
+    );
+    expect(read('.to-check')).toBe('A conferir: sugerida por “Bloco 14”');
+    expect(host().querySelector('.small')).toBeNull();
+
+    fixture.componentRef.setInput('editable', true);
+    await fixture.whenStable();
+    host().querySelector<HTMLButtonElement>('[aria-label="Confirmar Alvenaria"]')?.click();
+    host().querySelector<HTMLButtonElement>('[data-testid="suggestions"] button')?.click();
+
+    expect(confirmed).toEqual([
+      { model: 'm', line: 'l20', composition: '123', measure: 'NetSideArea', factor: 2 },
+    ]);
+    expect(all).toBe(1);
   });
 });

@@ -48,6 +48,12 @@ export class BudgetsApi {
     });
   }
 
+  confirmSuggestions(project: string): Observable<Budget> {
+    return this.http.post<Budget>(`${budgetUrl(project)}/suggestions/confirmation`, null, {
+      headers: this.headers,
+    });
+  }
+
   setReference(project: string, reference: string): Observable<Budget> {
     return this.http.put<Budget>(
       `${budgetUrl(project)}/reference`,

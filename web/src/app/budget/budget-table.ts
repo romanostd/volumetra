@@ -40,6 +40,7 @@ export class BudgetTable {
   readonly lineSelected = output<string>();
   readonly added = output<BudgetChoice>();
   readonly removed = output<BudgetItem>();
+  readonly suggestionsConfirmed = output();
 
   protected readonly i18n = inject(I18n);
   protected readonly adding = signal<string | undefined>(undefined);
@@ -52,6 +53,12 @@ export class BudgetTable {
   });
   protected readonly withoutLine = computed(() =>
     this.budget().items.filter(({ issue }) => issue === 'LineGone'),
+  );
+  protected readonly suggestions = computed(() =>
+    this.budget().items.filter(({ suggestedFrom }) => suggestedFrom !== null),
+  );
+  protected readonly suggestedCost = computed(() =>
+    this.suggestions().reduce((sum, { total }) => sum + (total ?? 0), 0),
   );
   protected readonly priced = computed(() => this.rows().filter((row) => row.items.length));
   protected readonly unpriced = computed(() => this.rows().filter((row) => !row.items.length));
@@ -83,6 +90,16 @@ export class BudgetTable {
     this.changedLine = lineKey(choice.model, choice.line);
     this.added.emit(choice);
     this.stopAdding(this.changedLine);
+  }
+
+  protected confirmSuggestion(item: BudgetItem): void {
+    const { model, line, code: composition, measure, factor } = item;
+    this.confirm({ model, line, composition, measure, factor });
+  }
+
+  protected confirmSuggestions(): void {
+    this.suggestionsConfirmed.emit();
+    this.focus('h2');
   }
 
   protected remove(item: BudgetItem): void {

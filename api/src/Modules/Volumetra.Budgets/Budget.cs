@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text.Json.Serialization;
 using Volumetra.Costs;
 
@@ -35,7 +36,9 @@ public sealed record BudgetItem(
     int MeasuredElements,
     IReadOnlyDictionary<string, decimal> ElementCosts,
     IReadOnlyDictionary<string, decimal> ElementQuantities,
-    IReadOnlyList<InputPerUnit>? Inputs);
+    IReadOnlyList<InputPerUnit>? Inputs,
+    [property: Description("Texto do modelo que levou à sugestão. Nulo quando a pessoa escolheu ou confirmou a composição.")]
+    string? SuggestedFrom);
 
 public sealed record Budget(
     CostReference Reference, IReadOnlyList<BudgetItem> Items, decimal Total, int CostedElements, int Elements);

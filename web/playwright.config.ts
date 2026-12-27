@@ -1,6 +1,5 @@
 import { defineConfig } from '@playwright/test';
-
-const WEBGL_WITHOUT_GPU = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+import { browser } from './playwright.browser';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -8,10 +7,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4200',
     trace: 'retain-on-failure',
-    launchOptions: {
-      executablePath: process.env['CHROME_PATH'],
-      args: WEBGL_WITHOUT_GPU,
-    },
+    ...browser,
   },
   webServer: [
     {

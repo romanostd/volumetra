@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
@@ -8,29 +7,10 @@ using Volumetra.Costs;
 using Volumetra.Models;
 using Volumetra.Takeoff;
 
-if (args is ["budget", var budgetIfcPath, var choicesPath])
+if (args is ["takeoff" or "budget", ..])
 {
     await using var output = Console.OpenStandardOutput();
-    var budget = BudgetsModule.CalculateFile(
-        TakeoffCalculator.Calculate(await ModelsModule.ReadFileAsync(budgetIfcPath)),
-        await File.ReadAllTextAsync(choicesPath),
-        PublishedReferences.Load(PublishedReferences.DefaultDirectory));
-    await JsonSerializer.SerializeAsync(output, budget, JsonSerializerOptions.Web);
-    return;
-}
-
-if (args is ["takeoff", .. { Length: > 0 } files])
-{
-    await using var output = Console.OpenStandardOutput();
-    var models = new List<ModelElements>();
-    foreach (var file in files)
-    {
-        var (id, path) = file.Split('=', 2) is [var key, var value] ? (key, value) : throw new ArgumentException(file);
-        models.Add(new(id, id, await ModelsModule.ReadFileAsync(path)));
-    }
-
-    await JsonSerializer.SerializeAsync(
-        output, ProjectTakeoffCalculator.Calculate(models, countRepetitions: false), JsonSerializerOptions.Web);
+    await Examples.WriteAsync(args, output);
     return;
 }
 

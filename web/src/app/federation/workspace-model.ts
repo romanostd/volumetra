@@ -1,5 +1,5 @@
-import { elementKey } from '../selection/element-ref';
-import type { ModelTakeoff, ProjectTakeoff, TakeoffElement } from '../takeoff/takeoff';
+import { ElementRef, elementKey } from '../selection/element-ref';
+import type { ModelTakeoff, ProjectTakeoff, TakeoffElement, TakeoffLine } from '../takeoff/takeoff';
 import type { ModelPlacement } from '../model-viewer/viewer-model';
 import { Overlap, findOverlaps } from './overlaps';
 
@@ -12,6 +12,27 @@ export interface WorkspaceModel {
 
 export interface FederatedElement extends TakeoffElement {
   readonly modelId: string;
+}
+
+export interface FederatedLine extends TakeoffLine {
+  readonly key: string;
+  readonly model: WorkspaceModel;
+  readonly elements: readonly ElementRef[];
+}
+
+export function lineKey(modelId: string, lineId: string): string {
+  return `${modelId}/${lineId}`;
+}
+
+export function linesOf(models: readonly WorkspaceModel[]): FederatedLine[] {
+  return models.flatMap((model) =>
+    (model.takeoff?.lines ?? []).map((line) => ({
+      ...line,
+      key: lineKey(model.id, line.id),
+      model,
+      elements: line.elementIds.map((globalId) => ({ modelId: model.id, globalId })),
+    })),
+  );
 }
 
 export function elementsOf(models: readonly WorkspaceModel[]): FederatedElement[] {

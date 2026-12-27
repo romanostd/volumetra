@@ -1,16 +1,16 @@
 {
   "reference": "demo-sp-2026-12",
   "items": [
-    {"line": "2DedXznHnDaeAWsrTB_qBp", "composition": "D001", "measure": "NetVolume", "factor": 1},
-    {"line": "2DedXznHnDaeAWsrTB_qBj", "composition": "D001", "measure": "NetVolume", "factor": 1},
-    {"line": "2DedXznHnDaeAWsrTB_qBj", "composition": "D007", "measure": "NetSideArea", "factor": 2},
-    {"line": "1kRPPrPK119PBys6QizWFs", "composition": "D004", "measure": "NetVolume", "factor": 1},
-    {"line": "1kRPPrPK119PBys6QizWFs", "composition": "D005", "measure": "GrossArea", "factor": 1},
-    {"line": "2DedXznHnDaeAWsrTB_qBb", "composition": "D009", "measure": "Count", "factor": 1},
-    {"line": "2DedXznHnDaeAWsrTB_q8y", "composition": "D010", "measure": "Count", "factor": 1},
-    {"line": "2DedXznHnDaeAWsrTB_q8F", "composition": "D011", "measure": "Count", "factor": 1},
-    {"line": "2DedXznHnDaeAWsrTB_rra", "composition": "D011", "measure": "Count", "factor": 1},
-    {"line": "2DedXznHnDaeAWsrTB_q9I", "composition": "D014", "measure": "Count", "factor": 1},
-    {"line": "2DedXznHnDaeAWsrTB_q9H", "composition": "D015", "measure": "Count", "factor": 1}
+    {"model": "model", "line": "80a9c2db2a8a31cd", "composition": "D001", "measure": "NetVolume", "factor": 1},
+    {"model": "model", "line": "bc5d15ac2ff69c5a", "composition": "D001", "measure": "NetVolume", "factor": 1},
+    {"model": "model", "line": "bc5d15ac2ff69c5a", "composition": "D007", "measure": "NetSideArea", "factor": 2},
+    {"model": "model", "line": "eeb04591dcc89a0c", "composition": "D004", "measure": "NetVolume", "factor": 1},
+    {"model": "model", "line": "eeb04591dcc89a0c", "composition": "D005", "measure": "GrossArea", "factor": 1},
+    {"model": "model", "line": "f1431e6b940c574d", "composition": "D009", "measure": "Count", "factor": 1},
+    {"model": "model", "line": "672a9efe0d6f85dc", "composition": "D010", "measure": "Count", "factor": 1},
+    {"model": "model", "line": "68580babe5d724e9", "composition": "D011", "measure": "Count", "factor": 1},
+    {"model": "model", "line": "b58003a0f1988a40", "composition": "D011", "measure": "Count", "factor": 1},
+    {"model": "model", "line": "7d49ab7fda4c1731", "composition": "D014", "measure": "Count", "factor": 1},
+    {"model": "model", "line": "0719b61475bf8983", "composition": "D015", "measure": "Count", "factor": 1}
   ]
 }

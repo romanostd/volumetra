@@ -13,6 +13,9 @@ import {
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { concatMap, finalize, from, scan } from 'rxjs';
+import { BudgetEditor } from '../budget/budget-editor';
+import { BudgetPrices } from '../budget/budget-prices';
+import { BudgetStatus } from '../budget/budget-status';
 import { ModelWorkspace } from '../explore/model-workspace';
 import { WorkspaceModel } from '../federation/workspace-model';
 import { I18n } from '../i18n/i18n';
@@ -23,7 +26,7 @@ import { ProjectDefinition, ProjectView, ProjectsApi } from './projects-api';
 
 @Component({
   selector: 'app-project',
-  imports: [ModelWorkspace, RouterLink],
+  imports: [BudgetPrices, BudgetStatus, ModelWorkspace, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project.html',
   styleUrl: './project.css',
@@ -80,6 +83,10 @@ export class Project {
     this.takeoff.hasValue() ? this.takeoff.value() : undefined,
   );
 
+  protected readonly costs = new BudgetEditor(() =>
+    this.isReadable() ? { kind: 'projects', id: this.id() } : undefined,
+  );
+
   protected readonly building = signal(1);
   protected readonly blobs = resource({
     params: () => this.modelIds(),
@@ -131,6 +138,7 @@ export class Project {
         next: (saved) => {
           this.loaded.set(saved);
           this.takeoff.reload();
+          this.costs.budget.reload();
         },
         error: () => this.saveFailed.set(true),
       });

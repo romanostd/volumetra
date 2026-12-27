@@ -25,6 +25,8 @@ describe('CompositionPicker', () => {
     fixture = TestBed.createComponent(CompositionPicker);
     fixture.componentRef.setInput('reference', 'r');
     fixture.componentRef.setInput('line', {
+      id: 'l',
+      model: { id: 'm' },
       type: 'IfcWall',
       typeName: null,
       materials: [],
@@ -61,7 +63,7 @@ describe('CompositionPicker', () => {
     button().click();
 
     expect(confirmed).toEqual([
-      { line: 'a', composition: '1', measure: 'GrossSideArea', factor: 2 },
+      { model: 'm', line: 'l', composition: '1', measure: 'GrossSideArea', factor: 2 },
     ]);
   });
 

@@ -9,25 +9,50 @@ public static class BudgetCalculator
 
     private const double Largest = 1e12;
 
-    public static Budget Calculate(ModelTakeoff takeoff, PriceTable prices, IEnumerable<BudgetChoice> choices)
+    public static Budget Calculate(
+        IReadOnlyList<ModelTakeoffEntry> models, PriceTable prices, IEnumerable<BudgetChoice> choices)
     {
-        var elements = takeoff.Elements.ToDictionary(element => element.GlobalId, StringComparer.Ordinal);
-        var lines = takeoff.Lines.ToDictionary(line => line.ElementIds[0], StringComparer.Ordinal);
+        var lines = models
+            .SelectMany(model => model.Takeoff.Lines, (model, line) => (Key: (model.ModelId, line.Id), Line: line))
+            .ToDictionary(line => line.Key, line => line.Line);
+        var elements = models.ToDictionary(
+            model => model.ModelId,
+            model => model.Takeoff.Elements.ToDictionary(element => element.GlobalId, StringComparer.Ordinal),
+            StringComparer.Ordinal);
         var items = choices
-            .Where(choice => lines.ContainsKey(choice.Line))
-            .Select(choice => Price(
-                choice, lines[choice.Line], elements, prices.Find(choice.Composition), prices.InputsOf(choice.Composition)))
+            .Select(choice => lines.TryGetValue((choice.Model, choice.Line), out var line)
+                ? Price(
+                    choice, line, elements[choice.Model], prices.Find(choice.Composition), prices.InputsOf(choice.Composition))
+                : WithoutLine(choice, prices.Find(choice.Composition)))
             .ToList();
         return new(
             prices.Reference,
             items,
             items.Sum(item => item.Total ?? 0),
-            items.SelectMany(item => item.ElementCosts.Keys).Distinct(StringComparer.Ordinal).Count(),
-            takeoff.Elements.Count(element => !element.MeasuredInParts));
+            items.SelectMany(item => item.ElementCosts.Keys, (item, element) => (item.Model, element)).Distinct().Count(),
+            lines.Sum(line => line.Value.ElementIds.Count(id => !elements[line.Key.ModelId][id].MeasuredInParts)));
     }
 
     public static IEnumerable<string> MeasuresFor(TakeoffLine line, string unit) =>
         unit == "un" ? [Count] : line.Totals.Where(total => total.Unit == unit).Select(total => total.Name);
+
+    private static BudgetItem WithoutLine(BudgetChoice choice, Composition? composition) => new(
+        choice.Model,
+        choice.Line,
+        choice.Composition,
+        composition?.Description,
+        composition?.Unit,
+        composition?.UnitCost,
+        choice.Measure,
+        choice.Factor,
+        null,
+        null,
+        CostIssue.LineGone,
+        0,
+        0,
+        new Dictionary<string, decimal>(),
+        new Dictionary<string, decimal>(),
+        null);
 
     private static BudgetItem Price(
         BudgetChoice choice,
@@ -51,7 +76,10 @@ public static class BudgetCalculator
             _ => null,
         };
 
+        decimal? total = issue is null ? Round(quantity!.Value * composition!.UnitCost!.Value) : null;
+
         return new(
+            choice.Model,
             choice.Line,
             choice.Composition,
             composition?.Description,
@@ -60,14 +88,14 @@ public static class BudgetCalculator
             choice.Measure,
             choice.Factor,
             quantity,
-            issue is null ? Round(quantity!.Value * composition!.UnitCost!.Value) : null,
+            total,
             issue,
             line.ElementIds.Count,
             measured.Count,
-            issue is null
+            total is { } cost
                 ? measured.ToDictionary(
                     element => element.Id,
-                    element => Round((decimal)element.Value * choice.Factor * composition!.UnitCost!.Value),
+                    element => Round(cost * Share(element.Value, sum!.Value)),
                     StringComparer.Ordinal)
                 : new Dictionary<string, decimal>(),
             isInRange
@@ -92,6 +120,8 @@ public static class BudgetCalculator
                    where quantity.Used && quantity.Name == measure
                    select (id, quantity.SiValue!.Value)];
     }
+
+    private static decimal Share(double value, double sum) => sum > 0 ? (decimal)value / (decimal)sum : 0;
 
     private static decimal Round(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero);
 }

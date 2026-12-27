@@ -1,13 +1,13 @@
 {
   "reference": "demo-sp-2026-12",
   "items": [
-    {"line": "0OfZwWc8j9QP5uX8xPTxDH", "composition": "D003", "measure": "NetSideArea", "factor": 1},
-    {"line": "0OfZwWc8j9QP5uX8xPTxDH", "composition": "D006", "measure": "NetSideArea", "factor": 1},
-    {"line": "3wdauVJT5Fx9drrREiDqA$", "composition": "D003", "measure": "NetSideArea", "factor": 1},
-    {"line": "1AQAupaRP1txwK1AGiN61V", "composition": "D003", "measure": "NetSideArea", "factor": 1},
-    {"line": "1AQAupaRP1txwK1AGiN61V", "composition": "D006", "measure": "NetSideArea", "factor": 1},
-    {"line": "0Q5LjisRjDwhFSOc_WQjlF", "composition": "D008", "measure": "NetSideArea", "factor": 1},
-    {"line": "3zR0BOEcLADRKln4HYporH", "composition": "D004", "measure": "NetVolume", "factor": 1},
-    {"line": "3zR0BOEcLADRKln4HYporH", "composition": "D005", "measure": "NetArea", "factor": 1}
+    {"model": "model", "line": "ba33aded90ed7721", "composition": "D003", "measure": "NetSideArea", "factor": 1},
+    {"model": "model", "line": "ba33aded90ed7721", "composition": "D006", "measure": "NetSideArea", "factor": 1},
+    {"model": "model", "line": "63c88b85a7da1bbf", "composition": "D003", "measure": "NetSideArea", "factor": 1},
+    {"model": "model", "line": "3a03885886f16646", "composition": "D003", "measure": "NetSideArea", "factor": 1},
+    {"model": "model", "line": "3a03885886f16646", "composition": "D006", "measure": "NetSideArea", "factor": 1},
+    {"model": "model", "line": "af9f500382f9d89e", "composition": "D008", "measure": "NetSideArea", "factor": 1},
+    {"model": "model", "line": "1b4c75b77292bc77", "composition": "D004", "measure": "NetVolume", "factor": 1},
+    {"model": "model", "line": "1b4c75b77292bc77", "composition": "D005", "measure": "NetArea", "factor": 1}
   ]
 }

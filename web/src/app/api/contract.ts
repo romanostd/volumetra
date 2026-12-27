@@ -196,6 +196,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/projects/{id}/budget': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetProjectBudget'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/projects/{id}/budget/reference': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['SetProjectBudgetReference'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/projects/{id}/budget/items': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['SetProjectBudgetItem'];
+    post?: never;
+    delete: operations['RemoveProjectBudgetItem'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -211,6 +259,7 @@ export interface components {
       elements: number;
     };
     BudgetChoice: {
+      model: string;
       line: string;
       composition: string;
       measure: string;
@@ -218,6 +267,7 @@ export interface components {
       factor: number;
     };
     BudgetItem: {
+      model: string;
       line: string;
       code: string;
       description: null | string;
@@ -262,7 +312,7 @@ export interface components {
       unitCost: null | number;
     };
     /** @enum {unknown} */
-    CostIssue: 'NoQuantity' | 'NoPrice' | 'NotInReference' | 'OutOfRange' | null;
+    CostIssue: 'LineGone' | 'NoQuantity' | 'NoPrice' | 'NotInReference' | 'OutOfRange' | null;
     CostReference: {
       id: string;
       source: string;
@@ -434,6 +484,8 @@ export interface components {
     };
     /** @description Elementos de mesma classe, tipo e material: o que se orça junto. */
     TakeoffLine: {
+      /** @description Vem de classe, tipo e material: não muda quando os elementos da linha mudam. */
+      id: string;
       type: string;
       typeName: null | string;
       materials: components['schemas']['Material'][];
@@ -1037,6 +1089,169 @@ export interface operations {
   RemoveBudgetItem: {
     parameters: {
       query: {
+        model: string;
+        line: string;
+        composition: string;
+      };
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Budget'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetProjectBudget: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Budget'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SetProjectBudgetReference: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReferenceChoice'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Budget'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SetProjectBudgetItem: {
+    parameters: {
+      query?: never;
+      header: {
+        'X-Visitor': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BudgetChoice'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Budget'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RemoveProjectBudgetItem: {
+    parameters: {
+      query: {
+        model: string;
         line: string;
         composition: string;
       };

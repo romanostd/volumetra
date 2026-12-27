@@ -5,6 +5,7 @@ const cement = { code: 'I1', description: 'Cimento', unit: 'kg', kind: 'Material
 const mason = { code: 'I2', description: 'Pedreiro', unit: 'h', kind: 'Labor' } as const;
 
 const item = (code: string, changes: Partial<BudgetItem> = {}): BudgetItem => ({
+  model: 'm',
   line: 'a',
   code,
   description: code,
@@ -34,6 +35,8 @@ const budget = (...items: BudgetItem[]): Budget => ({
   elements: 2,
 });
 
+const refs = (...ids: string[]) => ids.map((globalId) => ({ modelId: 'm', globalId }));
+
 describe('estimate', () => {
   it('adds the same input of different compositions', () => {
     const estimate = estimateAll(budget(item('x'), item('y')));
@@ -44,14 +47,21 @@ describe('estimate', () => {
   });
 
   it('covers only the chosen elements, each of them once', () => {
-    const estimate = estimateSelection(budget(item('x'), item('y')), ['a', 'a', 'fora']);
+    const estimate = estimateSelection(budget(item('x'), item('y')), refs('a', 'a', 'fora'));
 
     expect(estimate.total).toBe(0.2);
     expect(estimate.materials).toEqual([{ ...cement, quantity: 20 }]);
   });
 
+  it('does not mix equal elements of different models', () => {
+    const structure = item('y', { model: 's' });
+    const selection = [{ modelId: 's', globalId: 'a' }];
+
+    expect(estimateSelection(budget(item('x'), structure), selection).total).toBe(0.1);
+  });
+
   it('adds money in cents', () => {
-    expect(estimateSelection(budget(item('x')), ['a', 'b']).total).toBe(0.3);
+    expect(estimateSelection(budget(item('x')), refs('a', 'b')).total).toBe(0.3);
   });
 
   it('keeps an input without classification among the materials', () => {
@@ -65,6 +75,6 @@ describe('estimate', () => {
     const unknown = item('z', { inputs: null });
 
     expect(estimateAll(budget(unknown)).withoutInputs).toEqual([unknown]);
-    expect(estimateSelection(budget(unknown), ['fora']).withoutInputs).toEqual([]);
+    expect(estimateSelection(budget(unknown), refs('fora')).withoutInputs).toEqual([]);
   });
 });

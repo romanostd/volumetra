@@ -1,0 +1,23 @@
+{
+  "reference": "demo-sp-2026-12",
+  "items": [
+    {"model": "architecture", "line": "ba33aded90ed7721", "composition": "D003", "measure": "NetSideArea", "factor": 1},
+    {"model": "architecture", "line": "ba33aded90ed7721", "composition": "D006", "measure": "NetSideArea", "factor": 1},
+    {"model": "architecture", "line": "63c88b85a7da1bbf", "composition": "D003", "measure": "NetSideArea", "factor": 1},
+    {"model": "architecture", "line": "3a03885886f16646", "composition": "D003", "measure": "NetSideArea", "factor": 1},
+    {"model": "architecture", "line": "3a03885886f16646", "composition": "D006", "measure": "NetSideArea", "factor": 1},
+    {"model": "architecture", "line": "af9f500382f9d89e", "composition": "D008", "measure": "NetSideArea", "factor": 1},
+    {"model": "architecture", "line": "1b4c75b77292bc77", "composition": "D004", "measure": "NetVolume", "factor": 1},
+    {"model": "architecture", "line": "1b4c75b77292bc77", "composition": "D005", "measure": "NetArea", "factor": 1},
+    {"model": "architecture", "line": "8f97c9fadd489f01", "composition": "D012", "measure": "NetArea", "factor": 1},
+    {"model": "architecture", "line": "693ff5156fab6fa0", "composition": "D012", "measure": "NetArea", "factor": 1},
+    {"model": "structural", "line": "8a75367cfcad8df1", "composition": "D003", "measure": "NetSideArea", "factor": 1},
+    {"model": "structural", "line": "8a75367cfcad8df1", "composition": "D006", "measure": "NetSideArea", "factor": 1},
+    {"model": "structural", "line": "27df55d3b389219d", "composition": "D003", "measure": "NetSideArea", "factor": 1},
+    {"model": "structural", "line": "27df55d3b389219d", "composition": "D006", "measure": "NetSideArea", "factor": 1},
+    {"model": "structural", "line": "74ed47c04fdd1cf1", "composition": "D003", "measure": "NetSideArea", "factor": 1},
+    {"model": "structural", "line": "74ed47c04fdd1cf1", "composition": "D006", "measure": "NetSideArea", "factor": 1},
+    {"model": "structural", "line": "741fb972c7a4f492", "composition": "D003", "measure": "NetSideArea", "factor": 1},
+    {"model": "structural", "line": "741fb972c7a4f492", "composition": "D006", "measure": "NetSideArea", "factor": 1}
+  ]
+}

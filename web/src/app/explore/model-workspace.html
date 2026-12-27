@@ -74,26 +74,24 @@
       [selectedCount]="selection.items().length"
       [selectedLine]="selectedLine() ? selection.items().length : undefined"
       [line]="budget() && currentLine()"
-      [items]="budget()?.items ?? []"
+      [items]="currentItems()"
       (budgetRequested)="showInBudget($event)"
     />
-    @if (hasBudget()) {
-      <fieldset>
-        <legend>{{ text.budget.show }}</legend>
-        @for (option of tables; track option) {
-          <label>
-            <input
-              type="radio"
-              name="table"
-              [checked]="table() === option"
-              (change)="table.set(option)"
-            />
-            {{ text[option].title }}
-          </label>
-        }
-      </fieldset>
-    }
-    @if (table() === 'takeoff' || !hasBudget()) {
+    <fieldset>
+      <legend>{{ text.budget.show }}</legend>
+      @for (option of tables; track option) {
+        <label>
+          <input
+            type="radio"
+            name="table"
+            [checked]="table() === option"
+            (change)="table.set(option)"
+          />
+          {{ text[option].title }}
+        </label>
+      }
+    </fieldset>
+    @if (table() === 'takeoff') {
       <app-takeoff-table
         [models]="models()"
         [selection]="selection.items()"
@@ -101,11 +99,11 @@
         (lineSelected)="pickLine($event)"
       />
     } @else if (table() === 'materials' && budget()) {
-      <app-material-list [budget]="budget()!" [selectedIds]="selectedIds()" />
+      <app-material-list [budget]="budget()!" [selection]="selection.items()" />
     } @else {
       @if (budget(); as costs) {
         <app-budget-table
-          [takeoff]="singleTakeoff()!"
+          [models]="models()"
           [budget]="costs"
           [currentLine]="currentLine()"
           [selectedLine]="selectedLine()"

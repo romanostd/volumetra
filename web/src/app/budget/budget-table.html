@@ -1,6 +1,6 @@
 @let text = i18n.messages().budget;
 @let current = budget();
-<h2>{{ text.title }}</h2>
+<h2 tabindex="-1">{{ text.title }}</h2>
 <p class="total">
   <strong data-testid="budget-total">{{ i18n.money(current.total) }}</strong>
   <span>{{ text.directCost }}</span>
@@ -15,6 +15,29 @@
 </p>
 <ng-content />
 
+@if (withoutLine().length) {
+  <section class="without-line" data-testid="without-line">
+    <p>{{ text.withoutLine }}</p>
+    <ul>
+      @for (item of withoutLine(); track $index) {
+        <li>
+          {{ item.description ?? item.code }}
+          @if (editable()) {
+            <button
+              type="button"
+              class="small"
+              [disabled]="busy()"
+              [attr.aria-label]="text.removeItem(item.description ?? item.code)"
+              (click)="remove(item)"
+            >
+              {{ text.remove }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
 @if (priced().length) {
   <table>
     <thead>
@@ -40,24 +63,27 @@
 }
 
 <ng-template #lines let-rows="rows">
-  @for (row of asRows(rows); track row.id) {
-    <tbody [class.current]="row.id === currentLine()">
+  @for (row of asRows(rows); track row.line.key) {
+    <tbody [class.current]="row.line.key === currentLine()">
       <tr>
         <th scope="rowgroup" colspan="2">
           <button
             type="button"
             class="line"
-            [attr.data-line]="row.id"
-            [attr.aria-pressed]="row.id === selectedLine()"
-            (click)="lineSelected.emit(row.id)"
+            [attr.data-line]="row.line.key"
+            [attr.aria-pressed]="row.line.key === selectedLine()"
+            (click)="lineSelected.emit(row.line.key)"
           >
             {{ i18n.typeName(row.line.type) }}
             <small>
               {{ row.line.typeName ?? i18n.messages().takeoff.noTypeName }},
               {{ i18n.messages().takeoff.units(i18n.number(row.line.elementIds.length)) }}
             </small>
+            @if (models().length > 1) {
+              <small>{{ row.line.model.name }}</small>
+            }
           </button>
-          @if (row.id === currentLine()) {
+          @if (row.line.key === currentLine()) {
             <span class="visually-hidden">{{ text.containsSelected }}</span>
           }
         </th>
@@ -109,13 +135,13 @@
       @if (editable()) {
         <tr class="item">
           <td colspan="2">
-            @if (adding() === row.id) {
+            @if (adding() === row.line.key) {
               @defer {
                 <app-composition-picker
                   [line]="row.line"
                   [reference]="current.reference.id"
                   (confirmed)="confirm($event)"
-                  (canceled)="stopAdding(row.id)"
+                  (canceled)="stopAdding(row.line.key)"
                 />
               }
             } @else {
@@ -123,9 +149,9 @@
                 type="button"
                 class="small"
                 [disabled]="busy()"
-                [attr.data-add]="row.id"
+                [attr.data-add]="row.line.key"
                 [attr.aria-label]="text.addTo(row.line.typeName ?? i18n.typeName(row.line.type))"
-                (click)="adding.set(row.id)"
+                (click)="adding.set(row.line.key)"
               >
                 {{ text.add }}
               </button>

@@ -34,14 +34,18 @@ A permissão do livro não menciona a planilha. Publicar os preços seria supor 
 8. **Os materiais saem dos insumos de cada composição.** A API abre as composições auxiliares até
    chegar aos insumos. O site multiplica pelas quantidades do todo ou da seleção e soma em centavos
    os custos que a API já calculou, então a troca é imediata e funciona sem a API nos exemplos.
+9. **Arquivo sozinho e projeto usam o mesmo cálculo.** Cada escolha aponta para o modelo e para a
+   linha dele, e a chave da linha vem de classe, tipo e material. Ela resiste a mudar os elementos.
+   Se a linha sai do projeto, a escolha aparece com aviso e fora do total, em vez de sumir.
 
 ## Consequências
 
 - Quem quer preço real precisa de um passo a mais, e os exemplos não servem para orçar.
 - Se a Caixa mudar as colunas da planilha, o envio é recusado em vez de ler errado.
-- A soma dos custos por elemento pode diferir do total da linha por centavos.
-- O orçamento aponta para a importação com chave estrangeira entre schemas. Apagar o envio apaga o
-  orçamento, mas separar os módulos em bancos diferentes exigiria outra forma de limpeza.
+- O custo da linha é repartido entre os elementos pela quantidade de cada um. Cada parte é arredondada, e a soma
+  delas pode diferir do total da linha por centavos.
+- O orçamento aponta para a importação ou o projeto com chave estrangeira entre schemas. Apagar o
+  dono apaga o orçamento, mas separar os módulos em bancos diferentes exigiria outra forma de limpeza.
 - O custo da seleção soma elementos já arredondados. Por isso, escolher tudo pode dar centavos de
   diferença do total.
 - Se a aba Analítico da planilha mudar, os custos continuam e só a lista de materiais falta.

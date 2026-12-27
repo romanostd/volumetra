@@ -9,14 +9,14 @@
         type="radio"
         name="scope"
         [checked]="scope() === option"
-        [disabled]="option === 'selection' && !selectedIds().length"
+        [disabled]="option === 'selection' && !selection().length"
         (change)="scope.set(option)"
       />
-      {{ option === 'all' ? text.all : text.selection(i18n.number(selectedIds().length)) }}
+      {{ option === 'all' ? text.all : text.selection(i18n.number(selection().length)) }}
     </label>
   }
 </fieldset>
-@if (!selectedIds().length) {
+@if (!selection().length) {
   <p class="hint">{{ text.howToSelect }}</p>
 }
 <p class="total">

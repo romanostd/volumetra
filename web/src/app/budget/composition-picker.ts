@@ -10,8 +10,8 @@ import {
   signal,
 } from '@angular/core';
 import { FormField, debounce, form, max, min, required } from '@angular/forms/signals';
+import { FederatedLine } from '../federation/workspace-model';
 import { I18n } from '../i18n/i18n';
-import { TakeoffLine } from '../takeoff/takeoff';
 import { BudgetChoice, COUNT, Composition, MeasureOption } from './budget';
 import { BudgetsApi } from './budgets-api';
 
@@ -25,7 +25,7 @@ const LARGEST_FACTOR = 100;
   templateUrl: './composition-picker.html',
 })
 export class CompositionPicker {
-  readonly line = input.required<TakeoffLine>();
+  readonly line = input.required<FederatedLine>();
   readonly reference = input.required<string>();
   readonly confirmed = output<BudgetChoice>();
   readonly canceled = output();
@@ -71,7 +71,8 @@ export class CompositionPicker {
     const [composition, measure] = [this.chosen(), this.measure()];
     if (!composition || !measure || this.fields().invalid()) return;
     this.confirmed.emit({
-      line: this.line().elementIds[0],
+      model: this.line().model.id,
+      line: this.line().id,
       composition: composition.code,
       measure,
       factor: this.model().factor,

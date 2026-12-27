@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text.Json;
 using Volumetra.Models;
 
 namespace Volumetra.Takeoff;
@@ -56,10 +58,11 @@ public static class TakeoffCalculator
             }
 
             var type = ElementCheck.Canonical(element.Type);
-            var key = new LineKey(type, element.TypeName, string.Join('\n', element.Materials));
+            var key = new LineKey(type, element.TypeName, string.Join(
+                '\n', element.Materials.Select(material => FormattableString.Invariant($"{material.Name}\t{material.Thickness}"))));
             if (!lines.TryGetValue(key, out var line))
             {
-                lines[key] = line = new(type, element.TypeName, element.Materials);
+                lines[key] = line = new(key.ToId(), type, element.TypeName, element.Materials);
             }
 
             line.Add(element.GlobalId, check.Used.Select(q => element.Quantities[q]));
@@ -117,9 +120,13 @@ public static class TakeoffCalculator
         return measured;
     }
 
-    private sealed record LineKey(string Type, string? TypeName, string Materials);
+    private sealed record LineKey(string Type, string? TypeName, string Materials)
+    {
+        public string ToId() => Convert.ToHexStringLower(
+            SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(this)).AsSpan(0, 8));
+    }
 
-    private sealed class Line(string type, string? typeName, IReadOnlyList<Material> materials)
+    private sealed class Line(string id, string type, string? typeName, IReadOnlyList<Material> materials)
     {
         private readonly List<string> _elements = [];
         private readonly Dictionary<(string Name, Measure Measure), (double Value, int Elements)> _totals = [];
@@ -135,6 +142,7 @@ public static class TakeoffCalculator
         }
 
         public TakeoffLine ToTakeoffLine() => new(
+            id,
             type,
             typeName,
             materials,

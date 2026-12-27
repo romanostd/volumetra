@@ -1,4 +1,4 @@
-import { expect as base, test } from '@playwright/test';
+import { Page, expect as base, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { clickableGlobalIds, modelReady, showTakeoff } from './viewer';
 
@@ -108,16 +108,7 @@ test('a budget is built by confirming compositions, and it survives a reload', a
   const total = page.getByTestId('budget-total');
   await expect(total).toHaveText(/R\$\s0,00/);
 
-  await page
-    .getByRole('button', { name: 'Adicionar composição a house - outer wall - house left' })
-    .click();
-  await page.getByLabel('Procurar composição por nome ou código').fill('alvenaria');
-  await page
-    .getByRole('radio', { name: /alvenaria/i })
-    .first()
-    .check();
-  await expect(total).toHaveText(/R\$\s0,00/);
-  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await addComposition(page, 'house - outer wall - house left', 'alvenaria');
   await expect(total).not.toHaveText(/R\$\s0,00/);
   await expect(page.getByTestId('budget-coverage')).toHaveText('1 de 12 elementos com custo');
   const saved = await total.textContent();
@@ -151,6 +142,34 @@ test('files of the same building open as one project', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'sample + sample-structural' })).toBeVisible();
 });
 
+test('a project has one budget, which warns when a line leaves it', async ({ page }) => {
+  await page.goto('/upload');
+  await page
+    .getByLabel('Escolher arquivos IFC')
+    .setInputFiles([sample, 'public/sample-structural.ifc']);
+  const total = page.getByTestId('budget-total');
+  await expect(total).toHaveText(/R\$\s0,00/);
+
+  await addComposition(page, 'house - inner wall', 'reboco');
+  await expect(total).toHaveText(/R\$\s592,06/);
+
+  const repetitions = page.getByTestId('repetitions');
+  await repetitions.locator('summary').click();
+  const countAll = page.getByLabel('Contar em todos os arquivos');
+  await countAll.check();
+  await expect(repetitions).toContainText('contam em todos');
+  await addComposition(page, 'house - chimney', 'alumínio');
+  await expect(total).toHaveText(/R\$\s2\.057,56/);
+
+  await countAll.uncheck();
+  await expect(page.getByTestId('without-line')).toContainText('Janela de alumínio');
+  await expect(total).toHaveText(/R\$\s592,06/);
+  await page.reload();
+  await page.getByRole('button', { name: 'Remover Janela de alumínio' }).click();
+  await expect(page.getByTestId('without-line')).toBeHidden();
+  await expect(total).toHaveText(/R\$\s592,06/);
+});
+
 test('earlier uploads can be opened together', async ({ page }) => {
   await page.goto('/upload');
   await page.getByRole('button', { name: 'Enviar três modelos da mesma casa' }).click();
@@ -168,3 +187,16 @@ test('earlier uploads can be opened together', async ({ page }) => {
   );
   await modelReady(page);
 });
+
+async function addComposition(page: Page, line: string, search: string): Promise<void> {
+  await page
+    .getByRole('button', { name: `Adicionar composição a ${line}` })
+    .last()
+    .click();
+  await page.getByLabel('Procurar composição por nome ou código').fill(search);
+  await page
+    .getByRole('radio', { name: new RegExp(search, 'i') })
+    .first()
+    .check();
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+}

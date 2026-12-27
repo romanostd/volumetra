@@ -26,8 +26,8 @@
           </tr>
         </thead>
         <tbody>
-          @for (line of group.lines; track line.id) {
-            @let isOpen = opened().has(line.id);
+          @for (line of group.lines; track line.key) {
+            @let isOpen = opened().has(line.key);
             <tr>
               <th scope="row">
                 <button

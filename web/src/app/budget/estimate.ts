@@ -1,4 +1,5 @@
 import type { components } from '../api/contract';
+import { ElementRef, elementKey } from '../selection/element-ref';
 import { Budget, BudgetItem } from './budget';
 
 type Input = components['schemas']['Input'];
@@ -21,13 +22,19 @@ export function estimateAll(budget: Budget): Estimate {
   };
 }
 
-export function estimateSelection(budget: Budget, elementIds: readonly string[]): Estimate {
-  const ids = [...new Set(elementIds)];
-  const costs = budget.items.flatMap((item) => ids.map((id) => item.elementCosts[id] ?? 0));
+export function estimateSelection(budget: Budget, selection: readonly ElementRef[]): Estimate {
+  const elements = [
+    ...new Map(selection.map((element) => [elementKey(element), element])).values(),
+  ];
+  const chosen = budget.items.map((item) => ({
+    item,
+    ids: elements.filter(({ modelId }) => modelId === item.model).map(({ globalId }) => globalId),
+  }));
+  const costs = chosen.flatMap(({ item, ids }) => ids.map((id) => item.elementCosts[id] ?? 0));
   return {
     total: costs.reduce((cents, cost) => cents + Math.round(cost * 100), 0) / 100,
     ...inputsOf(
-      budget.items.map((item) => ({
+      chosen.map(({ item, ids }) => ({
         item,
         quantity: ids.reduce((sum, id) => sum + (item.elementQuantities[id] ?? 0), 0),
       })),

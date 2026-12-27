@@ -50,6 +50,25 @@ public sealed class SinapiWorkbookTests
     }
 
     [Fact]
+    public void Whole_month_keeps_every_state_and_basis_in_the_order_of_the_catalogue()
+    {
+        var month = SinapiWorkbook.ReadMonth(new MemoryStream(Sinapi.Monthly(Sinapi.Workbook(allBases: true))));
+
+        Assert.Equal(["101", "102"], month.Catalogue.Services.Select(service => service.Code));
+        Assert.NotNull(month.Catalogue.Breakdown);
+        Assert.Equal(
+            [
+                ("AC", SinapiBasis.WithoutRelief, 90m, 5m),
+                ("SP", SinapiBasis.WithoutRelief, 100m, null),
+                ("AC", SinapiBasis.WithRelief, 80m, 4m),
+                ("SP", SinapiBasis.WithRelief, 70m, 3m),
+                ("AC", SinapiBasis.WithoutCharges, 80m, 4m),
+                ("SP", SinapiBasis.WithoutCharges, 70m, (decimal?)3m),
+            ],
+            month.Prices.Select(prices => (prices.State, prices.Basis, prices.Costs[0]!.Value, prices.Costs[1])));
+    }
+
+    [Fact]
     public void Each_state_has_its_own_costs() => Assert.Equal(90m, Read(Sinapi.Workbook(), "AC").Compositions[0].UnitCost);
 
     [Fact]

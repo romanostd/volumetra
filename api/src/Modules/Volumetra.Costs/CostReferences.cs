@@ -14,6 +14,7 @@ public sealed class CostReferences : IDisposable
     private readonly IDbContextFactory<CostsDbContext> _contexts;
     private readonly DatabaseSchema<CostsDbContext> _schema;
     private readonly PublishedReferences _published;
+    private readonly SinapiMonths _sinapi;
     private readonly CostOptions _options;
     private readonly TimeProvider _clock;
 
@@ -23,9 +24,11 @@ public sealed class CostReferences : IDisposable
         IDbContextFactory<CostsDbContext> contexts,
         DatabaseSchema<CostsDbContext> schema,
         PublishedReferences published,
+        SinapiMonths sinapi,
         IOptions<CostOptions> options,
         TimeProvider clock) =>
-        (_contexts, _schema, _published, _options, _clock) = (contexts, schema, published, options.Value, clock);
+        (_contexts, _schema, _published, _sinapi, _options, _clock) =
+        (contexts, schema, published, sinapi, options.Value, clock);
 
     public void Dispose() => _opened.Dispose();
 
@@ -46,16 +49,29 @@ public sealed class CostReferences : IDisposable
             }
         }
 
-        return [.. references, .. _published.Tables.Select(table => table.Reference)];
+        return [.. references.Concat(await _sinapi.ListLatestAsync(cancellation)).DistinctBy(reference => reference.Id),
+            .. _published.Tables.Select(table => table.Reference)];
     }
 
-    public async Task<PriceTable?> FindAsync(Guid visitor, string id, CancellationToken cancellation)
+    public async Task<PriceTable?> FindAsync(Guid visitor, string id, CancellationToken cancellation) =>
+        _published.Find(id)
+        ?? await FindSinapiAsync(id, cancellation)
+        ?? await FindUploadedAsync(visitor, id, cancellation);
+
+    private async Task<PriceTable?> FindSinapiAsync(string id, CancellationToken cancellation)
     {
-        if (_published.Find(id) is { } published)
+        if (_opened.TryGetValue(id, out PriceTable? opened))
         {
-            return published;
+            return opened;
         }
 
+        return await _sinapi.FindAsync(id, cancellation) is { } file
+            ? _opened.Set(id, new PriceTable(file), new MemoryCacheEntryOptions { Size = 1, SlidingExpiration = TimeSpan.FromMinutes(10) })
+            : null;
+    }
+
+    private async Task<PriceTable?> FindUploadedAsync(Guid visitor, string id, CancellationToken cancellation)
+    {
         await _schema.EnsureAsync(cancellation);
         await using var context = await _contexts.CreateDbContextAsync(cancellation);
         var createdAt = await Visible(context, visitor)

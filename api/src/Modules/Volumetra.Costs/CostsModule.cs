@@ -26,9 +26,18 @@ public static class CostsModule
             provider.GetRequiredService<IDbContextFactory<CostsDbContext>>(),
             provider.GetRequiredService<DatabaseSchema<CostsDbContext>>(),
             provider.GetRequiredService<PublishedReferences>(),
+            provider.GetRequiredService<SinapiMonths>(),
             provider.GetRequiredService<IOptions<CostOptions>>(),
             provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<CostTelemetry>();
+        services.AddSingleton<SinapiMonths>();
+        services.TryAddSingleton<HeavyWork>();
+        services.AddHttpClient<SinapiDownloads>(http =>
+        {
+            http.Timeout = TimeSpan.FromMinutes(5);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("cost-reference-updater/1.0");
+        });
+        services.AddHostedService<SinapiUpdater>();
         services.AddHostedService<ExpiredReferencesCleanup>();
         return services.AddRateLimiter(limiter => limiter.AddConcurrencyLimiter(CostEndpoints.UploadPolicy, options =>
         {

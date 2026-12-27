@@ -20,6 +20,9 @@ header {
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin-right: auto;
   font-size: 1.125rem;
   font-weight: 700;

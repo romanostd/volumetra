@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Duas paredes vistas do canto formam o V; a laranja é a selecionada. -->
+  <path fill="#12302f" d="M0 0h32v32H0z" />
+  <path fill="#a9bbb5" d="M2 7 6 3 16 13V21z" />
+  <path fill="#f3f6f3" d="M2 7 16 21V30L2 16z" />
+  <path fill="#ffb27d" d="M30 7 26 3 16 13V21z" />
+  <path fill="#ee5a1c" d="M30 7 16 21V30L30 16z" />
+</svg>

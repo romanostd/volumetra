@@ -10,7 +10,10 @@ import { MESSAGES } from './i18n/messages';
   styleUrl: './app.css',
   template: `
     <header>
-      <a class="brand" routerLink="/" [attr.aria-label]="i18n.messages().home.link">Volumetra</a>
+      <a class="brand" routerLink="/" [attr.aria-label]="i18n.messages().home.link">
+        <img src="icon.svg" alt="" width="28" height="28" />
+        Volumetra
+      </a>
       <a class="source" href="https://github.com/romanostd/volumetra">
         {{ i18n.messages().home.source }}
       </a>

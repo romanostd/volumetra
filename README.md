@@ -7,6 +7,9 @@ elemento no 3D, aparecem o material, as quantidades que o .NET leu do arquivo e 
 uma linha do orçamento, os elementos dela se destacam no 3D. A lista de materiais sai para a
 construção inteira ou só para o que está escolhido. O elo entre os dois é o `GlobalId`.
 
+No 3D dá para medir, cortar, esmaecer o resto, selecionar vários elementos ou todos os similares e voltar
+à vista inicial, com o mouse ou só com o teclado ([ADR 0013](docs/adr/0013-ferramentas-do-viewer.md)).
+
 Vários IFCs da mesma obra, como arquitetura e estrutura, abrem juntos num projeto. Dá para escolher
 quais aparecem no 3D, e o elemento que está em mais de um arquivo conta uma vez só
 ([ADR 0012](docs/adr/0012-modelos-federados.md)). O orçamento de projeto ainda não existe: hoje ele é
@@ -91,6 +94,7 @@ docker build -f api/Dockerfile -t volumetra-api . && api/smoke-test.sh volumetra
 - [ADR 0010: preços enviados pela pessoa e orçamento preso à referência](docs/adr/0010-custos-e-orcamento.md)
 - [ADR 0011: código sem comentários e um arquivo por papel](docs/adr/0011-codigo-sem-comentarios.md)
 - [ADR 0012: modelos federados](docs/adr/0012-modelos-federados.md)
+- [ADR 0013: ferramentas do viewer](docs/adr/0013-ferramentas-do-viewer.md)
 - [Por que a configuração é assim](docs/configuracao.md)
 - [Publicação](docs/publicacao.md)
 - [Medições da etapa 0](docs/medicoes-etapa-0.md)

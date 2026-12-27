@@ -301,6 +301,210 @@
           }
         }
       }
+    },
+    "/api/cost-references": {
+      "get": {
+        "tags": [
+          "Costs"
+        ],
+        "operationId": "ListCostReferences",
+        "parameters": [
+          {
+            "name": "X-Visitor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostReference"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Costs"
+        ],
+        "operationId": "UploadSinapi",
+        "parameters": [
+          {
+            "name": "X-Visitor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file",
+                  "state",
+                  "basis"
+                ],
+                "type": "object",
+                "allOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "$ref": "#/components/schemas/IFormFile"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "basis": {
+                        "$ref": "#/components/schemas/SinapiBasis"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostReference"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cost-references/{reference}/compositions": {
+      "get": {
+        "tags": [
+          "Costs"
+        ],
+        "operationId": "SearchCompositions",
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Visitor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "unit",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Composition"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -345,6 +549,72 @@
                 "$ref": "#/components/schemas/QuantityIssue"
               }
             ]
+          }
+        }
+      },
+      "Composition": {
+        "required": [
+          "code",
+          "description",
+          "unit",
+          "unitCost"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitCost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "CostReference": {
+        "required": [
+          "id",
+          "source",
+          "state",
+          "month",
+          "basis",
+          "credit",
+          "url",
+          "isFictional"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "credit": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "isFictional": {
+            "type": "boolean"
           }
         }
       },
@@ -574,6 +844,13 @@
           null
         ]
       },
+      "SinapiBasis": {
+        "enum": [
+          "WithoutRelief",
+          "WithRelief",
+          "WithoutCharges"
+        ]
+      },
       "TakeoffElement": {
         "required": [
           "globalId",
@@ -693,6 +970,9 @@
     }
   },
   "tags": [
+    {
+      "name": "Costs"
+    },
     {
       "name": "Imports"
     },

@@ -1,9 +1,40 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
+using Volumetra.Common;
 
 namespace Volumetra.Costs;
 
-/// <summary>Custos: referências de preço versionadas por UF e mês.</summary>
 public static class CostsModule
 {
-    public static IServiceCollection AddCostsModule(this IServiceCollection services) => services;
+    public static IServiceCollection AddCostsModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton(PublishedReferences.Load(configuration["Costs:References"] ?? PublishedReferences.DefaultDirectory));
+        services.AddDbContextFactory<CostsDbContext>((provider, options) => options.UseNpgsql(
+            provider.GetRequiredService<NpgsqlDataSource>(),
+            postgres => postgres.MigrationsHistoryTable("migrations", CostsDbContext.Schema)));
+        services.AddSingleton<DatabaseSchema<CostsDbContext>>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton(provider => new CostReferences(
+            provider.GetRequiredService<IDbContextFactory<CostsDbContext>>(),
+            provider.GetRequiredService<DatabaseSchema<CostsDbContext>>(),
+            provider.GetRequiredService<PublishedReferences>(),
+            provider.GetRequiredService<TimeProvider>()));
+        return services.AddRateLimiter(limiter => limiter.AddConcurrencyLimiter(CostEndpoints.UploadPolicy, options =>
+        {
+            options.PermitLimit = 1;
+            options.QueueLimit = 5;
+        }));
+    }
+
+    public static IEndpointRouteBuilder MapCostsModule(this IEndpointRouteBuilder routes)
+    {
+        CostEndpoints.Map(routes);
+        return routes;
+    }
 }

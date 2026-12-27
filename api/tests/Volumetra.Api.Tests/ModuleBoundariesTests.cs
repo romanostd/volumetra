@@ -12,7 +12,7 @@ public sealed class ModuleBoundariesTests
     {
         ["Volumetra.Models"] = ["Volumetra.Common"],
         ["Volumetra.Takeoff"] = ["Volumetra.Models"],
-        ["Volumetra.Costs"] = [],
+        ["Volumetra.Costs"] = ["Volumetra.Common"],
         ["Volumetra.Budgets"] = ["Volumetra.Costs", "Volumetra.Takeoff"],
     };
 

@@ -35,13 +35,13 @@ var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get
 builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy => policy
     .WithOrigins(allowedOrigins)
     .WithMethods("GET", "POST")
-    .WithHeaders("X-Visitor")
+    .WithHeaders("X-Visitor", "Content-Type")
     .SetPreflightMaxAge(TimeSpan.FromHours(1))));
 
 builder.Services
     .AddModelsModule(builder.Configuration)
     .AddTakeoffModule()
-    .AddCostsModule()
+    .AddCostsModule(builder.Configuration)
     .AddBudgetsModule();
 
 var app = builder.Build();
@@ -57,5 +57,6 @@ app.MapGet("/version", (IConfiguration configuration) => configuration["Revision
 app.MapOpenApi();
 app.MapModelsModule();
 app.MapTakeoffModule();
+app.MapCostsModule();
 
 app.Run();
